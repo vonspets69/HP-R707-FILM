@@ -100,8 +100,11 @@ def check(elf, firmware):
             else:
                 assert rows == tuple(matrix)
             app.mem_write(BASE, data)
-            for mode in range(7):
-                select(app, sym, mode)
+            for mode in range(9):
+                if mode == 1:
+                    app.mem_write(PLAN, struct.pack("<II", 1, 1))
+                else:
+                    select(app, sym, mode)
                 app.mem_write(OUT, bytes([0xA5]) * 792)
                 result = call(app, sym["film_capture"], PLAN, color, tables, BASE, OUT)
                 assert app.mem_read(BASE, 792) == data

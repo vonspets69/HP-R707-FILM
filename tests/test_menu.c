@@ -7,14 +7,14 @@ static void check(const struct film_menu *m, enum frame_use use, unsigned id) {
     struct color_selection result;
     assert(!menu_color(m, use, &result));
     assert(result.stock == (id==COLOR_BW ? HP_BW : id==COLOR_SEPIA ? HP_SEPIA : HP_FULL));
-    assert((unsigned)result.film.mode == (id>=MODE_COUNT ? NORMAL : id));
-    assert(result.film.keep_raw == (id==RAW_JPEG && use==STILL));
+    assert((unsigned)result.film.mode == (id==COLOR_BW || id==COLOR_SEPIA ? NORMAL : id));
+    assert(result.film.keep_raw == 0);
 }
 
 int main(void) {
-    const char *names[] = {"Full Color","Black & White","Sepia","Evening","Harbor",
-                           "Silver","Slide","Street","RAW + JPEG"};
-    unsigned ids[] = {NORMAL,COLOR_BW,COLOR_SEPIA,ILTA,SATAMA,HOPEA,DIA,KATU,RAW_JPEG};
+    const char *names[] = {"Full Color","Black & White","Sepia","Nostalgic Neg.","Eterna Cinema",
+                           "Acros","Velvia 100","Classic Chrome","Provia 100F","X-TRA 400"};
+    unsigned ids[] = {NORMAL,COLOR_BW,COLOR_SEPIA,ILTA,SATAMA,HOPEA,DIA,KATU,PROVIA,XTRA};
     struct film_menu m;
     menu_init(&m);
     assert(!m.open && m.saved==NORMAL && !menu_label(COLOR_ROWS));
@@ -47,7 +47,7 @@ int main(void) {
             check(&m,STILL,ids[b]);
             uint8_t rgb[3]={90,120,180}, ref[3]={90,120,180};
             struct film_plan expected;
-            assert(!film_select(&expected,ids[a]<MODE_COUNT ? ids[a] : NORMAL));
+            assert(!film_select(&expected,ids[a]!=COLOR_BW && ids[a]!=COLOR_SEPIA ? ids[a] : NORMAL));
             assert(!film_row(&old,rgb,1) && !film_row(&expected,ref,1));
             assert(!memcmp(rgb,ref,3));
         }
@@ -65,6 +65,6 @@ int main(void) {
     struct color_selection selection;
     assert(menu_key(&m,MENU_OK)==UNHANDLED);
     assert(menu_color(NULL,STILL,&selection)==-1 && menu_color(&m,STILL,NULL)==-1);
-    puts("81 Capture / Color transitions passed");
+    puts("100 Capture / Color transitions passed");
     return 0;
 }

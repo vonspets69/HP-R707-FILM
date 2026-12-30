@@ -59,7 +59,7 @@ def handler(data):
 
 def transitions():
     """Eulerian circuit over all distinct pairs of selectable rows."""
-    edges = {i: [j for j in range(9) if i != j] for i in range(9)}
+    edges = {i: [j for j in range(10) if i != j] for i in range(10)}
     edges[0].remove(5)
     edges[0].append(5)
     stack = [0]
@@ -71,7 +71,7 @@ def transitions():
             path.append(stack.pop())
     path.reverse()
     require(
-        path[:2] == [0, 5] and len(set(itertools.pairwise(path))) == 72,
+        path[:2] == [0, 5] and len(set(itertools.pairwise(path))) == 90,
         "Transition coverage",
     )
     return path[1:]
@@ -152,7 +152,7 @@ def check(data, previous=False):
                 "clz_count": len(clz),
             }
         require(not previous, "First build should fail on TI925T")
-        require(choice == (expected, int(row == 8)), "Selection")
+        require(choice == (expected, 0), "Selection")
         # Resume at the original dispatcher with the actual OK handler stack.
         run(u, 0x228888, 0x25ABA0)
         require(u.reg_read(UC_ARM_REG_SP) == STACK, "Unbalanced OK stack")
@@ -166,7 +166,7 @@ def check(data, previous=False):
         if row == 5:
             require(
                 mix[:3] == mix[3:6] == mix[6:] and not shared and len(set(curves)) == 1,
-                "Silver",
+                "Acros",
             )
         result = (mix, shared, tuple(curves))
         require(
@@ -175,7 +175,7 @@ def check(data, previous=False):
         )
         layout(u, expected, row, labels, True)
     require(
-        len({results[i] for i in range(8)}) == 8 and results[0] == results[8],
+        len({results[i] for i in range(10)}) == 10,
         "Color separation",
     )
     return {
@@ -183,8 +183,8 @@ def check(data, previous=False):
         "cpu": "TI925T",
         "clz_count": len(clz),
         "rows": labels,
-        "distinct_transitions": 72,
-        "distinct_color_outputs": 8,
+        "distinct_transitions": 90,
+        "distinct_color_outputs": 10,
         "timer_event": 7,
         "hardware": False,
         "mocked": [

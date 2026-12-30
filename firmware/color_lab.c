@@ -3,22 +3,17 @@
 #include "menu.h"
 #include "ipipe.h"
 
-extern void hp_raw_mode(unsigned enabled);
 extern void hp_list(void *view, const uint16_t *const *rows, unsigned flags);
 
 extern const uint16_t *const color_rows[COLOR_ROWS + 1];
 
 /* This single initialized byte travels with the lab image. No C runtime
  * startup, BSS clearing or separate scratch allocation is required. */
-static uint8_t saved __attribute__((section(".data.selection"))) = NORMAL;
+uint8_t saved __attribute__((section(".data.selection"))) = NORMAL;
 
-/* Preserve native BW and Sepia. Film and RAW share HP's Full Color. */
+/* Store a display row. HP owns the unrelated RAW flag in Image Quality. */
 unsigned color_initial(unsigned native) {
-    if (native == HP_FULL && saved >= RAW_JPEG && saved < MODE_COUNT) {
-        for (unsigned row=0; row<COLOR_COUNT; ++row)
-            if (menu_id(row)==saved) return row;
-    }
-    return native;
+    return native == HP_FULL && saved >= 3 && saved < COLOR_COUNT ? saved : native;
 }
 
 unsigned color_list(void *view) {
@@ -32,29 +27,20 @@ unsigned color_list(void *view) {
     return 0;
 }
 
-static struct color_selection selection(unsigned id) {
-    struct film_menu session = {id, id, 0};
-    struct color_selection choice = {{NORMAL, 0}, HP_FULL};
-    menu_color(&session, STILL, &choice);
-    return choice;
-}
-
 unsigned color_commit(unsigned row) {
-    unsigned id=menu_id(row);
-    if (id >= COLOR_COUNT) return selection(saved).stock;
-    struct color_selection choice=selection(id);
-    saved=(uint8_t)id;
-    hp_raw_mode((unsigned)choice.film.keep_raw);
-    return choice.stock;
+    if (row < COLOR_COUNT) saved=(uint8_t)row;
+    return saved <= HP_SEPIA ? saved : HP_FULL;
 }
 
-/* Requires exclusive CPU ownership of a stable RAM snapshot. */
+/* The seven film rows follow the three HP rows. Only the JPEG pipeline
+ * uses these tables, even when HP appends an APP7 mosaic. */
 enum film_action color_finish(uint16_t *bank) {
-    struct color_selection choice=selection(saved);
-    if (choice.stock || choice.film.mode < ILTA) return FILM_ORIGINAL;
+    if (saved < 3 || saved >= COLOR_COUNT) return FILM_ORIGINAL;
+    /* Rows 3..9 correspond to contiguous recipe IDs 2..8. */
+    struct film_plan plan = {(enum film_mode)(saved-1), 0};
     unsigned shared=bank[0xaa/2];
     if (shared>1) return FILM_INVALID;
-    enum film_action action=film_apply_tables(&choice.film, bank+0x5e/2,
+    enum film_action action=film_apply_tables(&plan, bank+0x5e/2,
                                               bank+0xac/2, shared);
     if (action == FILM_SEPARATE_CURVES) bank[0xaa/2]=0;
     return action;

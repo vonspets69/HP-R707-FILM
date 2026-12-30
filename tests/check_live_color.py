@@ -29,6 +29,8 @@ def check(data, prior=False):
     words(u, parent + 0x20, 0x56)
     words(u, parent + 0x84, BASE)
     labels = menu(u)
+    help_row = 9 if prior else 10
+    require(len(labels) == help_row + 1, "Unexpected row count")
     captured = []
 
     def mock(uc, pc, size, ctx):
@@ -39,7 +41,9 @@ def check(data, prior=False):
             result = children + focus * 256
         elif off == 0x25C6E0:
             require(uc.reg_read(UC_ARM_REG_R0) == 0x45, "Help text")
-            result = int.from_bytes(uc.mem_read(children + 9 * 256 + 0x40, 4), "little")
+            result = int.from_bytes(
+                uc.mem_read(children + help_row * 256 + 0x40, 4), "little"
+            )
         elif off == 0x25C7F0:
             require(uc.reg_read(UC_ARM_REG_R1) == 0x38, "Color setting")
             captured.append(uc.reg_read(UC_ARM_REG_R2))
@@ -56,12 +60,12 @@ def check(data, prior=False):
         return row if prior or row < 3 else 0
 
     count = 0
-    for saved in range(9):
+    for saved in range(help_row):
         setting, raw = choose(u, saved)
         layout(u, setting, saved, labels, True)
         words(u, parent + 0xA4, saved)
         state = bytes(u.mem_read(ORIGIN + 0x9EE88, 2116))
-        for focus in range(10):
+        for focus in range(help_row + 1):
             words(u, parent + 0xC0, 0)
             captured.clear()
             for restore in [0, 1]:
@@ -70,7 +74,8 @@ def check(data, prior=False):
                     "Preview result",
                 )
             require(
-                captured == [native(saved if focus == 9 else focus), native(saved)],
+                captured
+                == [native(saved if focus == help_row else focus), native(saved)],
                 f"Unexpected preview {saved},{focus}: {captured}",
             )
             require(
@@ -85,7 +90,7 @@ def check(data, prior=False):
     return {
         "sha256": digest,
         "focus_restore_pairs": count,
-        "preview_values": [native(row) for row in range(9)],
+        "preview_values": [native(row) for row in range(help_row)],
         "uses_hardware": False,
     }
 

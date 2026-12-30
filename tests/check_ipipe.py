@@ -22,12 +22,22 @@ def simulate(rgb, matrix, curves):
 
 def check(executable, rgb):
     data = subprocess.check_output([executable, "--dump"], text=True)
-    settings = np.fromstring(data, sep=" ", dtype=np.int32).reshape(7, 396)
+    settings = np.fromstring(data, sep=" ", dtype=np.int32).reshape(9, 396)
     print(
         f"{rgb.shape[1]} x {rgb.shape[0]} RGB8, maximum and mean absolute channel error"
     )
     for mode, name in enumerate(
-        ("normal", "raw+jpeg", "ilta", "satama", "hopea", "dia", "katu")
+        (
+            "normal",
+            "raw+jpeg",
+            "ilta",
+            "satama",
+            "hopea",
+            "dia",
+            "katu",
+            "provia",
+            "xtra",
+        )
     ):
         matrix = settings[mode, :9].reshape(3, 3)
         curves = settings[mode, 9:].reshape(3, 129)

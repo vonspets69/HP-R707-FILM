@@ -17,28 +17,29 @@ The [offline ARM test](../tests/check_color.py) isolates these dispatches, subst
 | 1 | Full Color | Full Color | 0 |
 | 2 | Black & White | Black & White | 0 |
 | 3 | Sepia | Sepia | 0 |
-| 4 | Evening | Full Color | 2 |
-| 5 | Harbor | Full Color | 3 |
-| 6 | Silver | Full Color | 4 |
-| 7 | Slide | Full Color | 5 |
-| 8 | Street | Full Color | 6 |
-| 9 | RAW + JPEG | Full Color | 1 |
-| 10 | Help... | Retain selection | no change |
+| 4 | Nostalgic Neg. | Full Color | 2 |
+| 5 | Eterna Cinema | Full Color | 3 |
+| 6 | Acros | Full Color | 4 |
+| 7 | Velvia 100 | Full Color | 5 |
+| 8 | Classic Chrome | Full Color | 6 |
+| 9 | Provia 100F | Full Color | 7 |
+| 10 | X-TRA 400 | Full Color | 8 |
+| 11 | Help... | Retain selection | no change |
 
 1. Initialize the session with menu_init. On entry call menu_open_color with the regular capture selector and current stock Color. Forward UNHANDLED to the host. Keep recipe IDs separate from HP settings.
 2. Use menu_id(row) and menu_label(id) in the display list. Move the highlight with MENU_UP and MENU_DOWN. MENU_OK commits, MENU_CANCEL restores, and SHOW_HELP leaves the previous choice intact. The browser approximates the two stock effects from luma and tint.
 3. Snapshot menu_color once using VIEWFINDER for the highlight or STILL for the committed choice. Its stock field is always 0, 1 or 2. The film field is independent. Black & White and Sepia bypass the film transform. A look requires fresh full-color pipeline settings. Abort the look if the platform cannot supply them.
-4. The hardware adapter still needs actual display, input and stock Color synchronization. Avoid writing beyond HP's three existing choices. The saved state is session-only. RAW + JPEG requests retention of the original mosaic. No capture is saved in the demo.
+4. The hardware adapter still needs actual display, input and stock Color synchronization. Avoid writing beyond HP's three existing choices. The saved state is session-only. [Image Quality](film-v3.md) controls mosaic retention. No capture is saved in the demo.
 
 ## Live View on the camera
 
 Film v2 mapped Color choices to HP values on OK. The separate handler for highlighting or restoring a row still sent its raw index to HP setting 0x38. Emulation reproduced indices 3 through 8 in this path. HP provides three stock choices. The owner observed monochrome Live View persisting after selection.
 
-The next packed build translates the value at file offset 0x25C7C8 during both highlighting and restoration. Full Color, Black & White and Sepia retain their stock behavior. The five looks and RAW + JPEG request Full Color for Live View. This avoids passing extra indices to HP. It does not render the five custom looks on the LCD. The still-image transform continues to use the committed Film choice.
+Film v3 translates the value at file offset 0x25C7C8 during both highlighting and restoration. Full Color, Black & White and Sepia retain their stock behavior. All seven looks request Full Color for Live View. This avoids passing extra indices to HP. It does not render the seven custom looks on the LCD. The still-image transform continues to use the committed Film choice.
 
-Run `python -B tests/check_live_color.py build/R707-FILM-OFFLINE-UNVERIFIED.fwi` after the [packed test](startup.md). Add `--v2 build/film-v2/R707-FILM-OFFLINE-UNVERIFIED.fwi` if you have the archived v2. The test exercises 90 highlight and restore pairs with mock focus, row and localized Help lookup services. It checks the outgoing Color value at the dispatcher, Film state and the RAW flag. The effect on an actual viewfinder remains unverified.
+Run `python -B tests/check_live_color.py build/R707-FILM-OFFLINE-UNVERIFIED.fwi` after the [packed test](startup.md). Add `--v2 build/film-v2/R707-FILM-OFFLINE-UNVERIFIED.fwi` if you have the archived v2. The test exercises 110 highlight and restore pairs for v3 and 90 for v2 with mock focus, row and localized Help lookup services. It checks the outgoing Color value at the dispatcher, Film state and the RAW flag. The effect on an actual viewfinder remains unverified.
 
-Four v2 photos included full sensor mosaics. All four had identical EXIF DeviceSettingDescription values. The firmware does not record a Film recipe name. Comparing each main JPEG with its embedded H3X0 preview suggested Street in one case and Evening in two. One preview already matched its sepia-toned JPEG closely. These are estimates based on the output. The embedded preview and the live LCD are separate observations.
+Four v2 photos included full sensor mosaics. All four had identical EXIF DeviceSettingDescription values. Film v2 did not record a Film recipe name. Comparing each main JPEG with its embedded H3X0 preview suggested Street in one case and Evening in two. One preview already matched its sepia-toned JPEG closely. These are estimates based on the output. The embedded preview and the live LCD are separate observations.
 
 ## Run locally
 
@@ -53,6 +54,6 @@ python demo/compile.py
 python demo/build.py
 ```
 
-Open build/menu.html in a browser. Supply a local JPEG path to demo/build.py to embed a personal preview instead of color bars. Keep that HTML private. The demo uses the same menu and film C sources compiled to WebAssembly, with a separate RGB buffer on the host. It does not emulate HP hardware. Arrow keys move the highlight, Enter opens or confirms, Escape cancels. Testilaukaisu shows a still using the saved choice. RAW + JPEG leaves the display colors unchanged.
+Open build/menu.html in a browser. Supply a local JPEG path to demo/build.py to embed a personal preview instead of color bars. Keep that HTML private. The demo uses the same menu and film C sources compiled to WebAssembly, with a separate RGB buffer on the host. It does not emulate HP hardware. Arrow keys move the highlight, Enter opens or confirms, Escape cancels. Testilaukaisu shows a still using the saved choice.
 
-The native tests exercise all 81 pairs of saved and candidate modes, wraparound, cancellation, preview-only behavior, snapshot isolation, invalid inputs and RAW flags. ARM compilation checks code portability only.
+The native tests exercise all 100 pairs of saved and candidate modes, wraparound, cancellation, preview-only behavior, snapshot isolation, invalid inputs and RAW flags. ARM compilation checks code portability only.

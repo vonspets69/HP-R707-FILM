@@ -3,8 +3,9 @@
 /* Keep the narrow and UTF-16 lists in the same display order. */
 #define COLOR_OPTIONS(X) \
     X(NORMAL, "Full Color") X(COLOR_BW, "Black & White") X(COLOR_SEPIA, "Sepia") \
-    X(ILTA, "Evening") X(SATAMA, "Harbor") X(HOPEA, "Silver") X(DIA, "Slide") \
-    X(KATU, "Street") X(RAW_JPEG, "RAW + JPEG") X(COLOR_HELP, "Help...")
+    X(ILTA, "Nostalgic Neg.") X(SATAMA, "Eterna Cinema") X(HOPEA, "Acros") X(DIA, "Velvia 100") \
+    X(KATU, "Classic Chrome") X(PROVIA, "Provia 100F") X(XTRA, "X-TRA 400") \
+    X(COLOR_HELP, "Help...")
 
 #define LABEL(id, text) [id]=text,
 #define ID(id, text) id,
@@ -38,7 +39,7 @@ enum menu_result menu_open_color(struct film_menu *m, unsigned selector, unsigne
         m->open || m->saved >= COLOR_COUNT || m->cursor >= COLOR_ROWS) return UNHANDLED;
     if (stock == HP_BW) m->saved = COLOR_BW;
     else if (stock == HP_SEPIA) m->saved = COLOR_SEPIA;
-    else if (m->saved >= MODE_COUNT) m->saved = NORMAL;
+    else if (m->saved == COLOR_BW || m->saved == COLOR_SEPIA) m->saved = NORMAL;
     return menu_key(m, MENU_ENTER);
 }
 

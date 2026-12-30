@@ -48,13 +48,17 @@ int main(int argc, char **argv) {
     }
     snapshot = base;
     for (unsigned m = 0; m < MODE_COUNT; ++m) {
-        assert(menu_key(&menu, MENU_ENTER) == REDRAW);
-        for (unsigned k=0; k<COLOR_ROWS && menu.cursor!=m; ++k)
-            assert(menu_key(&menu, MENU_DOWN) == REDRAW);
-        assert(menu_plan(&menu, STILL, &plan) == 0);
-        assert((unsigned)plan.mode == (m ? m-1 : 0));
-        assert(menu_key(&menu, MENU_OK) == ACCEPTED);
-        assert(menu_plan(&menu, STILL, &plan) == 0);
+        if(m == RAW_JPEG) {
+            assert(!film_select(&plan,RAW_JPEG));
+        } else {
+            assert(menu_key(&menu, MENU_ENTER) == REDRAW);
+            for (unsigned k=0; k<COLOR_ROWS && menu.cursor!=m; ++k)
+                assert(menu_key(&menu, MENU_DOWN) == REDRAW);
+            assert(menu_plan(&menu, STILL, &plan) == 0);
+            assert((unsigned)plan.mode == (m>ILTA ? m-1 : 0));
+            assert(menu_key(&menu, MENU_OK) == ACCEPTED);
+            assert(menu_plan(&menu, STILL, &plan) == 0);
+        }
         assert((unsigned)plan.mode == m);
         assert(film_prepare(&plan, &base, &out) == 0);
         struct film_pipeline input = base, candidate;
@@ -104,20 +108,21 @@ int main(int argc, char **argv) {
         compare_tables(test,&base,0);
         compare_tables(test,&base,1);
     }
-    assert(out.matrix[0][1] == -240); /* floor(-1178*101/1024) - 123 */
-    assert(out.matrix[0][2] == -41);
+    assert(out.matrix[0][1] == 272); /* floor(-691*101/1024) + 341 */
+    assert(out.matrix[0][2] == 17);
     assert(out.curve[1][0] == out.curve[1][128]);
     snapshot = out;
     assert(film_prepare(NULL, &base, &out) != 0);
     assert(film_prepare(&plan, NULL, &out) != 0);
     assert(film_prepare(&plan, &base, NULL) != 0);
     assert(film_prepare(&plan, &out, &out) != 0);
-    base.matrix[0][0] = INT16_MAX;
+    assert(film_select(&plan,XTRA)==0);
+    base.matrix[2][2] = INT16_MAX;
     compare_tables(plan,&base,0);
     assert(film_prepare(&plan, &base, &out) != 0);
-    base.matrix[0][0] = INT16_MIN;
+    base.matrix[2][2] = INT16_MIN;
     assert(film_prepare(&plan, &base, &out) != 0);
-    base.matrix[0][0] = 1024;
+    base.matrix[2][2] = 1024;
     base.curve[2][128] = 4096;
     compare_tables(plan,&base,0);
     assert(film_prepare(&plan, &base, &out) != 0);

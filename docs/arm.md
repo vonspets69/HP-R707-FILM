@@ -40,7 +40,7 @@ python tests/check_ipipe.py build/ipipe
 python tests/check_ipipe.py build/ipipe photo.JPG
 ```
 
-Optional tests require your own exact firmware file. The last test defaults to a synthetic frame and Evening. With a landscape 2592 × 1952 JPEG supply the file and a stable recipe ID from 0 to 6 (Full Color, RAW + JPEG, Evening, Harbor, Silver, Slide, Street).
+Optional tests require your own exact firmware file. The last test defaults to a synthetic frame and Nostalgic Neg. Use IDs 2 through 8 for the seven recipes in [Color](menu.md). The packed firmware handles RAW through Image Quality and supplies a separate JPEG plan.
 
 ```sh
 python tests/check_arm.py build/film-arm.elf tahiPP1t.fwi
@@ -48,7 +48,7 @@ python tests/check_stock.py build/film-arm.elf tahiPP1t.fwi
 python tests/check_edit.py build/film-arm.elf tahiPP1t.fwi photo.JPG 2
 ```
 
-- TI925T emulation matched the HP routine and an independent integer product in 448 cases. The stock setup test exercised 56 combinations of two matrices, four synthetic configurations and seven Film selections.
+- TI925T emulation matched the HP routine and an independent integer product in 576 cases. The stock setup test exercised 72 combinations of two matrices, four synthetic configurations and nine low-level plans.
 - The identity-calibration model matched the floating-point palette to within one 8-bit code on a 65³ RGB grid and one decoded camera photo. The two bypass modes were exact.
 - In the RGB test the ARM module processes a full image. Host code copies those bytes into a second emulator running the stock resize, packed preview and JPEG setup routines. The test substitutes scratch allocations and omits the RTOS lock and hardware start. It checks all 153,600 preview bytes against an independent conversion, verifies the source descriptor, then combines the generated JPEG header with a host-coded scan using matching uniform quantization. It compares decoded pixels to the host JPEG. Original files stay untouched.
 

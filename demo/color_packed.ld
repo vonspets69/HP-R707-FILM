@@ -19,3 +19,4 @@ SECTIONS {
 hp_after_initial = ADDR(.head) + 0x259eb4 - 0x2984;
 hp_raw_mode = ADDR(.head) + 0x202c1c - 0x2984;
 hp_list = ADDR(.head) + 0x285644 - 0x2984;
+hp_raw_flag = 0x0834d7c4;

@@ -13,7 +13,7 @@ python tests/test_colors.py build/test
 zig cc -std=c99 -Wall -Werror -target arm-freestanding-eabi -mcpu=arm9tdmi -Os -ffreestanding -c firmware/film.c -o build/film.o
 ```
 
-Windows users can substitute zig cc for cc and use build/test.exe. Tests compare seven modes across 4,096 RGB triplets each. A one-code tolerance permits integer rounding.
+Windows users can substitute zig cc for cc and use build/test.exe. Tests compare nine low-level plans across 4,096 RGB triplets each. A one-code tolerance permits integer rounding.
 
 The ARM9TDMI object is a portability check only. No linker layout, boot image or device compatibility is implied. A target port still needs a verified board configuration, startup and recovery, camera drivers, a validated RGB processing stage, menu integration and power management. Preserve sensor calibration and battery safety. Do not flash object files.
 

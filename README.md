@@ -1,12 +1,16 @@
 # HP R707 FILM
 
-A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare five original film looks with the camera JPEG.
+A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare seven film looks with the camera JPEG.
 
-**Film v2 is experimental.** The first build reached Capture → Color on an R707, then crashed when the owner confirmed Silver. The [ARMv4T correction](docs/startup.md#first-device-test-and-color-correction) passed [all 72 switches between the nine selectable rows](tests/check_color_ok.py) in TI925T emulation. The owner reported that v2 ran on the camera but Live View could stay monochrome. A [preview correction](docs/menu.md#live-view-on-the-camera) has passed emulation and awaits a device test.
+**Film v3 is experimental.** [Color and Image Quality](docs/menu.md) are independent. The [TI925T tests](tests/check_v3.py) exercise the HP JPEG directory writer and the RAW setting. Physical v3 capture and recovery remain unverified. The owner reported that v2 ran on the camera but Live View could stay monochrome.
 
 This repository contains the [firmware source](firmware/README.md), tests and desktop tools. HP firmware, assembled update files and personal photos stay private. Recovery after an interrupted update remains unverified.
 
-## Capture
+## Film v3 capture
+
+Choose **Capture → Color** for the JPEG look. Select **Image Quality → 5MP RAW + JPEG** to retain the sensor mosaic inside the same file. Selecting an ordinary JPEG preset clears the RAW flag. Keep ENRAW.XYZ off the card for a JPEG default. Each new JPEG uses EXIF ImageDescription for the selected Color label. ISO remains independent.
+
+## Stock capture
 
 Use a backed-up SD card and stable power. This undocumented option was observed on one camera. Allow at least 25 MB free for the test.
 
@@ -38,11 +42,13 @@ Open the generated `*-filmi/index.html` locally. Compare with Normal using the t
 | --- | --- |
 | Normal | Camera JPEG preview |
 | RAW | Developed mosaic using the experimental profile |
-| Slide | Saturated slide colors |
-| Street | Restrained color, cool shadows |
-| Evening | Warm light and soft shadows |
-| Harbor | Blue-green shadows |
-| Silver | Monochrome |
+| Velvia 100 | Deep shadows and vivid slide color |
+| Provia 100F | Softer color and more open shadows |
+| X-TRA 400 | Higher black point and cool shadows |
+| Classic Chrome | Restrained color |
+| Nostalgic Neg. | Amber highlights |
+| Eterna Cinema | Gentle contrast |
+| Acros | Monochrome |
 
 The DNG is written next to the input. Different existing DNGs are protected. Repeated runs refresh the preview folder. Keep the original JPEG for its EXIF, HP metadata and original sample codes. The DNG profile assumes RGGB, a fixed white balance, and an estimated black level. See [measurements and limitations](docs/raw.md).
 
@@ -54,13 +60,13 @@ The DNG is written next to the input. Different existing DNGs are protected. Rep
 - `python cube.py developed.jpg look.cube result.png` applies a local normalized 3D LUT to an sRGB image. The LUT should expect sRGB input and produce sRGB output. Sizes 2–65, unit domain, red index fastest. No log encoding or gamut conversion is applied.
 - `python -m unittest discover -s tests -p "test_dng.py"` runs synthetic round-trip tests.
 
-The looks are original interpretations. Fujifilm publishes [camera-specific video LUTs](https://www.fujifilm-x.com/en-gb/support/download/lut/) and [film simulation descriptions](https://www.fujifilm-x.com/global/products/film-simulation/). A camera-specific F-Log transform is unsuitable for direct use on an R707 sRGB preview. No third-party LUTs, camera firmware or personal photos are included.
+Velvia 100, Provia 100F and X-TRA 400 are compact approximations fitted to [M-Film tables](https://github.com/HNGSeries/mfilm-canon-film-simulation/tree/main/ml-dev/films/spektra) derived from [spektrafilm by Andrea Volpato](https://github.com/andreavolpato/spektrafilm). Modified by M-Film and HP R707 FILM under [CC BY-SA 4.0](profiles/SPEKTRAFILM_LICENSE.txt). Keep the [change history](profiles/CHANGELOG.txt) with the profiles. The other four looks interpret [Fujifilm's descriptions](https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/). All seven require comparison against real photographs. See [measurements](docs/film-v3.md).
 
 [Suomenkielinen pikaohje](docs/fi.md)
 
 ## Camera menu development
 
-**Capture → Color** keeps Full Color, Black & White and Sepia. It adds Evening, Harbor, Silver, Slide, Street and RAW + JPEG before Help. The selection runs in the ARM and browser demos. [Startup and recovery findings](docs/startup.md) explain the remaining hardware work.
+**Capture → Color** keeps Full Color, Black & White and Sepia. Seven looks follow the stock entries. The selection runs in the ARM and browser demos. [Startup and recovery findings](docs/startup.md) explain the remaining hardware work.
 
 [Build the offline Capture → Color menu](docs/menu.md) to try the C selection logic in a browser. No camera connection needed.
 

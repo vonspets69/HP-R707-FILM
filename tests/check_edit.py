@@ -100,7 +100,7 @@ def check(elf, firmware, photo=None, mode="2"):
     if not __debug__:
         raise RuntimeError("Run with Python assertions enabled")
     mode = int(mode)
-    if mode not in range(7):
+    if mode not in range(9):
         raise ValueError(mode)
     if photo:
         with Image.open(photo) as image:
@@ -127,7 +127,17 @@ def check(elf, firmware, photo=None, mode="2"):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from filmi import film
 
-    names = ("normal", "raw+jpeg", "ilta", "satama", "hopea", "dia", "katu")
+    names = (
+        "normal",
+        "raw+jpeg",
+        "ilta",
+        "satama",
+        "hopea",
+        "dia",
+        "katu",
+        "provia",
+        "xtra",
+    )
     peak = 0
     for start in range(0, HEIGHT, 64):
         block = source[start : start + 64]

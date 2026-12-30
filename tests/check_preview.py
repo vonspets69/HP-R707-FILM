@@ -74,11 +74,13 @@ def check(exe, packed):
         packed.tofile(src)
         for video in (0, 1):
             subprocess.run([exe, src, dst, str(video)], check=True)
-            out = np.fromfile(dst, "u1").reshape(7, 240, 160, 4)
+            out = np.fromfile(dst, "u1").reshape(9, 240, 160, 4)
             for identity in out[:2]:
                 np.testing.assert_array_equal(identity, packed)
             rgb = decode(packed, video).astype("f") / 255
-            for i, name in enumerate(("ilta", "satama", "hopea", "dia", "katu"), 2):
+            for i, name in enumerate(
+                ("ilta", "satama", "hopea", "dia", "katu", "provia", "xtra"), 2
+            ):
                 predicted = encode(np.asarray(film(rgb, name)), video)
                 error = np.abs(out[i] - predicted)
                 print(video, name, round(error.mean(), 4), int(error.max()))

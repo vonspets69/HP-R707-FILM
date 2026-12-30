@@ -4,8 +4,8 @@
 
 /* Adapter-owned state. Serialize UI events and the start of each frame. */
 struct film_menu { unsigned saved, cursor, open; };
-/* Stable UI identifiers. Only the stock triplet is sent to HP Color. */
-enum { COLOR_BW = MODE_COUNT, COLOR_SEPIA, COLOR_COUNT, COLOR_HELP = COLOR_COUNT, COLOR_ROWS };
+/* Color IDs and film_mode values are separate. Map HP effects before film_select. */
+enum { COLOR_BW = 1, COLOR_SEPIA = MODE_COUNT, COLOR_COUNT, COLOR_HELP = COLOR_COUNT, COLOR_ROWS };
 enum { R707_COLOR_SELECTOR = 0x56 };
 enum stock_color { HP_FULL, HP_BW, HP_SEPIA };
 struct color_selection { struct film_plan film; unsigned stock; };

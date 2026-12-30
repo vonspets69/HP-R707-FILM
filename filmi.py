@@ -50,40 +50,66 @@ def pair(raw, normal, out):
 
 def film(z, style):
     # Three independent channel curves after an sRGB mixing matrix.
+    # Derived profiles Velvia 100, Provia 100F and X-TRA 400 are CC BY-SA 4.0.
+    # Source: spektrafilm by Andrea Volpato, https://github.com/andreavolpato/spektrafilm
+    # Modified by M-Film and HP R707 FILM. See profiles/CHANGELOG.txt.
     modes = {
         "ilta": (
-            [[1.03, 0.02, -0.05], [0.06, 0.96, -0.02], [0.025, 0.105, 0.87]],
+            [[1.05, 0.005, -0.055], [0.03, 0.985, -0.015], [0.0, 0.085, 0.915]],
             [
-                [14, 35, 75, 151, 216, 240, 255],
-                [17, 33, 66, 133, 197, 225, 249],
-                [26, 47, 75, 123, 171, 205, 235],
+                [6, 27, 64, 140, 213, 241, 255],
+                [7, 26, 59, 131, 201, 232, 252],
+                [10, 33, 64, 122, 179, 213, 241],
             ],
         ),
         "satama": (
-            [[0.89, 0.12, -0.01], [0.02, 0.92, 0.06], [-0.06, 0.14, 0.92]],
+            [[0.815, 0.155, 0.03], [0.065, 0.885, 0.05], [0.055, 0.18, 0.765]],
             [
-                [6, 22, 44, 106, 187, 226, 250],
-                [18, 39, 68, 132, 195, 225, 246],
-                [26, 52, 84, 144, 191, 218, 237],
+                [14, 39, 66, 128, 189, 218, 244],
+                [16, 42, 70, 130, 189, 218, 243],
+                [21, 47, 75, 132, 188, 216, 240],
+            ],
+        ),
+        "hopea": (
+            [[0.31, 0.62, 0.07], [0.31, 0.62, 0.07], [0.31, 0.62, 0.07]],
+            [
+                [2, 19, 51, 134, 211, 239, 254],
+                [2, 19, 51, 134, 211, 239, 254],
+                [2, 19, 51, 134, 211, 239, 254],
             ],
         ),
         "dia": (
-            [[1.15, -0.12, -0.03], [-0.04, 1.10, -0.06], [-0.04, -0.13, 1.17]],
+            [[0.675, 0.333, -0.008], [0.09, 0.846, 0.064], [0.052, 0.204, 0.744]],
             [
-                [1, 22, 55, 136, 208, 239, 255],
-                [2, 24, 57, 134, 208, 236, 253],
-                [5, 29, 60, 131, 204, 236, 255],
+                [4, 4, 40, 146, 225, 244, 248],
+                [1, 9, 30, 139, 223, 238, 249],
+                [2, 12, 32, 130, 217, 239, 247],
             ],
         ),
         "katu": (
-            [[0.90, 0.12, -0.02], [0.08, 0.88, 0.04], [0.06, 0.20, 0.74]],
+            [[0.87, 0.17, -0.04], [0.055, 0.895, 0.05], [0.065, 0.215, 0.72]],
             [
-                [7, 21, 52, 132, 205, 235, 253],
-                [11, 29, 60, 129, 195, 225, 249],
-                [18, 39, 67, 125, 179, 213, 239],
+                [3, 15, 43, 123, 199, 232, 253],
+                [5, 21, 53, 128, 197, 228, 251],
+                [8, 30, 62, 129, 188, 219, 245],
             ],
         ),
-        "hopea": ([[0.295, 0.605, 0.1]] * 3, [[4, 17, 50, 136, 208, 238, 254]] * 3),
+        "provia": (
+            [[0.704, 0.278, 0.018], [0.152, 0.748, 0.1], [0.106, 0.266, 0.628]],
+            [
+                [2, 6, 50, 141, 219, 241, 248],
+                [1, 12, 43, 137, 215, 234, 248],
+                [2, 11, 41, 127, 210, 237, 248],
+            ],
+        ),
+        "xtra": (
+            [[0.721, 0.424, -0.145], [0.009, 0.921, 0.07], [-0.115, -0.038, 1.153]],
+            [
+                [13, 15, 39, 151, 227, 244, 250],
+                [20, 30, 34, 140, 222, 231, 246],
+                [30, 30, 31, 143, 226, 232, 232],
+            ],
+        ),
     }
     matrix, curves = modes[style]
     rgb = z @ np.array(matrix, "f").T
@@ -110,11 +136,13 @@ def main(src):
     names = [
         ("normal", "Normal", "Kameran JPEG"),
         ("raw", "RAW", "DNG-kehitys"),
-        ("ilta", "Evening", "Lämpimät valot ja pehmeät varjot"),
-        ("satama", "Harbor", "Viileät varjot ja hillityt sävyt"),
-        ("dia", "Slide", "Kylläiset värit ja selkeä kontrasti"),
-        ("katu", "Street", "Hillitty paletti ja syvät varjot"),
-        ("hopea", "Silver", "Kontrastikas mustavalkoinen"),
+        ("ilta", "Nostalgic Neg.", "Lämpimät valot ja pehmeät varjot"),
+        ("satama", "Eterna Cinema", "Viileät varjot ja hillityt sävyt"),
+        ("dia", "Velvia 100", "Kylläiset värit ja selkeä kontrasti"),
+        ("provia", "Provia 100F", "Hillitty diafilmi"),
+        ("xtra", "X-TRA 400", "Viileät varjot ja voimakkaat värit"),
+        ("katu", "Classic Chrome", "Hillitty paletti ja syvät varjot"),
+        ("hopea", "Acros", "Kontrastikas mustavalkoinen"),
     ]
     # Normal is a preview copy. The original JPEG with APP7 is left unchanged.
     for name, title, caption in names:

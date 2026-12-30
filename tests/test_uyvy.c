@@ -45,7 +45,7 @@ static void still(void) {
     }
 }
 
-/* Process one packed 320x240 fixture into a stream of seven results. */
+/* Process one packed 320x240 fixture into a stream of nine results. */
 int main(int argc,char **argv) {
     check();
     if(argc==1) {still(); puts("2592x1952 frame and row paths match"); return 0;}

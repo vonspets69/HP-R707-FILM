@@ -24,6 +24,10 @@ SECOND = 0x9EE88
 END = 0x9F6CC
 DESCRIPTORS = 0x160368
 BRANCHES = {
+    0x1F39D0: "exif_name",
+    0x259DE8: "quality_initial",
+    0x25B440: "quality_commit",
+    0x2852DC: "quality_rows",
     0x219978: "finish_setup",
     0x259D84: "initial_row",
     0x25B398: "selected_row",
@@ -113,7 +117,7 @@ def assemble(original, elf_path):
     pos = app.offset + HEADER.size
     result = stock[:pos] + new_app + stock[pos + len(new_app) :]
     # Check every byte except the Film section, four descriptor pointers and
-    # five known branches. Keep all HP headers and updater bytes untouched.
+    # the known branches. Keep all HP headers and updater bytes untouched.
     undo = bytearray(result)
     undo[SECOND:END] = stock[SECOND:END]
     for n in range(4, 8):

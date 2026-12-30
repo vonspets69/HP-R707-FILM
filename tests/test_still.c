@@ -16,7 +16,7 @@ int main(void) {
         assert(!still_begin(&job, &menu));
         assert(still_begin(&job, &menu));
         assert(menu_key(&menu, MENU_OK) == ACCEPTED);
-        assert((unsigned)job.plan.mode == m);
+        assert((unsigned)job.plan.mode == (m==COLOR_BW ? NORMAL : m));
         assert(still_process(&job, &frame)); /* one byte short */
         frame.capacity = 20;
         frame.cpu_owned = 0;

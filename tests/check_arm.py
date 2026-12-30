@@ -82,17 +82,18 @@ def product(a, b):
     ]
 
 
-# IDs 0..6 are stable even though the Color menu has two extra stock rows.
-COLOR_IDS = (0, 7, 8, 2, 3, 4, 5, 6, 1)
+# UI IDs map to HP effects or recipes. RAW is controlled by Image Quality.
+COLOR_IDS = (0, 1, 9, 2, 3, 4, 5, 6, 7, 8)
 LABELS = (
     "Full Color",
-    "RAW + JPEG",
-    "Evening",
-    "Harbor",
-    "Silver",
-    "Slide",
-    "Street",
     "Black & White",
+    "Nostalgic Neg.",
+    "Eterna Cinema",
+    "Acros",
+    "Velvia 100",
+    "Classic Chrome",
+    "Provia 100F",
+    "X-TRA 400",
     "Sepia",
 )
 
@@ -105,9 +106,9 @@ def select(u, sym, choice):
     assert call(u, sym["menu_key"], MENU, 3) == 2
     assert call(u, sym["menu_color"], MENU, 1, PLAN) == 0
     assert struct.unpack("<3I", u.mem_read(PLAN, 12)) == (
-        choice if choice < 7 else 0,
-        int(choice == 1),
-        choice - 6 if choice >= 7 else 0,
+        choice if 2 <= choice < 9 else 0,
+        0,
+        {1: 1, 9: 2}.get(choice, 0),
     )
 
 
@@ -125,9 +126,12 @@ def check(elf, firmware=None):
         assert bytes(u.mem_read(label, len(expected))) == expected
         select(u, sym, choice)
     count = 0
-    for mode in range(7):
-        select(u, sym, mode)
-        assert call(u, sym["menu_plan"], MENU, 1, PLAN) == 0
+    for mode in range(9):
+        if mode == 1:
+            u.mem_write(PLAN, struct.pack("<II", 1, 1))
+        else:
+            select(u, sym, mode)
+            assert call(u, sym["menu_plan"], MENU, 1, PLAN) == 0
         u.mem_write(BASE, struct.pack("<9h387H", *IDENTITY, *RAMP))
         assert call(u, sym["film_prepare"], PLAN, BASE, OUT) == 0
         mix = bytes(u.mem_read(OUT, 18))

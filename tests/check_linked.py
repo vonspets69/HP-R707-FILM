@@ -54,7 +54,13 @@ def menu(u):
     # The preceding layout test may have translated the stop address.
     u.ctl_remove_cache(ORIGIN + 0x285644, ORIGIN + 0x285648)
     run(u, 0x2844A0, 0x285644)
-    addresses = struct.unpack("<11I", u.mem_read(u.reg_read(UC_ARM_REG_R1), 44))
+    addresses = []
+    for i in range(12):
+        addresses.append(
+            int.from_bytes(u.mem_read(u.reg_read(UC_ARM_REG_R1) + 4 * i, 4), "little")
+        )
+        if not addresses[-1]:
+            break
     assert addresses[-1] == 0
     return [
         bytes(u.mem_read(p, 32)).decode("utf-16le").split(chr(0))[0]
@@ -106,7 +112,7 @@ def layout(u, native, expected, labels, packed):
             result = children + row * 256
             words(uc, result + 0x40, ptr)
             words(uc, result + 0x3C, methods)
-            words(uc, result + 0x30, result + 256 if row < 9 else 0)
+            words(uc, result + 0x30, result + 256 if row < len(labels) - 1 else 0)
         elif off == 0x285B6C:
             attached.append(uc.reg_read(UC_ARM_REG_R1))
         else:
@@ -149,6 +155,7 @@ def confirm(u, row, key=13):
     words(u, parent + 0x20, 0x56)
     words(u, parent + 0x84, BASE)
     old = int.from_bytes(u.mem_read(BASE + 0x7C, 2), "little")
+    help_row = int.from_bytes(u.mem_read(BASE + 0x7E, 2), "little")
     assert old != row
     words(u, parent + 0xA4, old)
     words(u, parent + 0xB0, 0)
@@ -171,7 +178,9 @@ def confirm(u, row, key=13):
             value = children + 256 * row
         elif off == 0x25B220:
             assert uc.reg_read(UC_ARM_REG_R0) == 0x45
-            value = int.from_bytes(uc.mem_read(children + 256 * 9 + 0x40, 4), "little")
+            value = int.from_bytes(
+                uc.mem_read(children + 256 * help_row + 0x40, 4), "little"
+            )
         uc.reg_write(UC_ARM_REG_R0, value)
         uc.reg_write(UC_ARM_REG_PC, pc + 4)
 
@@ -193,14 +202,14 @@ def confirm(u, row, key=13):
             0x286150,
         )
     ]
-    end = 0x25AB94 if key != 13 else 0x25B5B0 if row == 9 else 0x228888
+    end = 0x25AB94 if key != 13 else 0x25B5B0 if row == help_row else 0x228888
     try:
         run(u, 0x25AA60, end)
     finally:
         for h in hooks:
             u.hook_del(h)
     selected = int.from_bytes(u.mem_read(parent + 0xA4, 2), "little")
-    if row == 9 or key != 13:
+    if row == help_row or key != 13:
         assert selected == old
         return None
     assert selected == row and u.reg_read(UC_ARM_REG_R1) == 0x38
@@ -268,7 +277,20 @@ def setup(u, native, matrix):
     return mix, shared, curves
 
 
-def check_rows(u, path):
+def quality(u, row):
+    u.reg_write(UC_ARM_REG_SP, STACK)
+    u.reg_write(UC_ARM_REG_R4, BASE)
+    u.reg_write(UC_ARM_REG_R6, PLAN)
+    u.reg_write(UC_ARM_REG_R7, OUT)
+    words(u, BASE + 0x20, 0x58)
+    words(u, BASE + 0xA4, row)
+    run(u, 0x25B288, 0x228888)
+    assert u.reg_read(UC_ARM_REG_R1) == 0x36
+    assert u.reg_read(UC_ARM_REG_R2) == (0 if row == 6 else row)
+    assert int.from_bytes(u.mem_read(RAW_FLAG, 4), "little") == int(row == 6)
+
+
+def check_rows(u, path, packed):
     from unicorn import UC_HOOK_CODE
     from unicorn.arm_const import UC_ARM_REG_LR
 
@@ -293,7 +315,13 @@ def check_rows(u, path):
     # Capture row requests only. No SD writes or simulated metadata creation.
     writer = ORIGIN + 0x1FA44C
     handle = u.hook_add(UC_HOOK_CODE, collect, begin=writer, end=writer)
-    assert choose(u, 8) == (0, 1)
+    from check_arm import call
+
+    if packed:
+        quality(u, 6)
+    else:
+        call(u, ORIGIN + 0x202C1C, 1)
+    assert choose(u, 7) == (0, 1)
     words(u, STACK + 0x6F4, address)
     u.reg_write(UC_ARM_REG_SP, STACK)
     u.reg_write(UC_ARM_REG_R6, width)
@@ -303,6 +331,10 @@ def check_rows(u, path):
     assert result == source
     u.hook_del(handle)
     u.mem_unmap(address, 0xA00000)
+    if packed:
+        quality(u, 1)
+    else:
+        call(u, ORIGIN + 0x202C1C, 0)
     assert choose(u, 0) == (0, 0)
     print(
         f"HP APP7 writer requested {height} rows, {len(result)} byte-for-byte identical bytes"
@@ -323,12 +355,13 @@ def check_loaded(u, *photos, packed=False):
         "Full Color",
         "Black & White",
         "Sepia",
-        "Evening",
-        "Harbor",
-        "Silver",
-        "Slide",
-        "Street",
-        "RAW + JPEG",
+        "Nostalgic Neg.",
+        "Eterna Cinema",
+        "Acros",
+        "Velvia 100",
+        "Classic Chrome",
+        "Provia 100F",
+        "X-TRA 400",
         "Help...",
     ]
     print("HP Color list:", ", ".join(labels))
@@ -337,12 +370,12 @@ def check_loaded(u, *photos, packed=False):
     mix, shared, curves = setup(u, 0, matrix)
     assert mix == matrix and shared and curves[0] == tuple(RAMP[:129])
     seen = set()
-    for row in [0, 1, 2, 8, 3, 4, 5, 6, 7, 8, 0]:
+    for row in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0]:
         native, raw = choose(u, row)
-        assert (native, raw) == (row if row < 3 else 0, int(row == 8))
+        assert (native, raw) == (row if row < 3 else 0, 0)
         layout(u, native, row, labels, packed)
         mix, shared, curves = setup(u, native, matrix)
-        if row in (0, 8):
+        if row == 0:
             assert mix == matrix and shared and curves[0] == tuple(RAMP[:129])
         elif row in (1, 2):
             assert mix[:3] == mix[3:6] == mix[6:] and shared == (row == 1)
@@ -351,18 +384,18 @@ def check_loaded(u, *photos, packed=False):
             assert len(set(curves)) == (1 if row == 5 else 3)
             seen.add(mix)
         print(labels[row], "stock", native, "raw", raw, "curves", 1 if shared else 3)
-    assert len(seen) == 5
+    assert len(seen) == 7
     print("HP row creation, selection highlight and Color flag passed")
     if packed:
-        for row in (3, 4, 5, 6, 7, 8, 1, 2, 0):
+        for row in (3, 4, 5, 6, 7, 8, 9, 1, 2, 0):
             assert confirm(u, row, key=12) is None
-            assert confirm(u, 9) is None
+            assert confirm(u, 10) is None
             native, raw = confirm(u, row)
-            assert (native, raw) == (row if row < 3 else 0, int(row == 8))
+            assert (native, raw) == (row if row < 3 else 0, 0)
             layout(u, native, row, labels, packed)
         print("HP confirmation dispatch, non-confirm key and English Help guard passed")
     for photo in photos:
-        check_rows(u, photo)
+        check_rows(u, photo, packed)
     print(
         "Linked menu, HP RAW flag, space estimate, RAW branch and color settings passed"
     )
