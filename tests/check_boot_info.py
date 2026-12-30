@@ -30,13 +30,13 @@ E = BASE - 0x2984
 WINDOW = 16 * 1024
 
 
-def evidence(folder, name, operation):
+def evidence(folder, name, operation, digest=FW_HASH):
     e = json.loads((folder / (name + ".json")).read_text(encoding="utf-8-sig"))
     a = e["normalized_result"]
     require(
         e["operation"] == operation
-        and e["subject"]["identity"]["sha256"] == FW_HASH
-        and a["artifact"]["sha256"] == FW_HASH,
+        and e["subject"]["identity"]["sha256"] == digest
+        and a["artifact"]["sha256"] == digest,
         "REA input mismatch",
     )
     return a
@@ -249,6 +249,8 @@ def readout(paths):
         "bytes": len(data),
         "sha256": hashlib.sha256(data).hexdigest(),
         "boot_label": label,
+        "matches_reported_text_exactly": label == "7,50 :20040120",
+        "matches_driver_span_length": len(data) == 2 * 1024 * 1024,
         "loader_approval": "unknown",
     }
 
@@ -259,7 +261,11 @@ def check_reader():
         good = b"BLRevTag: TEST-4\0".ljust(WINDOW, b"\xff")
         a.write_bytes(good)
         b.write_bytes(good)
-        require(readout((a, b))["boot_label"] == "TEST-4", "Flat file label")
+        short = readout((a, b))
+        require(
+            short["boot_label"] == "TEST-4" and not short["matches_driver_span_length"],
+            "Flat file label",
+        )
 
         def rejected(paths, reason):
             try:
@@ -282,6 +288,18 @@ def check_reader():
             a.write_bytes(data)
             b.write_bytes(data)
             rejected((a, b), reason)
+
+        # Match the reported label and the whole driver span independently.
+        full = b"BLRevTag: 7,50 \0BLBuildStamp: 20040120\0".ljust(2097152, b"\xff")
+        a.write_bytes(full)
+        b.write_bytes(full)
+        copy = readout((a, b))
+        require(
+            copy["matches_driver_span_length"]
+            and copy["matches_reported_text_exactly"]
+            and copy["loader_approval"] == "unknown",
+            "Synthetic service pair",
+        )
 
 
 def check(stock, rea, paths=None):
