@@ -1,6 +1,6 @@
 # R707:n käynnistyslataajan 7,50 lukeminen
 
-Kamerasta ilmoitettu BOOT-rivi oli `7,50 :20040120`. Kameran sovelluksen versio on 2.00.24. Tarkastuksessa ei saatu käynnistyslataajan ohjelmakoodia. Film-paketin hyväksyntä ja kameran palautuminen epäonnistuneesta päivityksestä ovat avoimia.
+Kamerasta ilmoitettu BOOT-rivi oli `7,50 :20040120`. Kameran sovelluksen versio on 2.00.24. Tarkastuksessa ei saatu käynnistyslataajan ohjelmakoodia. Käyttäjän mukaan ensimmäinen Film-päivitys valmistui ja kamera näytti uuden valikon. Silver-valinnan vahvistaminen aiheutti virheen. Korjatun version toiminta kamerassa ja palautuminen keskeytyneestä päivityksestä ovat avoimia.
 
 ## Havainto USB-yhteydestä
 
@@ -86,6 +86,22 @@ node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x0
 python -B tests/check_console_transport.py ../HP-R707
 ```
 
+## Käyttääkö telakka samaa UART-porttia kuin Mini-Monitor?
+
+**Kyllä ohjelmistotasolla.** REA:n löytämät `DockTI.cpp`-, `DockBtn`- ja `tty1:`-viitteet ovat sekä kamerasovelluksessa että RAM-muistiin ladattavassa päivitysohjelmassa. Molemmissa `DockBtn`-tehtävän ARM-kutsut johtavat telakan lähetys- ja vastaanottorutiineihin. Näitä rutiineja testattiin erikseen emulaattorissa. Avattu laite oli `tty1:` ja molemmat suunnat käyttivät samaa tiedostokahvaa. Käyttöjärjestelmän toiminnot korvattiin testifunktioilla ja käytössä oli yksi keinotekoinen tavu kumpaankin suuntaan.
+
+Kamerasovelluksessa telakan ja TinCupin avauskohdat lukevat saman tilatavun. Testatuissa kohdissa ne valitsevat avauksen vastakkaisilla ehdoilla. Tämä sopii jaetun sarjaportin käyttöön. Kokeessa ei ajettu monitorin komentoja eikä havaittu USB-siltaa.
+
+[HP:n R707-ohje](https://www.hp.com/ctg/Manual/c00093767.pdf#page=174) nimeää C8887A-telakan lisävarusteena. [Telakan ohje](https://manualsnet.com/hp/photosmart-r-series) kuvaa ulkoiset USB-, TV- ja virtaliitännät. Kameran ja telakan välisen liittimen johdotus, mahdollinen välielektroniikka sekä käynnistyslataajan 7,50 oma liikenne ovat avoimia. Ajurista ei voi päätellä, näkyvätkö TX ja RX suoraan liittimen koskettimilla. Huollolta tarvitaan kyseisen piirilevyversion kytkentäkaavio tai passiivisella mittauksella vahvistettu tieto liitännästä sekä erillinen vahvistus tuetusta käynnistyslataajan lukumenetelmästä.
+
+Käytä edellä luotuja REA-raportteja `stock-strings-all`, `uart-ports` ja `usb-arm` sekä seuraavia kahta skannausta.
+
+```powershell
+node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x07ffd7c8 --scan-offset 121792 --max-scan-bytes 5952 --mmio-only=false --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/dock-arm.json"
+node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x07ffffd8 --scan-offset 4302164 --max-scan-bytes 5884 --mmio-only=false --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/updater-dock-arm.json"
+python -B tests/check_dock_uart.py ../HP-R707
+```
+
 ## Pyyntö kamerahuollolle
 
 > HP Photosmart R707, BOOT 7,50 / 20040120, firmware 2.00.24. Voitteko toimittaa tälle laiteversiolle valmistajan käynnistyslataajan huoltokopion tai kaksi itsenäistä, vain lukemalla tehtyä kopiota kameran sisäisestä NOR-muistista? Varmistakaa ensin piirilevyn versio, piirin tunnus, koko, tavujärjestys ja tiedoston aloituskohta. Kameran ohjelma käsittelee 2 MiB:n aluetta. Toivon täydet käsittelemättömät binääritiedostot ja tiedon mahdollisesta HP:n palautusmenetelmästä, joka toimii myös kamerasovelluksen vaurioituessa. Ei kirjoitusta, tyhjennystä, päivitystä tai tehdasasetusten palautusta.
@@ -98,7 +114,7 @@ python -B tests/check_boot_info.py $stock $dir --nor-copies $ensimmainen $toinen
 
 ## Film-tiedoston vertailu
 
-Tämän Film-version 2 128 muuttunutta tavua ovat kaikki E-osan sisällä. REA:n molemmat vektoritaulukkotulokset vastaavat alkuperäistä. HP:n erilliset sivusilmukat käsittelivät virtuaalimuistissa 8 120 sivua ja havaitsivat tahallaan muutetun bitin takaisinluvussa. Testi olettaa päivitysohjelman jo käynnistyneen. Se ei suorita kortilta käynnistystä, koko päivitysprosessia eikä asennetun sovelluksen käynnistystä.
+Ensimmäisen Film-version 2 128 muuttunutta tavua ovat kaikki E-osan sisällä. REA:n molemmat vektoritaulukkotulokset vastaavat alkuperäistä. HP:n erilliset sivusilmukat käsittelivät virtuaalimuistissa 8 120 sivua ja havaitsivat tahallaan muutetun bitin takaisinluvussa. Testi olettaa päivitysohjelman jo käynnistyneen. Se ei suorita kortilta käynnistystä, koko päivitysprosessia eikä asennetun sovelluksen käynnistystä.
 
 Toista [alkuperäisten REA-raporttien teko](startup.md#where-the-boot-line-comes-from) ja käytä samoja muuttujia sekä valmiita paikallisia Film-testitiedostoja.
 
