@@ -11,4 +11,6 @@ python -m venv .venv
 
 Vedä alkuperäinen JPEG tiedoston R707-Filmi.cmd päälle. Avaa kuvan viereen syntyvän -filmi-kansion index.html. Samasta kuvasta syntyy DNG. Säilytä myös alkuperäinen tiedosto.
 
-ARM-testiversiossa HP:n alkuperäiseen sovellukseen on liitetty Capture → Color -valikkoon Evening, Harbor, Silver, Slide, Street ja RAW + JPEG. Toiminta on testattu osissa emulaattorissa. Kamerassa on edelleen HP:n 2.00.24. Testin ELF-tiedostoa ei voi asentaa kameraan. Katso [käynnistys ja palautus](startup.md).
+**Film v2 on kokeellinen.** Ensimmäinen versio käynnistyi R707:ssä. Capture → Color -valikkoon lisättiin alkuperäisten vaihtoehtojen rinnalle Evening, Harbor, Silver, Slide, Street ja RAW + JPEG. Kamera kaatui, kun Silver vahvistettiin OK-painikkeella.
+
+Film v2 on käännetty ARMv4T-käskykannalle. Kaikki 72 vaihtoa yhdeksän vaihtoehdon välillä läpäisivät TI925T-emulaatiotestin. Korjauksen toiminta kamerassa ja [palautus keskeytyneen päivityksen jälkeen](palautus.md) ovat vielä varmistamatta. Katso [laitekoe ja korjaus](startup.md#first-device-test-and-color-correction).

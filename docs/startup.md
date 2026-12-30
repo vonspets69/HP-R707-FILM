@@ -113,7 +113,7 @@ The connected R707 reported 2.00.24 and no vendor operations or advertised flash
 | 0x348A10 | TahitiPP T | Text resources |
 | 0x3C3410 | TahitiPP D | Demo resources |
 
-For T and D, using the size field as the distance to the next boundary matches the observed records and the bundle end. The span field is 40 bytes larger. This interpretation is specific to this sample. A lossless round trip establishes the stock layout only. Acceptance of edited bytes by HP's updater is unknown.
+For T and D, using the size field as the distance to the next boundary matches the observed records and the bundle end. The span field is 40 bytes larger. This interpretation is specific to this sample. A lossless round trip establishes the stock layout only. This layout test alone cannot establish whether the camera will accept a particular build.
 
 The lab ELF retains the original inner entry address. It uses constant UTF-16 labels, one initialized byte of state and no BSS. A test poisons the lab page before loading the ELF and checks the initial Full Color behavior without invoking a constructor. The in-place transformation requires exclusive access to a stable RAM copy. The native pipeline test compares it with the original two-buffer implementation and checks the 130th word of each table.
 
@@ -138,4 +138,4 @@ A fresh replay of the original update restores the expected bytes from four init
 
 The vendor package's Eng/ReadMe.html describes an SD update using the stock tahiPP1t.fwi file and holding the shutter during power-on. It warns that photos can be erased. This is a reinstall route only while the original update system still works. Keep photos and the unmodified package separately and use the exact vendor instructions for the power source. Retain the 2.00.24 [battery safety fix](https://www.cpsc.gov/Recalls/2006/hewlett-packard-company-recalls-digital-cameras-due-to-fire-hazard-offers-download-fix). The [manual's reset switch](https://www.hp.com/ctg/Manual/c00093767.pdf#page=124) restarts an unresponsive camera. It provides no documented firmware rollback.
 
-The USB device reported 2.00.24 over PTP. Its advertised operations provide no application launch service. A physical port needs a confirmed memory map, actual UI and capture event lifetime, a supported application loading path and recovery independent of the installed camera application. No physical update or erase was attempted.
+The USB device reported 2.00.24 over PTP. Its advertised operations provide no application launch service. A physical port needs a confirmed memory map, actual UI and capture event lifetime, a supported application loading path and recovery independent of the installed camera application. The USB query performed no writes. The first device test used a separate SD card update.
