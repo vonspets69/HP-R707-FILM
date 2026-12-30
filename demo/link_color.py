@@ -39,7 +39,7 @@ try:
             "cc",
             "-target",
             "arm-freestanding-eabi",
-            "-mcpu=arm926ej_s",
+            "-mcpu=arm9tdmi",
             "-Os",
             "-g",
             "-ffreestanding",

@@ -48,7 +48,7 @@ python tests/check_stock.py build/film-arm.elf tahiPP1t.fwi
 python tests/check_edit.py build/film-arm.elf tahiPP1t.fwi photo.JPG 2
 ```
 
-- ARM926 emulation matched the HP routine and an independent integer product in 448 cases. The stock setup test exercised 56 combinations of two matrices, four synthetic configurations and seven Film selections.
+- TI925T emulation matched the HP routine and an independent integer product in 448 cases. The stock setup test exercised 56 combinations of two matrices, four synthetic configurations and seven Film selections.
 - The identity-calibration model matched the floating-point palette to within one 8-bit code on a 65³ RGB grid and one decoded camera photo. The two bypass modes were exact.
 - In the RGB test the ARM module processes a full image. Host code copies those bytes into a second emulator running the stock resize, packed preview and JPEG setup routines. The test substitutes scratch allocations and omits the RTOS lock and hardware start. It checks all 153,600 preview bytes against an independent conversion, verifies the source descriptor, then combines the generated JPEG header with a host-coded scan using matching uniform quantization. It compares decoded pixels to the host JPEG. Original files stay untouched.
 

@@ -38,7 +38,7 @@ From the repository root, with a build directory and Zig 0.13.0, use the command
 mkdir -p build
 zig cc -std=c99 -Wall -Wextra -Werror -Ifirmware firmware/menu.c firmware/film.c tests/test_menu.c -o build/menu_test
 ./build/menu_test
-zig cc -std=c99 -Ifirmware -target arm-freestanding-eabi -mcpu=arm926ej_s -Os -ffreestanding -c firmware/menu.c -o build/menu.o
+zig cc -std=c99 -Ifirmware -target arm-freestanding-eabi -mcpu=arm9tdmi -Os -ffreestanding -c firmware/menu.c -o build/menu.o
 python demo/compile.py
 python demo/build.py
 ```

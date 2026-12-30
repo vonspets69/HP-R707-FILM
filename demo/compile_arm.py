@@ -1,4 +1,4 @@
-"""Build the freestanding test ELF for the Unicorn ARM926 harness."""
+"""Build the freestanding test ELF for the Unicorn TI925T harness."""
 
 import subprocess
 import sys
@@ -30,7 +30,7 @@ subprocess.run(
         "-Ifirmware",
         "-target",
         "arm-freestanding-eabi",
-        "-mcpu=arm926ej_s",
+        "-mcpu=arm9tdmi",
         "-Os",
         "-g",
         "-ffreestanding",

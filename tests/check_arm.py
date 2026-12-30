@@ -16,7 +16,7 @@ from unicorn.arm_const import (
     UC_ARM_REG_R2,
     UC_ARM_REG_R3,
     UC_ARM_REG_SP,
-    UC_CPU_ARM_926,
+    UC_CPU_ARM_TI925T,
 )
 
 FW_HASH = "a54d94ea13f129cb8e90cbe138e3b0208e6fd3286d03c4a8e186afbb613363b0"
@@ -29,7 +29,7 @@ RAMP = [(i * 4095 + 64) // 128 for i in range(129)] * 3
 
 def cpu():
     u = Uc(UC_ARCH_ARM, UC_MODE_ARM)
-    u.ctl_set_cpu_model(UC_CPU_ARM_926)
+    u.ctl_set_cpu_model(UC_CPU_ARM_TI925T)
     u.mem_map(0x40000, 0x20000)
     return u
 
@@ -154,7 +154,7 @@ def check(elf, firmware=None):
         if mode == 4:
             assert result[::3] == result[1::3] == result[2::3]
     print(
-        f"ARM926 menu, RGB rows and {count} matrix products passed. HP comparison {bool(hp)}"
+        f"TI925T menu, RGB rows and {count} matrix products passed. HP comparison {bool(hp)}"
     )
 
 

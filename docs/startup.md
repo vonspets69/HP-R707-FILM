@@ -1,5 +1,13 @@
 # HP R707 startup, Color and recovery
 
+## First device test and Color correction
+
+The owner reported a completed update and a working Color list on the R707. Confirming Silver with OK produced an alignment error. The first build used an ARM926EJ-S compiler target and CPU model. [TI's DM310 presentation](https://old.hotchips.org/wp-content/uploads/hc_archives/hc15/2_Mon/7.ti.pdf) identifies the ARM925 core. We now compile for ARM9TDMI (ARMv4T) and run the ARM tests on Unicorn's TI925T model.
+
+The archived first build stops on an unsupported CLZ at `0x0809c754` when confirming Silver in TI925T emulation. The photographed `PC = 0xffff00e8` and `Bad Address = 0x00000093` are separately reproducible in HP's exception handler. Replaying the original vector copy, mapping the result at the high vectors and tracing from the prefetch abort vector reaches a word store with R0 equal to 0x93. The photo records a secondary failure. The original faulting instruction remains unknown. The compiler correction needs a physical retest.
+
+Run `python -B tests/check_color_ok.py` after the packed test. Optionally add `--previous build/first-device-test/R707-FILM-OFFLINE-UNVERIFIED.fwi` for the private negative control. It fails on the previous build's CLZ as expected. The candidate must complete all 72 directed changes between nine selectable rows. All eight color outputs must differ for the test ramp. RAW + JPEG must preserve Full Color and set the RAW flag. The test resumes through the HP settings dispatcher and timer insertion with a simulated subscriber, clock and allocation. It checks the image setup separately. Actual UI services, peripheral behavior and live capture are outside this model.
+
 ## Fixed-size 2.00.24 application
 
 The packed build places the complete Film extension inside the stock application extent. The private file `build/R707-FILM-OFFLINE-UNVERIFIED.fwi` is an offline test fixture. **Keep it off memory cards and do not install it.** Its outer header and original updater are preserved verbatim. Whether the camera accepts this changed content is unknown. The updater and the camera application are separate RAM programs. Neither test runs a cold boot.
@@ -16,7 +24,7 @@ python tests/check_packed.py ../tahiPP1t.fwi photo1.JPG photo2.JPG --backup ../R
 The test writes `build/R707-packed-report.json`. Its status is separate from the negative control in `check_fwi.py`.
 
 * Eight 36 × 26 RLE bitmap descriptors reference two identical sets of four bitmaps. The second set shares the first set's pixel data. The build checks all eight decoded images and the four literal pointers to the second set, including unaligned references. Computed references on real hardware remain untested.
-* The 2,116-byte space contains 1,757 bytes of code, constants and state with Zig 0.13.0. All four ARM destinations fall in this space. The stock entry, total size and segment lengths stay the same. A byte comparison checks everything outside the four pointers, four branches and that space.
+* The 2,116-byte space contains 1,773 bytes of code, constants and state with Zig 0.13.0. All four ARM destinations fall in this space. The stock entry, total size and segment lengths stay the same. A byte comparison checks everything outside the four pointers, four branches and that space.
 * The harness loads both application records directly from the assembled bytes. It runs the original zero-fill routine both before and after the simulated load of E. Both orders preserve the Film code. No extra Film memory is mapped.
 * HP's Color dispatch supplies both the initial row and the later focus argument. The HP measurement and row loops create ten requests with the correct selection and restore the original Color flag. Font sizing, widget allocation, focus and drawing services are simulated. The confirmation test enters the HP event branch with synthetic input, verifies the nine choices up to the setting call and checks that a different key and the English Help label skip that call. Localized Help and physical buttons still need testing.
 * The page model executes two isolated HP loops with a synthetic block map and a dictionary for storage. The stock and packed bundles each contain 8,120 pages of 512 bytes. The byte comparison detects a one-bit difference in the simulated readback. This tests page order and readback only. No SD loader, flash driver, bad-block recovery, filesystem erase or hardware boot is exercised.
@@ -24,7 +32,7 @@ The test writes `build/R707-packed-report.json`. Its status is separate from the
 
 ## Separate-memory control build
 
-The private ELF combines the inner camera application from an exact local HP image with our Color code. It runs in an isolated ARM926 test environment. The build imports the two mapped application segments and relinks three call paths. It leaves the original update file untouched. It omits the firmware burner, boot loader, language package, and update container. It cannot be installed on a camera. The ELF, any extracted application and photos must stay private.
+The private ELF combines the inner camera application from an exact local HP image with our Color code. It runs in an isolated TI925T test environment. The build imports the two mapped application segments and relinks three call paths. It leaves the original update file untouched. It omits the firmware burner, boot loader, language package, and update container. It cannot be installed on a camera. The ELF, any extracted application and photos must stay private.
 
 | Path | Observed in the linked application | Still open |
 | --- | --- | --- |
