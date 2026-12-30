@@ -57,6 +57,30 @@ In the local 2.00.24 distribution the outer Platform image is a RAM updater. It 
 
 The self-diagnostic code searches a separate 16 KiB window for boot revision/build strings. The update file includes the search labels. This does not identify a complete boot loader backup, its SD support, or whether the card update can start after a broken camera application. The presence of an update file name in the running application's FileManager also cannot establish the behavior of a cold boot.
 
+## Where the BOOT line comes from
+
+The [HP manual, page 154](https://www.hp.com/ctg/Manual/c00093767.pdf#page=154) documents the blue self-diagnostics screen. With the camera off and no update file on the card, hold the rear Flash button while turning on the camera. Record just the BOOT line if visible and turn the camera off. There is no need to run tests or share a serial number. The shutter is used in the separate update procedure.
+
+The [REA CLI](https://github.com/morluto/rea) 7.2.0 decoded both reset vectors in the original 2.00.24 FWI. The updater jumps to `0x08424B7C` and the inner application to `0x0802692C`. The two base arguments below translate file offsets into RAM addresses by subtracting each vector offset from `0x08000000`. They say nothing about physical flash placement. The whole-file string scan found search markers but no filled boot revision or build string in the three encodings. Embedded or encoded data could be missed. REA's Linux-only Binwalk region scan was unavailable on Windows.
+
+The application passes its cached `CIntFlashAMDTI` object to the diagnostic view. The method at vtable offset `0x54` returns `0x02000000`. The view searches 16 KiB starting there for `BLRevTag: `, optionally followed on screen by the first eight characters of `BLBuildStamp: `. It falls back to `BootLoader ` and finally `not found`. This range describes a version search. The size of the loader, the chip capacity and the location of update validation remain open.
+
+Reproduce from the repository root with Python, Unicorn, pyelftools and a local install of `rea-agents@7.2.0` in a private sibling directory. Keep all JSON and firmware outside source control.
+
+```powershell
+$dir = (Resolve-Path ../HP-R707/rea).Path
+$cli = "$dir/node_modules/rea-agents/scripts/rea.mjs"
+$stock = (Resolve-Path ../HP-R707/unpacked/tahiPP1t.fwi).Path
+node $cli inspect-firmware-vector-table $stock --architecture arm-a-r --base-address 0x07ffffd8 --vector-table-offset 40 --no-retain --json | Set-Content -Encoding utf8 "$dir/updater-arm.json"
+node $cli inspect-firmware-vector-table $stock --architecture arm-a-r --base-address 0x07ffd7c8 --vector-table-offset 10296 --no-retain --json | Set-Content -Encoding utf8 "$dir/camera-arm.json"
+node $cli inspect-file-strings $stock --min-length 5 --encodings utf-8 --encodings utf-16le --encodings utf-16be --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/stock-strings-all.json"
+python -B tests/check_boot_info.py $stock $dir
+```
+
+The test checks the stock hash and REA reports. It executes selected HP diagnostic instructions with a mock driver instance, skips RTOS and UI initialization, and uses four synthetic memory windows. It checks the resulting text against a separate ASCII reader. No camera data was read by the emulator.
+
+The connected R707 reported 2.00.24 and no vendor operations or advertised flash export over PTP. Its ten listed objects included four directories, one JPEG and five objects of at most 865 bytes. No standalone loader was identifiable. A supported service export or a matching manufacturer image would allow deeper analysis. For a service readout, have the technician confirm the board revision, mapping origin and byte order and supply two independent flat copies of internal NOR. Keep them private. Pass existing files with `--nor-copies first.bin second.bin`. The reader compares the copies, hashes them and reads only bounded ASCII metadata from the first 16 KiB. Its 64 MiB input cap is a tool limit. Equal copies and a matching BOOT label cannot prove provenance, validate the custom update or establish recovery after interrupted programming.
+
 ## Reconstructing the stock image and testing load coverage
 
 `tests/check_fwi.py` accepts the pinned HP file and the current private lab ELF. The optional ZIP must contain the original `tahiPP1t.fwi` at its root. The test reserializes the five observed headers, leaves opaque fields intact, and compares the complete 4,504,812-byte result to the original and the optional backup. The output is a JSON diagnostic. A successful test means the expected incompatibilities were reproduced. No update file is written.
