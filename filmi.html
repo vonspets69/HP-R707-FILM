@@ -1,0 +1,13 @@
+<!doctype html><html lang="fi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>R707 · @FRAME@</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#131614;color:#eeeae2;font:16px Segoe UI,sans-serif}main{max-width:1300px;margin:auto;padding:20px}header,footer,nav{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}strong{font-size:23px;letter-spacing:-.7px}small{color:#aac9ae;letter-spacing:2px;font:14px Consolas,monospace}section{display:flex;gap:10px;margin:18px 0}figure{margin:0;flex:1;min-width:0}img{width:100%;max-height:68vh;object-fit:contain;display:block;background:#0d0f0d}figcaption{padding:9px 0;color:#cbcdc7}button,a{cursor:pointer;background:#282c29;color:inherit;border:1px solid #444d46;border-radius:6px;padding:10px 15px;font:inherit;text-decoration:none}button[aria-pressed=true]{color:#102316;background:#b8e3bf}button:hover,a:hover{border-color:white}footer{margin-top:20px;color:#b1b8ae;font-size:14px}nav{justify-content:start}#ref[hidden]{display:none}@media(max-width:700px){section{flex-direction:column}main{padding:12px}nav{gap:6px}button{padding:9px}}
+</style><main><header><strong>R707 &nbsp; / &nbsp; @FRAME@</strong><small>CCD &nbsp; 5 MP</small><button id="compare">Vertaa kameran JPEG-kuvaan</button></header>
+<section><figure><img id="pic" alt="Valittu kehitys"><figcaption id="cap"></figcaption></figure><figure id="ref" hidden><img src="normal.jpg" alt="Kameran JPEG"><figcaption>Normal · Kameran JPEG</figcaption></figure></section>
+<nav id="modes"></nav><footer><span>Vaihda sävyä nuolinäppäimillä. Alkuperäinen kuva säilyy ennallaan.</span><a id="save" download>Tallenna JPEG</a></footer></main>
+<script>
+const list=@MODES@;let current=1;
+function choose(i){current=(i+list.length)%list.length;const [k,t,d]=list[current];pic.src=save.href=k+'.jpg';save.download=k+'.jpg';cap.textContent=t+' · '+d;[...modes.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===current))}
+list.forEach(([k,t],i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>choose(i);modes.append(b)})
+compare.onclick=()=>{ref.hidden=!ref.hidden;compare.textContent=ref.hidden?'Vertaa kameran JPEG-kuvaan':'Näytä yksi kuva'}
+onkeydown=e=>{if(e.key=='ArrowLeft')choose(current-1);if(e.key=='ArrowRight')choose(current+1)};choose(1);compare.click()
+</script></html>

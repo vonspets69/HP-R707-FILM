@@ -1,0 +1,18 @@
+# R707 firmware development
+
+First milestone • portable C99 film pipeline. The platform selects a film_plan once per frame. film_row operates in place on RGB8 rows after conversion to display space and before JPEG encoding. No heap or full-frame scratch buffer is used. RAW_JPEG requests retention through a flag. Storage is the responsibility of the caller. The API does not control hardware.
+
+## Verify
+
+From the repository root with the desktop dependencies installed, create a build directory. Use a C99 compiler, for example
+
+```sh
+mkdir build
+cc -std=c99 -Wall -Werror -Ifirmware firmware/film.c tests/test_film.c -o build/test
+python tests/test_colors.py build/test
+zig cc -std=c99 -Wall -Werror -target arm-freestanding-eabi -mcpu=arm926ej_s -Os -ffreestanding -c firmware/film.c -o build/film.o
+```
+
+Windows users can substitute zig cc for cc and use build/test.exe. Tests compare seven modes across 4,096 RGB triplets each. A one-code tolerance permits integer rounding.
+
+The ARM926EJ-S object is a portability check only. No linker layout, boot image or device compatibility is implied. A target port still needs a verified board configuration, startup and recovery, camera drivers, a validated RGB processing stage, menu integration and power management. Preserve sensor calibration and battery safety. Do not flash object files.

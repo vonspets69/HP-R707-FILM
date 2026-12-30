@@ -1,0 +1,52 @@
+#include "film.h"
+
+struct palette {
+    int16_t mix[3][3]; /* thousandths */
+    uint8_t curve[3][7];
+};
+#define SILVER {4,17,50,136,208,238,254}
+static const struct palette palettes[] = {
+    {{{1030,20,-50},{60,960,-20},{25,105,870}},
+     {{14,35,75,151,216,240,255},{17,33,66,133,197,225,249},{26,47,75,123,171,205,235}}},
+    {{{890,120,-10},{20,920,60},{-60,140,920}},
+     {{6,22,44,106,187,226,250},{18,39,68,132,195,225,246},{26,52,84,144,191,218,237}}},
+    {{{295,605,100},{295,605,100},{295,605,100}},
+     {SILVER,SILVER,SILVER}},
+    {{{1150,-120,-30},{-40,1100,-60},{-40,-130,1170}},
+     {{1,22,55,136,208,239,255},{2,24,57,134,208,236,253},{5,29,60,131,204,236,255}}},
+    {{{900,120,-20},{80,880,40},{60,200,740}},
+     {{7,21,52,132,205,235,253},{11,29,60,129,195,225,249},{18,39,67,125,179,213,239}}}
+};
+static const int32_t knots[] = {0,32000,64000,128000,192000,224000,255000};
+
+int film_select(struct film_plan *plan, unsigned selection) {
+    if (!plan || selection >= MODE_COUNT) return -1;
+    plan->mode = (enum film_mode)selection;
+    plan->keep_raw = selection == RAW_JPEG;
+    return 0;
+}
+
+static uint8_t tone(const uint8_t *curve, int32_t x) {
+    if (x <= 0) return curve[0];
+    if (x >= 255000) return curve[6];
+    unsigned i = 0;
+    while (x > knots[i+1]) ++i;
+    int32_t width = knots[i+1] - knots[i];
+    int32_t delta = (x - knots[i]) * (curve[i+1] - curve[i]);
+    return (uint8_t)(curve[i] + (delta + width/2)/width);
+}
+
+int film_row(const struct film_plan *plan, uint8_t *rgb, size_t pixels) {
+    if (!plan || (unsigned)plan->mode >= MODE_COUNT || (!rgb && pixels)
+        || pixels > SIZE_MAX / 3) return -1;
+    if (plan->mode < ILTA) return 0;
+    const struct palette *p = &palettes[plan->mode - ILTA];
+    for (size_t n = 0; n < pixels; ++n, rgb += 3) {
+        int32_t r = rgb[0], g = rgb[1], b = rgb[2];
+        for (unsigned c = 0; c < 3; ++c) {
+            const int16_t *m = p->mix[c];
+            rgb[c] = tone(p->curve[c], r*m[0] + g*m[1] + b*m[2]);
+        }
+    }
+    return 0;
+}
