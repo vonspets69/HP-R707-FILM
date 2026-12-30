@@ -6,7 +6,16 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 (root / "build").mkdir(exist_ok=True)
-exports = ["pixels", "cursor", "selected", "opened", "count", "key", "apply", "menu_label"]
+exports = [
+    "pixels",
+    "cursor",
+    "selected",
+    "opened",
+    "count",
+    "key",
+    "apply",
+    "menu_label",
+]
 subprocess.run(
     [
         sys.argv[1] if len(sys.argv) > 1 else "zig",
@@ -24,6 +33,7 @@ subprocess.run(
         *["-Wl,--export=" + name for name in exports],
         "firmware/menu.c",
         "firmware/film.c",
+        "firmware/uyvy.c",
         "tests/menu_demo.c",
         "-o",
         "build/menu.wasm",

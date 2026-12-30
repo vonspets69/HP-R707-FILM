@@ -59,3 +59,5 @@ The looks are original interpretations. Fujifilm publishes [camera-specific vide
 ## Camera menu development
 
 [Build the offline Film menu](docs/menu.md) to try the C selection logic in a browser. No camera connection needed.
+
+[Pixel formats and H3X0 demo](docs/pixel-path.md) · Run the C film pipeline on the embedded 320 × 240 preview from an original R707 JPEG.

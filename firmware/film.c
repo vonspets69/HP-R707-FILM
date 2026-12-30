@@ -29,11 +29,19 @@ int film_select(struct film_plan *plan, unsigned selection) {
 static uint8_t tone(const uint8_t *curve, int32_t x) {
     if (x <= 0) return curve[0];
     if (x >= 255000) return curve[6];
-    unsigned i = 0;
-    while (x > knots[i+1]) ++i;
-    int32_t width = knots[i+1] - knots[i];
+    /* The three fixed interval widths let ARM compilers use multiply/shift. */
+    unsigned i = x < 64000 ? (x >= 32000 ? 1 : 0) :
+                 x < 192000 ? (x >= 128000 ? 3 : 2) : (x >= 224000 ? 5 : 4);
     int32_t delta = (x - knots[i]) * (curve[i+1] - curve[i]);
-    return (uint8_t)(curve[i] + (delta + width/2)/width);
+    /* Width is one of 31000, 32000, 64000. Curves are nondecreasing.
+     * floor(2^32 / width) underestimates the quotient by at most one
+     * for a 32-bit numerator. Correct the remainder exactly. */
+    uint32_t width = (uint32_t)(knots[i+1]-knots[i]);
+    uint32_t inv = i==5 ? 138547u : (i==2 || i==3 ? 67108u : 134217u);
+    uint32_t n = (uint32_t)delta + width/2;
+    uint32_t step = (uint32_t)(((uint64_t)n*inv)>>32);
+    step += (n - step*width >= width);
+    return (uint8_t)(curve[i] + step);
 }
 
 int film_row(const struct film_plan *plan, uint8_t *rgb, size_t pixels) {
