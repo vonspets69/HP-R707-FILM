@@ -4,12 +4,22 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#101411;color:#f5f4e9;font:16px system-ui}main{max-width:980px;margin:5vh auto;padding:20px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:20px}h1{font-size:23px;margin:0}small{color:#bbcbba;letter-spacing:2px;font:14px monospace}article{display:grid;grid-template-columns: minmax(0,640px) 1fr;gap:22px;align-items:center}section{position:relative;overflow:hidden;border-radius:8px;box-shadow:0 0 0 6px #343a35}canvas{display:block;width:100%}#panel{position:absolute;inset:0 auto 0 0;width:46%;background:#101918e3;padding:3%;font-size:clamp(12px,2.4vw,20px);display:flex;flex-direction:column;justify-content:space-evenly}#panel[hidden]{display:none}#panel div{padding:3% 6%;border-radius:4px}#panel strong{font:inherit;color:#acd8bb}#panel .focus{background:#ffcf6a;color:#161a15;font-weight:bold}aside{display:grid;gap:9px}button,label{font:inherit;color:inherit;background:#29312c;border:1px solid #49584c;padding:11px;border-radius:8px;cursor:pointer;text-align:center}button:hover,label:hover{border-color:#ffcf6a}#ok{background:#b3e4c4;color:#101411;font-weight:bold}#shutter{background:#82452c}p{color:#bac7bc;line-height:1.55}.row{margin-top:22px;flex-wrap:wrap}#state{color:#ffcf6a}input{max-width:100%}
 @media(max-width:720px){article{display:block}aside{grid-template-columns:1fr 1fr;margin-top:18px}#panel{font-size:3.3vw}#shutter{grid-column:span 2}main{margin:0 auto}}
+#panel{width:48%;font-size:clamp(11px,2.1vw,19px);padding:2% 2.5%}
+#panel strong{font:600 .85em monospace;letter-spacing:.05em}
+#panel button{color:inherit;background:none;border:0;text-align:left;padding:1% 4%;min-height:0;white-space:nowrap}
+#panel button:hover{outline:1px solid #ffcf6a}
+#panel button.focus{background:#ffcf6a;color:#161a15}
+@media(max-width:720px){#panel{font-size:clamp(10px,3.2vw,18px)}}
+dialog{max-width:min(420px,86vw);background:#14211e;color:white;border:1px solid #49584c;border-radius:12px}dialog::backdrop{background:#0009}
 </style>
 <main><header><h1>R707 FILM</h1><small id="source">VALIKKOKOE · 01</small></header>
 <article><section><canvas id="screen" width="640" height="480"></canvas><div id="panel"></div></section>
 <aside><button id="up">▲ Ylös</button><button id="ok">Menu / OK</button><button id="down">▼ Alas</button><button id="cancel">Peruuta</button><button id="shutter">Testilaukaisu</button></aside></article>
 <div class="row"><b id="state" aria-live="polite">Ladataan…</b><label>Vaihda kuva<input hidden id="file" type="file" accept="image/jpeg,image/png"></label></div>
-<p>Selaa nuolinäppäimillä. Enter vahvistaa valinnan ja Esc peruu sen. Testilaukaisu näyttää viimeksi vahvistetun sävyn. Koe käyttää paikallista kuvaa, eikä se ohjaa kameraa tai tallenna RAW-tiedostoa.</p></main>
+<p>Valitse sävy kohdasta Capture → Color. Nuolinäppäimet selaavat, Enter vahvistaa ja Esc peruu. Testilaukaisu näyttää viimeksi vahvistetun sävyn. Black &amp; White ja Sepia ovat arvioita kameran sävyistä. Simulaattori ei ohjaa kameraa eikä tallenna RAW-tiedostoa.</p></main>
+<dialog id="help"><h2>Capture / Color</h2><p>Full Color käyttää alkuperäisiä värejä. Black &amp; White ja Sepia ovat kameran omia sävyjä.</p>
+ <p>Evening lämmittää, Harbor viilentää ja Silver tekee kontrastikkaan mustavalkokuvan. Slide korostaa värejä ja Street hillitsee niitä. RAW + JPEG näyttää alkuperäiset värit.</p>
+ <form method="dialog"><button>OK</button></form></dialog>
 <script>
 const el=id=>document.getElementById(id);
 async function boot(){
@@ -38,19 +48,34 @@ async function boot(){
    }
   }else
   for(let i=0,k=start;i<frame.data.length;i+=4){frame.data[i]=mem[k++];frame.data[i+1]=mem[k++];frame.data[i+2]=mem[k++];frame.data[i+3]=255}
+  const native=m.stock(+shot);
+  if(native){
+   // Approximate the stock looks on the host. A device would delegate to HP.
+   const d=frame.data;
+   for(let p=0;p<d.length;p+=4){
+    const y=(306*d[p]+601*d[p+1]+116*d[p+2])/(1024*255);
+    for(let c=0;c<3;c++)d[p+c]=255*(native===1?y:y**(4096/[4464,3686,2826][c]));
+   }
+  }
   ctx.putImageData(frame,0,0);
   panel.hidden=shot||!m.opened();
-  panel.innerHTML='<strong>CAPTURE / FILM</strong>';
-  for(let i=0;i<m.count();i++){
-    const line=document.createElement('div');line.textContent=(m.selected()==i?'● ':'○ ')+name(i);
+  panel.innerHTML='<strong>CAPTURE / COLOR</strong>';
+  for(let row=0;row<m.count();row++){
+    const i=m.menu_id(row);
+    const line=document.createElement('button');line.textContent=(m.selected()==i?'● ':'○ ')+name(i);
+    line.onclick=()=>{for(let n=0;n<m.count()&&m.cursor()!==i;n++)m.key(2);if(row===m.count()-1)key(3);else draw()};
     if(i===m.cursor())line.className='focus';panel.append(line);
   }
   el('state').textContent=(shot?'Testikuva · ':'Valittu · ')+name(m.selected())+(!shot&&m.opened()?'    /    Esikatselu · '+name(m.cursor()):'');
  }
- function key(n){m.key(n===3&&!m.opened()?0:n);draw()}
+ function key(n){
+  const result=m.key(n===3&&!m.opened()?0:n);
+  if(result===4)el('help').showModal();
+  draw()
+ }
  for(const [id,n] of Object.entries({up:1,down:2,ok:3,cancel:4}))el(id).onclick=()=>key(n);
- el('shutter').onclick=()=>draw(true);
- document.addEventListener('keydown',e=>{const n={ArrowUp:1,ArrowDown:2,Enter:3,Escape:4}[e.key];if(n){e.preventDefault();key(n)}});
+ el('shutter').onclick=()=>{if(m.opened())m.key(4);draw(true)};
+ document.addEventListener('keydown',e=>{if(el('help').open)return;const n={ArrowUp:1,ArrowDown:2,Enter:3,Escape:4}[e.key];if(n){e.preventDefault();key(n)}});
  async function load(url){
   const pic=new Image();pic.src=url;await pic.decode();packed=new Uint8Array();ctx.drawImage(pic,0,0,640,480);
   const a=ctx.getImageData(0,0,640,480).data;

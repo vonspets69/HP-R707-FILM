@@ -19,7 +19,7 @@ The ARM926EJ-S object is a portability check only. No linker layout, boot image 
 
 ## Capture menu prototype
 
-See [integration notes and offline simulator](../docs/menu.md) for the portable Film submenu, viewfinder preview and per-shot selection tests.
+See [integration notes and offline simulator](../docs/menu.md) for the Capture → Color implementation, viewfinder preview and per-shot selection tests.
 
 ## ARM pipeline tests
 

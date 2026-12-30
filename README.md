@@ -2,7 +2,7 @@
 
 A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare five original film looks with the camera JPEG.
 
-**Status** • Desktop tools tested on one 5 MP capture from firmware 2.00.24. The [firmware project](firmware/README.md) contains a portable C color engine. No flashable image is available.
+**Status** • Desktop tools tested on one 5 MP capture from firmware 2.00.24. The [firmware project](firmware/README.md) now links a private copy of the stock camera application with Color, five looks and RAW + JPEG in ARM emulation. No flashable image is available.
 
 ## Capture
 
@@ -36,11 +36,11 @@ Open the generated `*-filmi/index.html` locally. Compare with Normal using the t
 | --- | --- |
 | Normal | Camera JPEG preview |
 | RAW | Developed mosaic using the experimental profile |
-| Dia | Saturated slide colors |
-| Katu | Restrained color, cool shadows |
-| Ilta | Warm light and soft shadows |
-| Satama | Blue-green shadows |
-| Hopea | Monochrome |
+| Slide | Saturated slide colors |
+| Street | Restrained color, cool shadows |
+| Evening | Warm light and soft shadows |
+| Harbor | Blue-green shadows |
+| Silver | Monochrome |
 
 The DNG is written next to the input. Different existing DNGs are protected. Repeated runs refresh the preview folder. Keep the original JPEG for its EXIF, HP metadata and original sample codes. The DNG profile assumes RGGB, a fixed white balance, and an estimated black level. See [measurements and limitations](docs/raw.md).
 
@@ -58,7 +58,9 @@ The looks are original interpretations. Fujifilm publishes [camera-specific vide
 
 ## Camera menu development
 
-[Build the offline Film menu](docs/menu.md) to try the C selection logic in a browser. No camera connection needed.
+**Capture → Color** keeps Full Color, Black & White and Sepia. It adds Evening, Harbor, Silver, Slide, Street and RAW + JPEG before Help. The selection runs in the ARM and browser demos. [Startup and recovery findings](docs/startup.md) explain the remaining hardware work.
+
+[Build the offline Capture → Color menu](docs/menu.md) to try the C selection logic in a browser. No camera connection needed.
 
 [Pixel formats and H3X0 demo](docs/pixel-path.md) · Run the C film pipeline on the embedded 320 × 240 preview from an original R707 JPEG.
 

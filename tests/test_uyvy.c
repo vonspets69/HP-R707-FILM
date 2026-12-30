@@ -9,7 +9,7 @@ static void check(void) {
     struct film_plan plan;
     menu_init(&menu);
     menu_key(&menu,MENU_ENTER);
-    for(unsigned i=0;i<HOPEA;i++) menu_key(&menu,MENU_DOWN);
+    for(unsigned i=0;i<COLOR_COUNT && menu.cursor!=HOPEA;i++) menu_key(&menu,MENU_DOWN);
     assert(menu_plan(&menu,VIEWFINDER,&plan)==0 && plan.mode==HOPEA);
     uint8_t frame[]={44,162,142,162,99,88,212,35,114,35};
     uint8_t old[sizeof frame];

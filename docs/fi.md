@@ -11,4 +11,4 @@ python -m venv .venv
 
 Vedä alkuperäinen JPEG tiedoston R707-Filmi.cmd päälle. Avaa kuvan viereen syntyvän -filmi-kansion index.html. Samasta kuvasta syntyy DNG. Säilytä myös alkuperäinen tiedosto.
 
-Sävyt toimivat tietokoneella. Kameran valikkoon niitä ei ole vielä liitetty. Älä siirrä käännöstuotteita kameran päivitystiedostoiksi.
+ARM-testiversiossa HP:n alkuperäiseen sovellukseen on liitetty Capture → Color -valikkoon Evening, Harbor, Silver, Slide, Street ja RAW + JPEG. Toiminta on testattu osissa emulaattorissa. Kamerassa on edelleen HP:n 2.00.24. Testin ELF-tiedostoa ei voi asentaa kameraan. Katso [käynnistys ja palautus](startup.md).

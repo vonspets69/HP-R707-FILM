@@ -7,8 +7,16 @@ unsigned char *pixels(void) {return image;}
 unsigned selected(void) {return m.saved;}
 unsigned cursor(void) {return m.cursor;}
 unsigned opened(void) {return m.open;}
-unsigned count(void) {return MODE_COUNT;}
-unsigned key(unsigned k) {return menu_key(&m,k);}
+unsigned count(void) {return COLOR_ROWS;}
+unsigned stock(unsigned use) {
+    struct color_selection choice;
+    if (menu_color(&m, use, &choice)) return HP_FULL;
+    return choice.stock;
+}
+unsigned key(unsigned k) {
+    if (k==MENU_ENTER) return menu_open_color(&m,R707_COLOR_SELECTOR,stock(STILL));
+    return menu_key(&m,k);
+}
 int apply(unsigned use, unsigned packed) {
     struct film_plan plan;
     if(menu_plan(&m,use,&plan)) return -1;

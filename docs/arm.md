@@ -12,7 +12,7 @@ The service around 0x21825C uses a reduction stage. Both dimensions are divided 
 | --- | --- |
 | 0x2197C0 reads nine signed halfwords from the per-image settings at +0x5B6. A nonzero selection at +0x94C requests an additional matrix from the global configuration. | The matrix returned by the getter at 0x2130A0 has three identical, luma-like rows. The order and signed arithmetic are testable. |
 | 0x219830 calls 0x220130 with a shift of ten. A nested 3 by 3 loop writes the result at 0x219860. | Optional transform times base matrix, arithmetic shift right ten after each dot product. The output can alias the right operand in the HP routine. |
-| At 0x21FDA8 selection 2 supplies unequal channel parameters. At 0x2198AC the first and last parameters control whether a shared or separate table is emitted. | A gray matrix with unequal channel responses is consistent with Sepia. The values 0, 1, 2 fit the [stock Color options](https://www.hp.com/ctg/Manual/c00093767.pdf#page=70). The menu event binding and live-view path still need confirmation. |
+| At 0x21FDA8 selection 2 supplies unequal channel parameters. At 0x2198AC the first and last parameters control whether a shared or separate table is emitted. | A gray matrix with unequal channel responses is consistent with Sepia. The values 0, 1, 2 fit the [stock Color options](https://www.hp.com/ctg/Manual/c00093767.pdf#page=70). The [Color submenu dispatch](menu.md) was verified in isolation. The live-view and setting write-back paths still need confirmation. |
 | Unity parameters copy 130 halfwords into one bank. With the tint parameters the routine at 0x22007C generates 129 halfwords per bank, using two lookup tables. | The simulator verifies this asymmetry using sentinel bytes. The purpose of the extra shared word is unknown. We leave it outside the model. |
 
 **Film integration** • Snapshot the committed Film selection once per still. Preserve the stock color matrix and per-frame correction. In full color, left-multiply that matrix by the selected film mix, then remap each stock response through the matching film curve. Start from the original settings on every invocation. `film_capture` accepts one shared curve or three distinct curves. It returns a separate 792-byte candidate only for an active look. Normal, RAW + JPEG, a RAW request or a nonzero stock effect leave the original settings in control. Invalid inputs and overflow leave the output untouched. The platform must check the return value before consuming a candidate.
@@ -40,7 +40,7 @@ python tests/check_ipipe.py build/ipipe
 python tests/check_ipipe.py build/ipipe photo.JPG
 ```
 
-Optional tests require your own exact firmware file. The last test defaults to a synthetic frame and Ilta. With a landscape 2592 × 1952 JPEG supply the file and a mode number from 0 to 6 in menu order.
+Optional tests require your own exact firmware file. The last test defaults to a synthetic frame and Evening. With a landscape 2592 × 1952 JPEG supply the file and a stable recipe ID from 0 to 6 (Full Color, RAW + JPEG, Evening, Harbor, Silver, Slide, Street).
 
 ```sh
 python tests/check_arm.py build/film-arm.elf tahiPP1t.fwi

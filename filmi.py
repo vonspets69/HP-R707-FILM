@@ -110,11 +110,11 @@ def main(src):
     names = [
         ("normal", "Normal", "Kameran JPEG"),
         ("raw", "RAW", "DNG-kehitys"),
-        ("ilta", "Ilta", "Lämpimät valot ja pehmeät varjot"),
-        ("satama", "Satama", "Viileät varjot ja hillityt sävyt"),
-        ("dia", "Dia", "Kylläiset värit ja selkeä kontrasti"),
-        ("katu", "Katu", "Hillitty paletti ja syvät varjot"),
-        ("hopea", "Hopea", "Kontrastikas mustavalkoinen"),
+        ("ilta", "Evening", "Lämpimät valot ja pehmeät varjot"),
+        ("satama", "Harbor", "Viileät varjot ja hillityt sävyt"),
+        ("dia", "Slide", "Kylläiset värit ja selkeä kontrasti"),
+        ("katu", "Street", "Hillitty paletti ja syvät varjot"),
+        ("hopea", "Silver", "Kontrastikas mustavalkoinen"),
     ]
     # Normal is a preview copy. The original JPEG with APP7 is left unchanged.
     for name, title, caption in names:

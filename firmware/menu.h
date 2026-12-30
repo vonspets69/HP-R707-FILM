@@ -4,11 +4,19 @@
 
 /* Adapter-owned state. Serialize UI events and the start of each frame. */
 struct film_menu { unsigned saved, cursor, open; };
+/* Stable UI identifiers. Only the stock triplet is sent to HP Color. */
+enum { COLOR_BW = MODE_COUNT, COLOR_SEPIA, COLOR_COUNT, COLOR_HELP = COLOR_COUNT, COLOR_ROWS };
+enum { R707_COLOR_SELECTOR = 0x56 };
+enum stock_color { HP_FULL, HP_BW, HP_SEPIA };
+struct color_selection { struct film_plan film; unsigned stock; };
 enum menu_event { MENU_ENTER, MENU_UP, MENU_DOWN, MENU_OK, MENU_CANCEL };
-enum menu_result { UNHANDLED, REDRAW, ACCEPTED, CANCELLED };
+enum menu_result { UNHANDLED, REDRAW, ACCEPTED, CANCELLED, SHOW_HELP };
 enum frame_use { VIEWFINDER, STILL };
 void menu_init(struct film_menu *m);
+enum menu_result menu_open_color(struct film_menu *m, unsigned selector, unsigned stock);
 enum menu_result menu_key(struct film_menu *m, enum menu_event key);
 const char *menu_label(unsigned id);
+unsigned menu_id(unsigned row);
+int menu_color(const struct film_menu *m, enum frame_use use, struct color_selection *out);
 int menu_plan(const struct film_menu *m, enum frame_use use, struct film_plan *out);
 #endif

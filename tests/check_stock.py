@@ -17,6 +17,7 @@ from check_arm import (
     call,
     cpu,
     load_build,
+    select,
 )
 from unicorn import UC_PROT_EXEC, UC_PROT_READ
 from unicorn.arm_const import (
@@ -99,13 +100,8 @@ def check(elf, firmware):
             else:
                 assert rows == tuple(matrix)
             app.mem_write(BASE, data)
-            call(app, sym["menu_init"], MENU)
             for mode in range(7):
-                call(app, sym["menu_key"], MENU, 0)
-                if mode:
-                    call(app, sym["menu_key"], MENU, 2)
-                call(app, sym["menu_key"], MENU, 3)
-                assert call(app, sym["menu_plan"], MENU, 1, PLAN) == 0
+                select(app, sym, mode)
                 app.mem_write(OUT, bytes([0xA5]) * 792)
                 result = call(app, sym["film_capture"], PLAN, color, tables, BASE, OUT)
                 assert app.mem_read(BASE, 792) == data

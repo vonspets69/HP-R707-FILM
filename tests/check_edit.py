@@ -6,7 +6,7 @@ from io import BytesIO
 from pathlib import Path
 
 import numpy as np
-from check_arm import BASE, MENU, OUT, PLAN, call, cpu, load_build
+from check_arm import BASE, MENU, OUT, PLAN, call, cpu, load_build, select
 from check_stock import reference
 from PIL import Image
 from unicorn import UC_HOOK_CODE
@@ -114,9 +114,8 @@ def check(elf, firmware, photo=None, mode="2"):
     sym = load_build(app, elf)
     app.mem_map(RGB, 0x1000000)
     app.mem_write(RGB, source.tobytes())
-    call(app, sym["menu_init"], MENU)
-    for key in [0] + [2] * mode + [3]:
-        call(app, sym["menu_key"], MENU, key)
+    select(app, sym, mode)
+    app.mem_write(PLAN, bytes(12))
     assert call(app, sym["still_begin"], PLAN, MENU) == 0
     app.mem_write(
         OUT, struct.pack("<6I", RGB, source.nbytes, WIDTH, HEIGHT, 3 * WIDTH, 1)

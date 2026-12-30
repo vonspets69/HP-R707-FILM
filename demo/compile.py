@@ -15,6 +15,8 @@ exports = [
     "key",
     "apply",
     "menu_label",
+    "menu_id",
+    "stock",
 ]
 subprocess.run(
     [

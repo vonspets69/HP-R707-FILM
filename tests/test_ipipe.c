@@ -25,7 +25,8 @@ int main(int argc, char **argv) {
     snapshot = base;
     for (unsigned m = 0; m < MODE_COUNT; ++m) {
         assert(menu_key(&menu, MENU_ENTER) == REDRAW);
-        if (m) assert(menu_key(&menu, MENU_DOWN) == REDRAW);
+        for (unsigned k=0; k<COLOR_ROWS && menu.cursor!=m; ++k)
+            assert(menu_key(&menu, MENU_DOWN) == REDRAW);
         assert(menu_plan(&menu, STILL, &plan) == 0);
         assert((unsigned)plan.mode == (m ? m-1 : 0));
         assert(menu_key(&menu, MENU_OK) == ACCEPTED);

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 
-def extract(p):
+def read_mosaic(p):
     b = p.read_bytes()
     if not b.startswith(b"\xff\xd8"):
         raise ValueError("Not JPEG")
@@ -45,6 +45,12 @@ def extract(p):
         or raw != b"".join(parts[-h:])
     ):
         raise ValueError("Unexpected TIFF layout")
+    return tif, raw, w, h, start
+
+
+def extract(p):
+    tif, raw, w, h, start = read_mosaic(p)
+    size = len(raw)
     for ext, data in [(".tif", tif), (".raw", raw)]:
         out = p.with_suffix(ext)
         if not out.exists():

@@ -4,17 +4,31 @@
 
 The [HP manual, page 70](https://www.hp.com/ctg/Manual/c00093767.pdf#page=70) describes Capture → Color. Moving the highlight changes Live View behind the menu. Menu/OK commits the selection. Full Color is the normal startup default. My Mode has separate persistence behavior.
 
-Static inspection of the local 2.00.24 image found references to Menus.cpp, tabmenu.cpp, submenu.cpp, ImageGeneratorService.cpp, HWIPipeTI.cpp and JpegCompressor.cpp. In the capture submenu list builder a 16-bit selector goes through a bounded dispatch table. Multiple branches choose distinct list identifiers and read current values from separate fields. A fallback handles unknown entries. This supports a menu adapter with separate state. The table covers multiple submenus and its length is **not** the number of Color choices. Neither the precise Color selector nor the storage for its translated labels has been verified. A separate color-related diagnostic does not establish a connection to the Color menu.
+## Verified stock Color path
 
-## Integration contract
+On the exact 2.00.24 image the ARM dispatch at file offset 0x259674 interprets selector 0x56 as Color in the regular capture context. The 0x259CB8 path maps it to list 0x6E and reads a 16-bit current value from the input settings block at +0x350. The list constructor reaches 0x284ED0. The English resource returns Full Color, Black & White, Sepia and Help... in that order. The tab summary uses the shorter B&W label. Text IDs, menu selectors and list IDs occupy different namespaces.
 
-Add **Film** next to Color in a future platform adapter. Preserve the three stock Color options. Do not write private mode indices into HP settings. At startup call menu_init. Start with session-only settings, including when My Mode is selected. Where the platform cannot provide an unmodified color image, disable film looks rather than applying a second effect to sepia or monochrome.
+The [offline ARM test](../tests/check_color.py) isolates these dispatches, substitutes numeric text IDs for the resource service, and verifies all three initial choices against the new menu. It does not initialize the camera UI or connect its event handler. My Color has a separate title path.
 
-1. Dispatch MENU_ENTER only for the Film item. Forward other events to the host if menu_key returns UNHANDLED. Map up/down, confirm and return to MENU_UP, MENU_DOWN, MENU_OK and MENU_CANCEL. Send MENU_CANCEL if the host dismisses the menu.
-2. On REDRAW display menu_label for visible rows. Scroll to cursor on a small LCD. Mark saved separately. On ACCEPTED or CANCELLED return to Capture.
-3. At the start of each preview frame call menu_plan with VIEWFINDER. Apply film_row to each fresh RGB8 row before drawing menu graphics. Never recolor a previously rendered preview.
-4. Serialize key events and the acquisition of a STILL plan at shutter time. Copy the plan into the shot job by value. For each processed RGB row use that fixed plan before JPEG compression. Leave the sensor mosaic unchanged. RAW_JPEG signals a request only. Until the storage adapter is verified, indicate RAW unavailability instead of reporting success.
-5. The host must supply RGB8 in a matching color space. Confirm live and capture pixel layouts, pitch, ownership, cache behavior and timing separately. A hardware JPEG route may bypass CPU-accessible RGB. Measure on a supported test platform before choosing a conversion stage. No driver addresses, routing into stock code, persistence, RAW writer or recovery mechanism have been verified on hardware.
+## Capture → Color
+
+| Row | Name | Stock Color request | Internal recipe ID |
+| --- | --- | --- | --- |
+| 1 | Full Color | Full Color | 0 |
+| 2 | Black & White | Black & White | 0 |
+| 3 | Sepia | Sepia | 0 |
+| 4 | Evening | Full Color | 2 |
+| 5 | Harbor | Full Color | 3 |
+| 6 | Silver | Full Color | 4 |
+| 7 | Slide | Full Color | 5 |
+| 8 | Street | Full Color | 6 |
+| 9 | RAW + JPEG | Full Color | 1 |
+| 10 | Help... | Retain selection | no change |
+
+1. Initialize the session with menu_init. On entry call menu_open_color with the regular capture selector and current stock Color. Forward UNHANDLED to the host. Keep recipe IDs separate from HP settings.
+2. Use menu_id(row) and menu_label(id) in the display list. Move the highlight with MENU_UP and MENU_DOWN. MENU_OK commits, MENU_CANCEL restores, and SHOW_HELP leaves the previous choice intact. The browser approximates the two stock effects from luma and tint.
+3. Snapshot menu_color once using VIEWFINDER for the highlight or STILL for the committed choice. Its stock field is always 0, 1 or 2. The film field is independent. Black & White and Sepia bypass the film transform. A look requires fresh full-color pipeline settings. Abort the look if the platform cannot supply them.
+4. The hardware adapter still needs actual display, input and stock Color synchronization. Avoid writing beyond HP's three existing choices. The saved state is session-only. RAW + JPEG requests retention of the original mosaic. No capture is saved in the demo.
 
 ## Run locally
 
@@ -31,4 +45,4 @@ python demo/build.py
 
 Open build/menu.html in a browser. Supply a local JPEG path to demo/build.py to embed a personal preview instead of color bars. Keep that HTML private. The demo uses the same menu and film C sources compiled to WebAssembly, with a separate RGB buffer on the host. It does not emulate HP hardware. Arrow keys move the highlight, Enter opens or confirms, Escape cancels. Testilaukaisu shows a still using the saved choice. RAW + JPEG leaves the display colors unchanged.
 
-The native tests exercise all 49 pairs of saved and candidate modes, wraparound, cancellation, preview-only behavior, snapshot isolation, invalid inputs and RAW flags. ARM compilation checks code portability only.
+The native tests exercise all 81 pairs of saved and candidate modes, wraparound, cancellation, preview-only behavior, snapshot isolation, invalid inputs and RAW flags. ARM compilation checks code portability only.

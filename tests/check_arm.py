@@ -82,6 +82,35 @@ def product(a, b):
     ]
 
 
+# IDs 0..6 are stable even though the Color menu has two extra stock rows.
+COLOR_IDS = (0, 7, 8, 2, 3, 4, 5, 6, 1)
+LABELS = (
+    "Full Color",
+    "RAW + JPEG",
+    "Evening",
+    "Harbor",
+    "Silver",
+    "Slide",
+    "Street",
+    "Black & White",
+    "Sepia",
+)
+
+
+def select(u, sym, choice):
+    call(u, sym["menu_init"], MENU)
+    assert call(u, sym["menu_key"], MENU, 0) == 1
+    for _ in range(COLOR_IDS.index(choice)):
+        assert call(u, sym["menu_key"], MENU, 2) == 1
+    assert call(u, sym["menu_key"], MENU, 3) == 2
+    assert call(u, sym["menu_color"], MENU, 1, PLAN) == 0
+    assert struct.unpack("<3I", u.mem_read(PLAN, 12)) == (
+        choice if choice < 7 else 0,
+        int(choice == 1),
+        choice - 6 if choice >= 7 else 0,
+    )
+
+
 def check(elf, firmware=None):
     if not __debug__:
         raise RuntimeError("Run with Python assertions enabled")
@@ -89,15 +118,16 @@ def check(elf, firmware=None):
     sym = load_build(u, elf)
     hp = load_reference(firmware) if firmware else None
     rng = random.Random(707)
-    call(u, sym["menu_init"], MENU)
+    for row, choice in enumerate(COLOR_IDS):
+        assert call(u, sym["menu_id"], row) == choice
+        label = call(u, sym["menu_label"], choice)
+        expected = LABELS[choice].encode() + b"\0"
+        assert bytes(u.mem_read(label, len(expected))) == expected
+        select(u, sym, choice)
     count = 0
     for mode in range(7):
-        assert call(u, sym["menu_key"], MENU, 0) == 1
-        if mode:
-            assert call(u, sym["menu_key"], MENU, 2) == 1
-        assert call(u, sym["menu_key"], MENU, 3) == 2
+        select(u, sym, mode)
         assert call(u, sym["menu_plan"], MENU, 1, PLAN) == 0
-        assert struct.unpack("<2I", u.mem_read(PLAN, 8)) == (mode, int(mode == 1))
         u.mem_write(BASE, struct.pack("<9h387H", *IDENTITY, *RAMP))
         assert call(u, sym["film_prepare"], PLAN, BASE, OUT) == 0
         mix = bytes(u.mem_read(OUT, 18))

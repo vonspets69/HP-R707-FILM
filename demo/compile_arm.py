@@ -12,6 +12,10 @@ symbols = (
     "film_capture",
     "menu_plan",
     "menu_init",
+    "menu_label",
+    "menu_id",
+    "menu_color",
+    "menu_open_color",
     "menu_key",
     "film_row",
 )
