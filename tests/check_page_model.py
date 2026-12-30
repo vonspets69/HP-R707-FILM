@@ -26,7 +26,7 @@ PAGE = 512
 IO = ORIGIN + 0x388
 
 
-def pages(image, corrupt=False):
+def pages(image, corrupt=False, *, events=None):
     bundle, ptr = struct.unpack_from("<II", image, 0x3FDFF8)
     length = struct.unpack_from("<I", image, ptr - ORIGIN)[0]
     start = bundle - ORIGIN
@@ -62,6 +62,8 @@ def pages(image, corrupt=False):
         if caller == 0x41EC98:
             require(addr == 1 + len(blocks), "Unexpected block order")
             blocks.append(addr)
+            if events is not None:
+                events.append(("block", addr, None))
         elif caller == 0x41ED10:
             require(
                 page == 32 + len(store) and addr == bundle + PAGE * len(store),
@@ -72,6 +74,8 @@ def pages(image, corrupt=False):
                 "Write bound",
             )
             store[page] = bytes(uc.mem_read(addr, PAGE))
+            if events is not None:
+                events.append(("page", page, store[page]))
         elif caller == 0x41F08C:
             require(page == 32 + len(reads) and addr == STACK + 0x38, "Read order")
             uc.mem_write(addr, store[page])

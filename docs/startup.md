@@ -80,6 +80,16 @@ Two placement tests fail for the separate-memory control build with Zig 0.13.0.
 
 The packed layout above resolves these two placement failures in emulation. Device loading and recovery remain unverified. These tests make no assumptions about unused RAM, real peripherals or flash writes.
 
+## Interruption model
+
+Run `python tests/check_recovery.py ../HP-R707` after the packed test. The folder argument points to the local original installer, unmodified unpacked files and the backup ZIP. The test stops before physical I/O. See the [Finnish stock recovery guide](palautus.md).
+
+The running application compares a directory entry with the stock uppercase name. Its isolated name comparison matches `TAHIPP1T.FWI` and rejects both the unverified lab filename and an unrelated FWI filename. It has no access to the candidate contents in this test. The cold loader's acceptance is unknown.
+
+With three synthetic allocation tables, the updater's first block request points at the application start reported by each table. The on-device mapping is unknown. The offline model treats block requests as 32-page erases. With the same block map, 8,241 of the 8,374 event boundaries leave bytes matching neither complete bundle. These are counts of modeled states, not probabilities or boot outcomes. The model excludes failures during individual operations and any additional steps involving filesystem or allocation metadata.
+
+A fresh replay of the original update restores the expected bytes from four initial conditions. This assumes a functioning update service and stable block map. The original signed installer, stock FWI and English guide match the backup. The package does not establish that the camera can launch that service with an incomplete application.
+
 ## Recovery limits
 
 The vendor package's Eng/ReadMe.html describes an SD update using the stock tahiPP1t.fwi file and holding the shutter during power-on. It warns that photos can be erased. This is a reinstall route only while the original update system still works. Keep photos and the unmodified package separately and use the exact vendor instructions for the power source. Retain the 2.00.24 [battery safety fix](https://www.cpsc.gov/Recalls/2006/hewlett-packard-company-recalls-digital-cameras-due-to-fire-hazard-offers-download-fix). The [manual's reset switch](https://www.hp.com/ctg/Manual/c00093767.pdf#page=124) restarts an unresponsive camera. It provides no documented firmware rollback.
