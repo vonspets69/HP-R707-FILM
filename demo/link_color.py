@@ -1,12 +1,23 @@
 """Link the local camera application with R707 Film for offline emulation."""
 
+import argparse
 import hashlib
 import subprocess
-import sys
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-fw = Path(sys.argv[1]).read_bytes()
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("stock", type=Path)
+parser.add_argument("zig", nargs="?", default="zig")
+parser.add_argument(
+    "--packed",
+    action="store_true",
+    help="Share duplicate icons in the offline application",
+)
+args = parser.parse_args()
+fw = args.stock.read_bytes()
+layout = "packed" if args.packed else "lab"
+output = "R707-FILM-packed-private.elf" if args.packed else "R707-FILM-private.elf"
 if (
     hashlib.sha256(fw).hexdigest()
     != "a54d94ea13f129cb8e90cbe138e3b0208e6fd3286d03c4a8e186afbb613363b0"
@@ -24,7 +35,7 @@ with temp.open("xb") as stream:
 try:
     subprocess.run(
         [
-            sys.argv[2] if len(sys.argv) > 2 else "zig",
+            args.zig,
             "cc",
             "-target",
             "arm-freestanding-eabi",
@@ -37,7 +48,8 @@ try:
             "-Wall",
             "-Wextra",
             "-Werror",
-            "-Wl,-T,demo/color_lab.ld",
+            f"-Wl,-T,demo/color_{layout}.ld",
+            *(["-DR707_PACKED"] if args.packed else []),
             "-Wl,-e,hp_entry",
             "-DR707_LINKED_LAB",
             "firmware/film.c",
@@ -46,7 +58,7 @@ try:
             "firmware/color_lab.c",
             "demo/color_lab.S",
             "-o",
-            "build/R707-FILM-private.elf",
+            str(build / output),
         ],
         cwd=root,
         check=True,

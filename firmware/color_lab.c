@@ -12,8 +12,23 @@ extern const uint16_t *const color_rows[COLOR_ROWS + 1];
  * startup, BSS clearing or separate scratch allocation is required. */
 static uint8_t saved __attribute__((section(".data.selection"))) = NORMAL;
 
+/* Preserve native BW and Sepia. Film and RAW share HP's Full Color. */
+unsigned color_initial(unsigned native) {
+    if (native == HP_FULL && saved >= RAW_JPEG && saved < MODE_COUNT) {
+        for (unsigned row=0; row<COLOR_COUNT; ++row)
+            if (menu_id(row)==saved) return row;
+    }
+    return native;
+}
+
 unsigned color_list(void *view) {
+    uint16_t *fields = view;
+#ifndef R707_PACKED
+    fields[0x7c/2]=(uint16_t)color_initial(fields[0x7c/2]);
+#endif
     hp_list(view, color_rows, 0);
+    /* Match the original Color constructor after hp_list returns. */
+    fields[0x70/2]=1;
     return 0;
 }
 

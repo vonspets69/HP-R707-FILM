@@ -1,6 +1,28 @@
 # HP R707 startup, Color and recovery
 
-## Local 2.00.24 build
+## Fixed-size 2.00.24 application
+
+The packed build places the complete Film extension inside the stock application extent. The private file `build/R707-FILM-OFFLINE-UNVERIFIED.fwi` is an offline test fixture. **Keep it off memory cards and do not install it.** Its outer header and original updater are preserved verbatim. Whether the camera accepts this changed content is unknown. The updater and the camera application are separate RAM programs. Neither test runs a cold boot.
+
+### Reproduce locally
+
+Use the [ARM dependencies](arm.md), your original image, and its ZIP backup. The optional JPEG arguments exercise the APP7 loop. The ELF, FWI, source image, ZIP and photos stay private.
+
+```sh
+python demo/link_color.py ../tahiPP1t.fwi --packed
+python tests/check_packed.py ../tahiPP1t.fwi photo1.JPG photo2.JPG --backup ../R707-stock-2.00.24-backup.zip
+```
+
+The test writes `build/R707-packed-report.json`. Its status is separate from the negative control in `check_fwi.py`.
+
+* Eight 36 × 26 RLE bitmap descriptors reference two identical sets of four bitmaps. The second set shares the first set's pixel data. The build checks all eight decoded images and the four literal pointers to the second set, including unaligned references. Computed references on real hardware remain untested.
+* The 2,116-byte space contains 1,757 bytes of code, constants and state with Zig 0.13.0. All four ARM destinations fall in this space. The stock entry, total size and segment lengths stay the same. A byte comparison checks everything outside the four pointers, four branches and that space.
+* The harness loads both application records directly from the assembled bytes. It runs the original zero-fill routine both before and after the simulated load of E. Both orders preserve the Film code. No extra Film memory is mapped.
+* HP's Color dispatch supplies both the initial row and the later focus argument. The HP measurement and row loops create ten requests with the correct selection and restore the original Color flag. Font sizing, widget allocation, focus and drawing services are simulated. The confirmation test enters the HP event branch with synthetic input, verifies the nine choices up to the setting call and checks that a different key and the English Help label skip that call. Localized Help and physical buttons still need testing.
+* The page model executes two isolated HP loops with a synthetic block map and a dictionary for storage. The stock and packed bundles each contain 8,120 pages of 512 bytes. The byte comparison detects a one-bit difference in the simulated readback. This tests page order and readback only. No SD loader, flash driver, bad-block recovery, filesystem erase or hardware boot is exercised.
+* The device reported PTP 2.00.24. No camera storage or settings were changed. The vendor update route requires physical operation of the shutter and power switch. The stock backup alone cannot establish recovery if startup fails.
+
+## Separate-memory control build
 
 The private ELF combines the inner camera application from an exact local HP image with our Color code. It runs in an isolated ARM926 test environment. The build imports the two mapped application segments and relinks three call paths. It leaves the original update file untouched. It omits the firmware burner, boot loader, language package, and update container. It cannot be installed on a camera. The ELF, any extracted application and photos must stay private.
 
@@ -12,7 +34,7 @@ The private ELF combines the inner camera application from an exact local HP ima
 | Five film looks | The original settings routine ends in the new film transform. A simulated memory bank receives five distinct mixes and three 129-point response arrays. | Real DM310 transfer timing, calibration and live view. |
 | Full Color | Matrix and shared tone table match the original fixture before and after the look and RAW tests. | Power-cycle behavior and stored preferences. |
 
-The tests use separate entry points and synthetic UI, stack and peripheral state. They stop at the layout and setting service boundaries. The test linker places code and workspace in emulator-only memory. There is no evidence this space is usable on the camera. The independent browser preview implements highlight, accept and cancel. It cannot validate the camera's physical buttons.
+The tests use separate entry points and synthetic UI, stack and peripheral state. They model font and widget services and stop at the setting service boundary. The control linker places code and workspace in emulator-only memory. There is no evidence this space is usable on the camera. The independent browser preview implements highlight, accept and cancel. It cannot validate the camera's physical buttons.
 
 ## Reproduce
 
@@ -51,12 +73,12 @@ For T and D, using the size field as the distance to the next boundary matches t
 
 The lab ELF retains the original inner entry address. It uses constant UTF-16 labels, one initialized byte of state and no BSS. A test poisons the lab page before loading the ELF and checks the initial Full Color behavior without invoking a constructor. The in-place transformation requires exclusive access to a stable RAM copy. The native pipeline test compares it with the original two-buffer implementation and checks the 130th word of each table.
 
-Two placement tests fail for the compact build with Zig 0.13.0.
+Two placement tests fail for the separate-memory control build with Zig 0.13.0.
 
-* Mapping only the two application payloads covers [0x08000000, 0x0834608C). The Color list, row selection and still setup all branch outside that range. Running each branch in Unicorn gives an unmapped instruction fetch. The emulator supplies the extra 1,620 bytes of code and constants plus one writable byte in the successful menu test.
-* The isolated HP zero-initialization routine clears [0x08346364, 0x08368794). An extension immediately after the E payload has only 728 bytes before that range. A marker test measured 893 overlapping bytes for a 1,621-byte extension. This also assumes the extended content arrives before the clear. A later load would overwrite the application's initialized state. The preceding 728 bytes have no confirmed allocation for Film either.
+* Mapping only the two application payloads covers [0x08000000, 0x0834608C). The Color list, row selection and still setup all branch outside that range. Running each branch in Unicorn gives an unmapped instruction fetch. The emulator supplies the extra 1,720 bytes of code and constants plus one writable byte in the successful menu test.
+* The isolated HP zero-initialization routine clears [0x08346364, 0x08368794). An extension immediately after the E payload has only 728 bytes before that range. A marker test measured 993 overlapping bytes for a 1,721-byte extension. This also assumes the extended content arrives before the clear. A later load would overwrite the application's initialized state. The preceding 728 bytes have no confirmed allocation for Film either.
 
-Deployment still needs a verified allocation and loading sequence for all Film bytes, a supported way to build the updated package, and a recovery path. These tests make no assumptions about unused RAM, real peripherals or flash writes.
+The packed layout above resolves these two placement failures in emulation. Device loading and recovery remain unverified. These tests make no assumptions about unused RAM, real peripherals or flash writes.
 
 ## Recovery limits
 
