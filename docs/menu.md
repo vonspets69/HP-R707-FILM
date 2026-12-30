@@ -30,6 +30,16 @@ The [offline ARM test](../tests/check_color.py) isolates these dispatches, subst
 3. Snapshot menu_color once using VIEWFINDER for the highlight or STILL for the committed choice. Its stock field is always 0, 1 or 2. The film field is independent. Black & White and Sepia bypass the film transform. A look requires fresh full-color pipeline settings. Abort the look if the platform cannot supply them.
 4. The hardware adapter still needs actual display, input and stock Color synchronization. Avoid writing beyond HP's three existing choices. The saved state is session-only. RAW + JPEG requests retention of the original mosaic. No capture is saved in the demo.
 
+## Live View on the camera
+
+Film v2 mapped Color choices to HP values on OK. The separate handler for highlighting or restoring a row still sent its raw index to HP setting 0x38. Emulation reproduced indices 3 through 8 in this path. HP provides three stock choices. The owner observed monochrome Live View persisting after selection.
+
+The next packed build translates the value at file offset 0x25C7C8 during both highlighting and restoration. Full Color, Black & White and Sepia retain their stock behavior. The five looks and RAW + JPEG request Full Color for Live View. This avoids passing extra indices to HP. It does not render the five custom looks on the LCD. The still-image transform continues to use the committed Film choice.
+
+Run `python -B tests/check_live_color.py build/R707-FILM-OFFLINE-UNVERIFIED.fwi` after the [packed test](startup.md). Add `--v2 build/film-v2/R707-FILM-OFFLINE-UNVERIFIED.fwi` if you have the archived v2. The test exercises 90 highlight and restore pairs with mock focus, row and localized Help lookup services. It checks the outgoing Color value at the dispatcher, Film state and the RAW flag. The effect on an actual viewfinder remains unverified.
+
+Four v2 photos included full sensor mosaics. All four had identical EXIF DeviceSettingDescription values. The firmware does not record a Film recipe name. Comparing each main JPEG with its embedded H3X0 preview suggested Street in one case and Evening in two. One preview already matched its sepia-toned JPEG closely. These are estimates based on the output. The embedded preview and the live LCD are separate observations.
+
 ## Run locally
 
 From the repository root, with a build directory and Zig 0.13.0, use the commands below. The commands use POSIX shell line continuations.

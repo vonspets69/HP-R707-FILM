@@ -23,7 +23,13 @@
 .incbin "build/camera-private.bin", (0x21997c-0x2984), (0x25b398-0x21997c)
 #endif
     bl selected_row
+#ifdef R707_PACKED
+.incbin "build/camera-private.bin", (0x25b39c-0x2984), (0x25c7c8-0x25b39c)
+    bl preview_row
+.incbin "build/camera-private.bin", (0x25c7cc-0x2984), (0x2845b4-0x25c7cc)
+#else
 .incbin "build/camera-private.bin", (0x25b39c-0x2984), (0x2845b4-0x25b39c)
+#endif
     bl color_list
 .incbin "build/camera-private.bin", (0x2845b8-0x2984)
 
@@ -48,6 +54,15 @@ selected_row:
     pop {r0,r1,r3,r12,pc}
 
 #ifdef R707_PACKED
+/* Color hover and restore share this site. The original handler has
+ * already shifted the index left by 16. Only HP values 0..2 are valid.
+ * Keep the saved Film choice and RAW flag untouched while browsing. */
+preview_row:
+    lsr r2,r2,#16
+    cmp r2,#2
+    movhi r2,#0
+    bx lr
+
 /* HP also uses r5 after constructing the list, when it sets the focus. */
 initial_row:
     push {r0,r1,r2,r3,r12,lr}

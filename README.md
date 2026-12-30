@@ -2,7 +2,7 @@
 
 A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare five original film looks with the camera JPEG.
 
-**Film v2 is experimental.** The first build reached Capture → Color on an R707, then crashed when the owner confirmed Silver. The [ARMv4T correction](docs/startup.md#first-device-test-and-color-correction) passed [all 72 switches between the nine selectable rows](tests/check_color_ok.py) in TI925T emulation. A camera test of v2 is still pending.
+**Film v2 is experimental.** The first build reached Capture → Color on an R707, then crashed when the owner confirmed Silver. The [ARMv4T correction](docs/startup.md#first-device-test-and-color-correction) passed [all 72 switches between the nine selectable rows](tests/check_color_ok.py) in TI925T emulation. The owner reported that v2 ran on the camera but Live View could stay monochrome. A [preview correction](docs/menu.md#live-view-on-the-camera) has passed emulation and awaits a device test.
 
 This repository contains the [firmware source](firmware/README.md), tests and desktop tools. HP firmware, assembled update files and personal photos stay private. Recovery after an interrupted update remains unverified.
 
