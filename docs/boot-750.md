@@ -46,6 +46,29 @@ node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x0
 python -B tests/check_service_files.py ../HP-R707
 ```
 
+## USB-diagnostiikka ja muut huoltotoiminnot
+
+ANUBIS näki kytketyn R707:n WPD-laitteena. Tunnus oli `03f0:6b02`, luokka `06/01/01` ja palvelu `WUDFWpdMtp`. Samalla laitetunnuksella ei näkynyt erillistä sarjaporttia. Kameran GetDeviceInfo-vastaus sisälsi 17 PTP-operaatiota. WPD ilmoitti nolla valmistajakohtaista operaatiota. Tuntemattomia komentoja ei lähetetty.
+
+[HP:n ohjeen sivu 119](https://www.hp.com/ctg/Manual/c00093767.pdf#page=119) kuvaa Digital Camera- ja Disk Drive -tilat. Alkuperäisestä tiedostosta löytyivät kuvansiirron ja massamuistin USB-kuvaukset. Vain kuvansiirtotila tarkistettiin tässä kokeessa fyysisellä kameralla.
+
+| Havainto | Mitä tarkistus osoitti |
+| --- | --- |
+| Binford Mini-Monitor | Ohjetekstit kuvaavat myös muistin näyttämistä. Emulaattorissa pelkkä tulostusrutiini lähetti synteettisen tekstin merkki kerrallaan rekisteriin ja muutti rivinvaihdon CRLF-muotoon. Toiminta viittaa sarjakonsoliin. Fyysistä liitäntää tai yhteyttä PTP:hen ei vahvistettu. |
+| CUSBDBG ja USBSTILL | Koodi viittaa USB-diagnostiikan luokkaan. Kuvansiirron alustuksessa on erillinen tehdastilan haara. Tavallisen tilan tunnisteet vastasivat Windowsin havaintoa. |
+| TinCup | Firmware sisältää testiprotokollan sekä kuvauksen ja kuvankäsittelyn testikomponentteja. Näistä ei varmistunut NOR-kopion vientiä. |
+| MemRead | Teksti palautuu CMemoryReader-luokan nimikyselystä. Se ei yksin osoita USB-toimintoa. |
+
+REA:n kahden rajatun skannauksen perusteella tarkistettiin 351 osoitevakion latausta USB-ohjelmaa sisältävältä alueelta ja 40 monitorin ympäristöstä. USB-alueen suorien ARM-haarojen kohteissa ei havaittu valittua monitorin pää- tai tulostusrutiinia eikä kolmea tarkastettua NOR-ajurin rutiinia. Kutsuja osoittimien, muiden toimintatilojen tai välirutiinien kautta ei voida sulkea pois. Käynnistyslataajan 7,50 oma koodi puuttuu edelleen.
+
+Toistamiseen käytetään [aiempia REA-asetuksia](startup.md#where-the-boot-line-comes-from) ja alkuperäistä 2.00.24-tiedostoa. Paikallinen testi ei avaa kameraa tai käynnistä monitoria.
+
+```powershell
+node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x07ffd67c --scan-offset 3080192 --max-scan-bytes 143360 --mmio-only=false --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/usb-arm.json"
+node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x07ffd7c8 --scan-offset 151552 --max-scan-bytes 12288 --mmio-only=false --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/platform-monitor.json"
+python -B tests/check_usb_diagnostics.py ../HP-R707
+```
+
 ## Pyyntö kamerahuollolle
 
 > HP Photosmart R707, BOOT 7,50 / 20040120, firmware 2.00.24. Voitteko toimittaa tälle laiteversiolle valmistajan käynnistyslataajan huoltokopion tai kaksi itsenäistä, vain lukemalla tehtyä kopiota kameran sisäisestä NOR-muistista? Varmistakaa ensin piirilevyn versio, piirin tunnus, koko, tavujärjestys ja tiedoston aloituskohta. Kameran ohjelma käsittelee 2 MiB:n aluetta. Toivon täydet käsittelemättömät binääritiedostot ja tiedon mahdollisesta HP:n palautusmenetelmästä, joka toimii myös kamerasovelluksen vaurioituessa. Ei kirjoitusta, tyhjennystä, päivitystä tai tehdasasetusten palautusta.
