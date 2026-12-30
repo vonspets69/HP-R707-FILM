@@ -23,6 +23,29 @@ REA:n ARM-skannaus kattoi tiedoston välin `[0x1A2860, 0x1A8460)`. Se tunnisti o
 
 **Älä käytä FLASH MEMORY- tai FLASH RESET -toimintoja kopiointiin.** Koodi sisältää kirjoittavia toimintoja. Niitä ei ajettu. Myös tiedostonimet tarkistettiin. `lcdtst.raw` avataan lukutilassa, `FMDMP%d.TXT` luettelee tiedostonhallinnan kohteita ja `0EVT.BIN`-polulla käsitellään olemassa olevan tiedoston sisältöä. Yksikään tarkastelluista poluista ei osoittanut BOOT-alueen vientiä SD-kortille.
 
+## Voiko huoltovalikko kopioida NOR-muistin kortille?
+
+Tutkituista 2.00.24-version huoltotoiminnoista ei löytynyt tätä mahdollisuutta. Testit 1 ja 8 käsittelevät itse muodostamaansa lukusarjaa. Testi 12 muuttaa muistin sisältöä. Älä kokeile sitä varmuuskopion saamiseksi.
+
+| Toiminto | Havainto | Menetelmä |
+| --- | --- | --- |
+| Test 1, NAND FLASH MEMORY | `C:\HP_112A` sisältää 65 535 peräkkäistä 16-bittistä lukua | ARM-emulointi |
+| Test 8, MEMORY CARD | `B:\HP_1127` sisältää täsmälleen saman sarjan myös ilman näyttötekstejä | ARM-emulointi |
+| Test 12, FLASH MEMORY | Alue alkaa 16 KiB:n kohdalta ja päättyy ennen 64 KiB:n rajaa. Testi käsittelee 48 KiB:tä ja ohittaa BOOT-haun alueen. | Koodin tarkastelu ilman suoritusta |
+| Kalibrointitiedosto | `B:\HP_CALS.DAT` muodostetaan moduuleista ja kentistä XML-muodossa | Erillisen kalibrointirutiinin ja muotoilutekstien tarkastelu |
+
+REA yhdisti tiedostonimet kahteen osoitevakioon. Kummallekin löytyi neljä viittausta. Tutkitussa tiedostovälissä `[0x1A2860, 0x1A8500)` löytyi kaksi suoraa ARM-kutsua tunnistettuun kirjoitusrutiiniin. Tämä tarkistus ei sulje pois muita rajapintoja, epäsuoria kutsuja tai muiden ohjelmaversioiden toimintoja.
+
+Testissä `tests/check_service_files.py` alkuperäiset ARM-silmukat kutsuivat emuloitua tiedostojärjestelmää. NOR-alue jätettiin kokonaan pois emulaattorin osoiteavaruudesta. Molemmat testit kirjoittivat pinossa olevasta laskurista luvut 0–65 534 vähiten merkitsevä tavu ensin. Jokainen 131 070 tavusta tarkistettiin. Rutiinit avasivat tiedoston uudelleen, vertasivat luvut ja pyysivät lopuksi siivousta. Kun kahdeksannen luvun yksi bitti muutettiin takaisinluvussa, korttitesti palautti virheen luettuaan 16 tavua. Mitään näistä huoltotesteistä ei käynnistetty kamerassa.
+
+Toistamiseen tarvitaan [alkuperäiset REA-raportit ja PowerShell-muuttujat](startup.md#where-the-boot-line-comes-from). Komennot suoritetaan projektin juuresta.
+
+```powershell
+node $cli inspect-file-strings $stock --offset 374784 --length 1024 --min-length 3 --encodings utf-8 --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/service-paths.json"
+node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x07ffd67c --scan-offset 1714272 --max-scan-bytes 23712 --mmio-only=false --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/service-io-arm.json"
+python -B tests/check_service_files.py ../HP-R707
+```
+
 ## Pyyntö kamerahuollolle
 
 > HP Photosmart R707, BOOT 7,50 / 20040120, firmware 2.00.24. Voitteko toimittaa tälle laiteversiolle valmistajan käynnistyslataajan huoltokopion tai kaksi itsenäistä, vain lukemalla tehtyä kopiota kameran sisäisestä NOR-muistista? Varmistakaa ensin piirilevyn versio, piirin tunnus, koko, tavujärjestys ja tiedoston aloituskohta. Kameran ohjelma käsittelee 2 MiB:n aluetta. Toivon täydet käsittelemättömät binääritiedostot ja tiedon mahdollisesta HP:n palautusmenetelmästä, joka toimii myös kamerasovelluksen vaurioituessa. Ei kirjoitusta, tyhjennystä, päivitystä tai tehdasasetusten palautusta.
