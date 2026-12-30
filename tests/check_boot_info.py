@@ -295,6 +295,8 @@ def check(stock, rea, paths=None):
         ("legacy", b"BootLoader TEST-1\0"),
         ("revision", b"BLRevTag: TEST-2\0"),
         ("both", b"BLRevTag: TEST-3\0BLBuildStamp: 20040102_010203\0"),
+        # One possible encoding of the owner's transcription, not a NOR dump.
+        ("reported_example", b"BLRevTag: 7,50 \0BLBuildStamp: 20040120\0"),
     ):
         buf = bytearray([255]) * WINDOW
         buf[128 : 128 + len(tag)] = tag
@@ -307,10 +309,21 @@ def check(stock, rea, paths=None):
             "legacy": "TEST-1",
             "revision": "TEST-2",
             "both": "TEST-3:20040102",
+            "reported_example": "7,50 :20040120",
         },
         "Unexpected label",
     )
+    # REA used a five-character minimum. Also check the shorter versions
+    # directly, including both decimal separators, in the unmodified file.
+    hits = {
+        token: [
+            enc for enc in ("ascii", "utf-16le", "utf-16be") if token.encode(enc) in raw
+        ]
+        for token in ("7,50", "7.50", "20040120")
+    }
+    require(not any(hits.values()), "Unexpected stock BOOT text match")
     result.update(
+        stock_boot_text_hits=hits,
         stock_sha256=FW_HASH,
         diagnostic_window_bytes=WINDOW,
         diagnostic_window_start="0x02000000",

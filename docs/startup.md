@@ -61,15 +61,17 @@ The self-diagnostic code searches a separate 16 KiB window for boot revision/bui
 
 The [HP manual, page 154](https://www.hp.com/ctg/Manual/c00093767.pdf#page=154) documents the blue self-diagnostics screen. Holding Flash alone during power-on selects CAMERA SELF-DIAGNOSTICS. That screen displays firmware and serial number. Right leads to CAMERA TESTS. Neither page is the BOOT view.
 
-In the 2.00.24 normal startup path, HP's button table identifies Flash (17), Share (6) and Four Way Right (12). The [manual's rear controls](https://www.hp.com/ctg/Manual/c00093767.pdf#page=21) label the physical Flash and HP Instant Share buttons 13 and 8. The following route is inferred from code and tested in emulation only.
+In the 2.00.24 normal startup path, HP's button table identifies Flash (17), Share (6) and Four Way Right (12). The [manual's rear controls](https://www.hp.com/ctg/Manual/c00093767.pdf#page=21) label the physical Flash and HP Instant Share buttons 13 and 8. The following route was reconstructed from stock code. The owner reported a BOOT reading after receiving these steps.
 
 1. With the camera off, undocked and disconnected from USB, leave any update card out. Hold Flash and HP Instant Share together while switching on, then release them when the screen appears.
 2. Only if the heading reads `Service Data(1)` or `Service Data(1) - HP`, press Right once. Expect `Service Data(2)`. Record only the BOOT field.
 3. Switch off. If the screen differs, stop. Avoid OK, the shutter, reset options and tests.
 
-The emulated trace supplies button readings and delivers the startup event directly to the service handler. Flash alone sends mode 1 and sets page state 2. Flash with Share sends mode 16 and sets state 1. One simulated Right event dispatches to separate routines, and only the service data path formats BOOT. Actual key timing, event delivery, display hardware and other startup paths remain unverified.
+The emulated trace supplies button readings and delivers the startup event directly to the service handler. Flash alone sends mode 1 and sets page state 2. Flash with Share sends mode 16 and sets state 1. One simulated Right event dispatches to separate routines, and only the service data path formats BOOT. The emulator does not model physical button timing or other startup paths.
 
 The [REA CLI](https://github.com/morluto/rea) 7.2.0 decoded both reset vectors in the original 2.00.24 FWI. The updater jumps to `0x08424B7C` and the inner application to `0x0802692C`. The two base arguments below translate file offsets into RAM addresses by subtracting each vector offset from `0x08000000`. They say nothing about physical flash placement. The whole-file string scan found search markers but no filled boot revision or build string in the three encodings. Embedded or encoded data could be missed. REA's Linux-only Binwalk region scan was unavailable on Windows.
+
+The owner transcribed the BOOT field as `7,50 :20040120`. Preserve the comma and space as reported. The date is consistent with 20 January 2004 in HP's YYYYMMDD format. One synthetic combination of a revision and a build stamp reproduces this text in the stock reader. It does not establish the underlying bytes. A direct scan of the stock file found none of `7,50`, `7.50` or `20040120` in ASCII, UTF-16LE or UTF-16BE. This supplements REA's five-character minimum. The camera application has a separate FWBuildStamp starting with `20060410`. The two dates cannot establish update compatibility.
 
 The application passes its cached `CIntFlashAMDTI` object to the diagnostic view. The method at vtable offset `0x54` returns `0x02000000`. The view searches 16 KiB starting there for `BLRevTag: `, optionally followed on screen by the first eight characters of `BLBuildStamp: `. It falls back to `BootLoader ` and finally `not found`. This range describes a version search. The size of the loader, the chip capacity and the location of update validation remain open.
 
@@ -85,7 +87,7 @@ node $cli inspect-file-strings $stock --min-length 5 --encodings utf-8 --encodin
 python -B tests/check_boot_info.py $stock $dir
 ```
 
-The test checks the stock hash and REA reports. It executes selected HP diagnostic instructions with a mock driver instance, skips RTOS and UI initialization, and uses four synthetic memory windows. It checks the resulting text against a separate ASCII reader. No camera data was read by the emulator.
+The test checks the stock hash and REA reports. It executes selected HP diagnostic instructions with a mock driver instance, skips RTOS and UI initialization, and uses five synthetic memory windows. It checks the resulting text against a separate ASCII reader. No camera data was read by the emulator.
 
 The connected R707 reported 2.00.24 and no vendor operations or advertised flash export over PTP. Its ten listed objects included four directories, one JPEG and five objects of at most 865 bytes. No standalone loader was identifiable. A supported service export or a matching manufacturer image would allow deeper analysis. For a service readout, have the technician confirm the board revision, mapping origin and byte order and supply two independent flat copies of internal NOR. Keep them private. Pass existing files with `--nor-copies first.bin second.bin`. The reader compares the copies, hashes them and reads only bounded ASCII metadata from the first 16 KiB. Its 64 MiB input cap is a tool limit. Equal copies and a matching BOOT label cannot prove provenance, validate the custom update or establish recovery after interrupted programming.
 
