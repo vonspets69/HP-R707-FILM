@@ -1,0 +1,50 @@
+<!doctype html><html lang="fi"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R707 FILM · Valikkokoe</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101411;color:#f5f4e9;font:16px system-ui}main{max-width:980px;margin:5vh auto;padding:20px}header,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{margin-bottom:20px}h1{font-size:23px;margin:0}small{color:#bbcbba;letter-spacing:2px;font:14px monospace}article{display:grid;grid-template-columns: minmax(0,640px) 1fr;gap:22px;align-items:center}section{position:relative;overflow:hidden;border-radius:8px;box-shadow:0 0 0 6px #343a35}canvas{display:block;width:100%}#panel{position:absolute;inset:0 auto 0 0;width:46%;background:#101918e3;padding:3%;font-size:clamp(12px,2.4vw,20px);display:flex;flex-direction:column;justify-content:space-evenly}#panel[hidden]{display:none}#panel div{padding:3% 6%;border-radius:4px}#panel strong{font:inherit;color:#acd8bb}#panel .focus{background:#ffcf6a;color:#161a15;font-weight:bold}aside{display:grid;gap:9px}button,label{font:inherit;color:inherit;background:#29312c;border:1px solid #49584c;padding:11px;border-radius:8px;cursor:pointer;text-align:center}button:hover,label:hover{border-color:#ffcf6a}#ok{background:#b3e4c4;color:#101411;font-weight:bold}#shutter{background:#82452c}p{color:#bac7bc;line-height:1.55}.row{margin-top:22px;flex-wrap:wrap}#state{color:#ffcf6a}input{max-width:100%}
+@media(max-width:720px){article{display:block}aside{grid-template-columns:1fr 1fr;margin-top:18px}#panel{font-size:3.3vw}#shutter{grid-column:span 2}main{margin:0 auto}}
+</style>
+<main><header><h1>R707 FILM</h1><small>VALIKKOKOE · 01</small></header>
+<article><section><canvas id="screen" width="640" height="480"></canvas><div id="panel"></div></section>
+<aside><button id="up">▲ Ylös</button><button id="ok">Menu / OK</button><button id="down">▼ Alas</button><button id="cancel">Peruuta</button><button id="shutter">Testilaukaisu</button></aside></article>
+<div class="row"><b id="state" aria-live="polite">Ladataan…</b><label>Vaihda kuva<input hidden id="file" type="file" accept="image/jpeg,image/png"></label></div>
+<p>Selaa nuolinäppäimillä. Enter vahvistaa valinnan ja Esc peruu sen. Testilaukaisu näyttää viimeksi vahvistetun sävyn. Koe käyttää paikallista kuvaa, eikä se ohjaa kameraa tai tallenna RAW-tiedostoa.</p></main>
+<script>
+const el=id=>document.getElementById(id);
+async function boot(){
+ const {instance}=await WebAssembly.instantiate(Uint8Array.from(atob('__WASM__'),c=>c.charCodeAt(0)));
+ const m=instance.exports, mem=new Uint8Array(m.memory.buffer),start=m.pixels();
+ const name=n=>{let i=m.menu_label(n);return new TextDecoder().decode(mem.subarray(i,mem.indexOf(0,i)))};
+ const panel=el('panel'),ctx=el('screen').getContext('2d'),frame=ctx.createImageData(640,480);
+ const src=new Uint8Array(640*480*3);
+ for(let y=0;y<480;y++)for(let x=0;x<640;x++){
+  const k=(y*640+x)*3;
+  src.set([[197,96,55],[246,195,97],[82,143,88],[40,127,150],[75,75,136],[205,155,148],[235,230,220]][Math.floor(x*7/640)].map(v=>Math.round(v*(1-y/490))),k);
+ }
+ function draw(shot=false){
+  mem.set(src,start);if(m.apply(+shot))throw Error('film_row');
+  for(let i=0,k=start;i<frame.data.length;i+=4){frame.data[i]=mem[k++];frame.data[i+1]=mem[k++];frame.data[i+2]=mem[k++];frame.data[i+3]=255}
+  ctx.putImageData(frame,0,0);
+  panel.hidden=shot||!m.opened();
+  panel.innerHTML='<strong>CAPTURE / FILM</strong>';
+  for(let i=0;i<m.count();i++){
+    const line=document.createElement('div');line.textContent=(m.selected()==i?'● ':'○ ')+name(i);
+    if(i===m.cursor())line.className='focus';panel.append(line);
+  }
+  el('state').textContent=(shot?'Testikuva · ':'Valittu · ')+name(m.selected())+(!shot&&m.opened()?'    /    Esikatselu · '+name(m.cursor()):'');
+ }
+ function key(n){m.key(n===3&&!m.opened()?0:n);draw()}
+ for(const [id,n] of Object.entries({up:1,down:2,ok:3,cancel:4}))el(id).onclick=()=>key(n);
+ el('shutter').onclick=()=>draw(true);
+ document.addEventListener('keydown',e=>{const n={ArrowUp:1,ArrowDown:2,Enter:3,Escape:4}[e.key];if(n){e.preventDefault();key(n)}});
+ async function load(url){
+  const pic=new Image();pic.src=url;await pic.decode();ctx.drawImage(pic,0,0,640,480);
+  const a=ctx.getImageData(0,0,640,480).data;
+  for(let i=0,k=0;i<a.length;i+=4){src[k++]=a[i];src[k++]=a[i+1];src[k++]=a[i+2]}draw()
+ }
+ el('file').onchange=async e=>{if(!e.target.files.length)return;const u=URL.createObjectURL(e.target.files[0]);try{await load(u)}finally{URL.revokeObjectURL(u)}};
+ m.key(0);draw();const photo='__PHOTO__';if(photo)await load(photo);
+}
+boot().catch(e=>el('state').textContent=String(e));
+</script></html>

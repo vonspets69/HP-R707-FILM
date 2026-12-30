@@ -55,3 +55,7 @@ The DNG is written next to the input. Different existing DNGs are protected. Rep
 The looks are original interpretations. Fujifilm publishes [camera-specific video LUTs](https://www.fujifilm-x.com/en-gb/support/download/lut/) and [film simulation descriptions](https://www.fujifilm-x.com/global/products/film-simulation/). A camera-specific F-Log transform is unsuitable for direct use on an R707 sRGB preview. No third-party LUTs, camera firmware or personal photos are included.
 
 [Suomenkielinen pikaohje](docs/fi.md)
+
+## Camera menu development
+
+[Build the offline Film menu](docs/menu.md) to try the C selection logic in a browser. No camera connection needed.
