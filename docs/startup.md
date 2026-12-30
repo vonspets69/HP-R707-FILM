@@ -59,7 +59,15 @@ The self-diagnostic code searches a separate 16 KiB window for boot revision/bui
 
 ## Where the BOOT line comes from
 
-The [HP manual, page 154](https://www.hp.com/ctg/Manual/c00093767.pdf#page=154) documents the blue self-diagnostics screen. With the camera off and no update file on the card, hold the rear Flash button while turning on the camera. Record just the BOOT line if visible and turn the camera off. There is no need to run tests or share a serial number. The shutter is used in the separate update procedure.
+The [HP manual, page 154](https://www.hp.com/ctg/Manual/c00093767.pdf#page=154) documents the blue self-diagnostics screen. Holding Flash alone during power-on selects CAMERA SELF-DIAGNOSTICS. That screen displays firmware and serial number. Right leads to CAMERA TESTS. Neither page is the BOOT view.
+
+In the 2.00.24 normal startup path, HP's button table identifies Flash (17), Share (6) and Four Way Right (12). The [manual's rear controls](https://www.hp.com/ctg/Manual/c00093767.pdf#page=21) label the physical Flash and HP Instant Share buttons 13 and 8. The following route is inferred from code and tested in emulation only.
+
+1. With the camera off, undocked and disconnected from USB, leave any update card out. Hold Flash and HP Instant Share together while switching on, then release them when the screen appears.
+2. Only if the heading reads `Service Data(1)` or `Service Data(1) - HP`, press Right once. Expect `Service Data(2)`. Record only the BOOT field.
+3. Switch off. If the screen differs, stop. Avoid OK, the shutter, reset options and tests.
+
+The emulated trace supplies button readings and delivers the startup event directly to the service handler. Flash alone sends mode 1 and sets page state 2. Flash with Share sends mode 16 and sets state 1. One simulated Right event dispatches to separate routines, and only the service data path formats BOOT. Actual key timing, event delivery, display hardware and other startup paths remain unverified.
 
 The [REA CLI](https://github.com/morluto/rea) 7.2.0 decoded both reset vectors in the original 2.00.24 FWI. The updater jumps to `0x08424B7C` and the inner application to `0x0802692C`. The two base arguments below translate file offsets into RAM addresses by subtracting each vector offset from `0x08000000`. They say nothing about physical flash placement. The whole-file string scan found search markers but no filled boot revision or build string in the three encodings. Embedded or encoded data could be missed. REA's Linux-only Binwalk region scan was unavailable on Windows.
 

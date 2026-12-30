@@ -83,6 +83,76 @@ def verify_rea(folder, records):
     }
 
 
+def screen_route(records, share):
+    """Trace the normal power-on branch with synthetic button readings."""
+    u = cpu()
+    u.mem_map(BASE, 0x370000)
+    u.mem_write(BASE, records[1].payload + records[2].payload)
+    view = 0x44000
+    u.reg_write(UC_ARM_REG_SP, STACK)
+
+    def word(address):
+        return struct.unpack("<I", u.mem_read(address, 4))[0]
+
+    def text_at(address):
+        return bytes(u.mem_read(address, 64)).split(b"\0", 1)[0].decode("ascii").strip()
+
+    def run(start, end):
+        u.emu_start(E + start, E + end, count=100)
+        require(u.reg_read(UC_ARM_REG_PC) == E + end, f"Unexpected path from {start:x}")
+
+    # Get the button IDs from HP's own button-test name table.
+    table = word(E + 0x1A5FA4)
+    for k, name in ((6, "Share"), (17, "Flash"), (12, "Four Way Right")):
+        require(text_at(word(table + 4 * k)) == name, "Wrong button label")
+    run(0x1A19B8, 0x1A19BC)
+    run(0x1A19C0, 0x1A19C4)
+    for offset, key, pressed in ((0x1A19C8, 17, 1), (0x1A19D8, 6, int(share))):
+        run(offset, offset + 4)
+        require(u.reg_read(UC_ARM_REG_R0) == key, "Button check")
+        u.reg_write(UC_ARM_REG_R0, pressed)
+        run(offset + 8, 0x1A19D8 if key == 17 else 0x1A19EC)
+    # Omit unrelated device polling and assume Right is released at startup.
+    run(0x1A1A90, 0x1A1AD8 if share else 0x1A1AB0)
+    message = u.reg_read(UC_ARM_REG_R1)
+    require(word(message) == 0x10000002, "Service event")
+    mode = word(message + 4)
+    require(mode == (16 if share else 1), "Service mode")
+
+    def event():
+        u.reg_write(UC_ARM_REG_R0, view)
+        u.reg_write(UC_ARM_REG_R1, message)
+        u.reg_write(UC_ARM_REG_SP, STACK)
+
+    # Deliver the event directly. No RTOS, storage, peripheral or LCD calls.
+    event()
+    run(0x1A28D8, 0x1A2F70)
+    run(0x1A3138, 0x1A3A98 if share else 0x1A3C3C)
+    u.reg_write(UC_ARM_REG_R4, view)
+    run(0x1A3BB0 if share else 0x1A3D00, 0x1A3BC0 if share else 0x1A3D04)
+    title = text_at(u.reg_read(UC_ARM_REG_R0))
+    require(
+        title == ("Service Data(1) - HP" if share else "CAMERA SELF-DIAGNOSTICS"),
+        "First page",
+    )
+    run(0x1A3C30 if share else 0x1A3D48, 0x1A3C38 if share else 0x1A3D50)
+    # One Right event. Stop before any test can run.
+    u.mem_write(message, struct.pack("<4I", 0x2800000C, 0, 0, 0))
+    event()
+    run(0x1A28D8, 0x1A3DD8 if share else 0x1A3D54)
+    if share:
+        run(0x1A400C, 0x1A4010)
+        second = text_at(u.reg_read(UC_ARM_REG_R0))
+        run(0x1A4034, 0x1A4038)
+        require(text_at(u.reg_read(UC_ARM_REG_R0)) == "BOOT: %s", "BOOT field")
+    else:
+        run(0x1A3D60, 0x1A3D78)
+        run(0x1A3D7C, 0x1A3D80)
+        second = text_at(u.reg_read(UC_ARM_REG_R0)).strip("=")
+    require(second == ("Service Data(2)" if share else "CAMERA TESTS"), "Second page")
+    return [title, second]
+
+
 def display(records, window):
     require(len(window) == WINDOW, "Expected a 16 KiB diagnostic window")
     u = cpu()
@@ -246,6 +316,10 @@ def check(stock, rea, paths=None):
         diagnostic_window_start="0x02000000",
         service_reader_self_test="passed",
         synthetic_labels=cases,
+        simulated_pages_after_right={
+            "Flash": screen_route(records, False),
+            "Flash + Share": screen_route(records, True),
+        },
         loader_acceptance="untested",
     )
     if paths:
