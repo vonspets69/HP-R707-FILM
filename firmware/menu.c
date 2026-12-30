@@ -1,14 +1,23 @@
 #include "menu.h"
 
-static const char *const labels[COLOR_ROWS] = {
-    [NORMAL]="Full Color", [RAW_JPEG]="RAW + JPEG", [ILTA]="Evening",
-    [SATAMA]="Harbor", [HOPEA]="Silver", [DIA]="Slide", [KATU]="Street",
-    [COLOR_BW]="Black & White", [COLOR_SEPIA]="Sepia", [COLOR_HELP]="Help..."
-};
+/* Keep the narrow and UTF-16 lists in the same display order. */
+#define COLOR_OPTIONS(X) \
+    X(NORMAL, "Full Color") X(COLOR_BW, "Black & White") X(COLOR_SEPIA, "Sepia") \
+    X(ILTA, "Evening") X(SATAMA, "Harbor") X(HOPEA, "Silver") X(DIA, "Slide") \
+    X(KATU, "Street") X(RAW_JPEG, "RAW + JPEG") X(COLOR_HELP, "Help...")
 
-static const unsigned char order[COLOR_ROWS] = {
-    NORMAL, COLOR_BW, COLOR_SEPIA, ILTA, SATAMA, HOPEA, DIA, KATU, RAW_JPEG, COLOR_HELP
-};
+#define LABEL(id, text) [id]=text,
+#define ID(id, text) id,
+#define WIDE(id, text) u##text,
+static const char *const labels[COLOR_ROWS] = { COLOR_OPTIONS(LABEL) };
+static const unsigned char order[COLOR_ROWS] = { COLOR_OPTIONS(ID) };
+#ifdef R707_LINKED_LAB
+const uint16_t *const color_rows[COLOR_ROWS + 1] = { COLOR_OPTIONS(WIDE) NULL };
+#endif
+#undef LABEL
+#undef ID
+#undef WIDE
+#undef COLOR_OPTIONS
 
 unsigned menu_id(unsigned row) {
     return row < COLOR_ROWS ? order[row] : COLOR_ROWS;

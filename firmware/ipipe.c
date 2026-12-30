@@ -28,6 +28,51 @@ static uint16_t curve12(const uint8_t *curve, uint32_t code) {
     return (uint16_t)((curve[i] * 4095u + step + 127) / 255);
 }
 
+static int compose(const struct palette *p, const int16_t base[3][3],
+                   int16_t matrix[3][3]) {
+    for (unsigned c = 0; c < 3; ++c) {
+        int32_t row[3];
+        quantize(p->mix[c], row);
+        for (unsigned j = 0; j < 3; ++j) {
+            /* The five mixes have absolute row sums below 1500 in Q10. */
+            int32_t sum = 0;
+            for (unsigned k = 0; k < 3; ++k)
+                sum += row[k] * base[k][j];
+            /* Portable floor division like the observed arithmetic shift. */
+            int32_t q = sum >= 0 ? sum / 1024 : -1 - ((-1 - sum) / 1024);
+            if (q < INT16_MIN || q > INT16_MAX) return -1;
+            matrix[c][j] = (int16_t)q;
+        }
+    }
+    return 0;
+}
+
+/* Work on a private RAM image with three 130-word slots. Validate the entire
+ * input before modifying anything. Expand the shared source into slots 2 and
+ * 1 first so slot 0 still contains the original values for every channel. */
+enum film_action film_apply_tables(const struct film_plan *plan, uint16_t *mix,
+                                   uint16_t *tables, unsigned shared) {
+    if (!plan || !mix || !tables || shared > 1 || (unsigned)plan->mode >= MODE_COUNT)
+        return FILM_INVALID;
+    const struct palette *p=film_palette(plan->mode);
+    if (!p || plan->keep_raw) return FILM_ORIGINAL;
+    int16_t base[3][3], matrix[3][3];
+    for (unsigned c=0; c<3; c++) {
+        for (unsigned k=0; k<3; k++) base[c][k]=(int16_t)mix[3*c+k];
+        if (shared && c) continue;
+        for (unsigned i=0; i<FILM_NODES; i++)
+            if (tables[130*c+i]>4095) return FILM_INVALID;
+    }
+    if (compose(p,base,matrix)) return FILM_INVALID;
+    for (unsigned c=3; c-- > 0;) {
+        for (unsigned k=0; k<3; k++) mix[3*c+k]=(uint16_t)matrix[c][k];
+        const uint16_t *source=shared ? tables : tables+130*c;
+        for (unsigned i=0; i<FILM_NODES; i++)
+            tables[130*c+i]=curve12(p->curve[c],source[i]);
+    }
+    return FILM_SEPARATE_CURVES;
+}
+
 static int prepare(const struct film_plan *plan, const struct film_pipeline *base,
                    struct film_pipeline *out, unsigned count) {
     if (!plan || !base || !out || base == out ||
@@ -37,20 +82,8 @@ static int prepare(const struct film_plan *plan, const struct film_pipeline *bas
     for (unsigned c = 0; c < 3; ++c) {
         for (unsigned i = 0; i < FILM_NODES; ++i)
             if (base->curve[count == 1 ? 0 : c][i] > 4095) return -1;
-        if (!p) continue;
-        int32_t row[3];
-        quantize(p->mix[c], row);
-        for (unsigned j = 0; j < 3; ++j) {
-            /* The five mixes have absolute row sums below 1500 in Q10. */
-            int32_t sum = 0;
-            for (unsigned k = 0; k < 3; ++k)
-                sum += row[k] * base->matrix[k][j];
-            /* Portable floor division like the observed arithmetic shift. */
-            int32_t q = sum >= 0 ? sum / 1024 : -1 - ((-1 - sum) / 1024);
-            if (q < INT16_MIN || q > INT16_MAX) return -1;
-            matrix[c][j] = (int16_t)q;
-        }
     }
+    if (p && compose(p,base->matrix,matrix)) return -1;
     for (unsigned c = 0; c < 3; ++c) {
         for (unsigned j = 0; j < 3; ++j)
             out->matrix[c][j] = p ? matrix[c][j] : base->matrix[c][j];

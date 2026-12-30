@@ -24,6 +24,7 @@ python tests/check_startup.py ../tahiPP1t.fwi
 python tests/check_color.py build/film-arm.elf ../tahiPP1t.fwi
 python demo/link_color.py ../tahiPP1t.fwi
 python tests/check_linked.py build/R707-FILM-private.elf photo1.JPG photo2.JPG
+python tests/check_fwi.py ../tahiPP1t.fwi build/R707-FILM-private.elf --backup ../R707-stock-2.00.24-backup.zip
 ```
 
 Omit the JPEG arguments to run without the optional RAW row test. Both the original and the linked tests require Python assertions. Do not copy the resulting ELF to a memory card or rename it to FWI.
@@ -33,6 +34,29 @@ Omit the JPEG arguments to run without the optional RAW row test. Both the origi
 In the local 2.00.24 distribution the outer Platform image is a RAM updater. It contains a second Platform record and an App segment. The updater references a bundle beginning at file position 0x2810, length 0x3F7000. There are TahitiPP text and demo resources as well. The two RAM images use the same load base, distinct entry points and separate build strings. The inner image is tagged 2.00.24. Both entry paths executed to the first unmapped peripheral read in Unicorn. The test never executes the updater's storage operations.
 
 The self-diagnostic code searches a separate 16 KiB window for boot revision/build strings. The update file includes the search labels. This does not identify a complete boot loader backup, its SD support, or whether the card update can start after a broken camera application. The presence of an update file name in the running application's FileManager also cannot establish the behavior of a cold boot.
+
+## Reconstructing the stock image and testing load coverage
+
+`tests/check_fwi.py` accepts the pinned HP file and the current private lab ELF. The optional ZIP must contain the original `tahiPP1t.fwi` at its root. The test reserializes the five observed headers, leaves opaque fields intact, and compares the complete 4,504,812-byte result to the original and the optional backup. The output is a JSON diagnostic. A successful test means the expected incompatibilities were reproduced. No update file is written.
+
+| Stock file offset | Record | Observed content |
+| --- | --- | --- |
+| 0 | Platform B | RAM update program including the inner bundle |
+| 0x2810 | Platform B | 342,196 application bytes and 292 bytes of alignment padding |
+| 0x56210 | Platform E | 3,090,392 application bytes starting with App |
+| 0x348A10 | TahitiPP T | Text resources |
+| 0x3C3410 | TahitiPP D | Demo resources |
+
+For T and D, using the size field as the distance to the next boundary matches the observed records and the bundle end. The span field is 40 bytes larger. This interpretation is specific to this sample. A lossless round trip establishes the stock layout only. Acceptance of edited bytes by HP's updater is unknown.
+
+The lab ELF retains the original inner entry address. It uses constant UTF-16 labels, one initialized byte of state and no BSS. A test poisons the lab page before loading the ELF and checks the initial Full Color behavior without invoking a constructor. The in-place transformation requires exclusive access to a stable RAM copy. The native pipeline test compares it with the original two-buffer implementation and checks the 130th word of each table.
+
+Two placement tests fail for the compact build with Zig 0.13.0.
+
+* Mapping only the two application payloads covers [0x08000000, 0x0834608C). The Color list, row selection and still setup all branch outside that range. Running each branch in Unicorn gives an unmapped instruction fetch. The emulator supplies the extra 1,620 bytes of code and constants plus one writable byte in the successful menu test.
+* The isolated HP zero-initialization routine clears [0x08346364, 0x08368794). An extension immediately after the E payload has only 728 bytes before that range. A marker test measured 893 overlapping bytes for a 1,621-byte extension. This also assumes the extended content arrives before the clear. A later load would overwrite the application's initialized state. The preceding 728 bytes have no confirmed allocation for Film either.
+
+Deployment still needs a verified allocation and loading sequence for all Film bytes, a supported way to build the updated package, and a recovery path. These tests make no assumptions about unused RAM, real peripherals or flash writes.
 
 ## Recovery limits
 

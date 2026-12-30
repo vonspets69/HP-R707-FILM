@@ -6,62 +6,41 @@
 extern void hp_raw_mode(unsigned enabled);
 extern void hp_list(void *view, const uint16_t *const *rows, unsigned flags);
 
-static struct film_menu session;
-static struct film_pipeline original, candidate;
-static uint16_t text[COLOR_ROWS][16];
-static const uint16_t *rows[COLOR_ROWS + 1];
+extern const uint16_t *const color_rows[COLOR_ROWS + 1];
 
-void color_start(void) {
-    menu_init(&session);
-}
+/* This single initialized byte travels with the lab image. No C runtime
+ * startup, BSS clearing or separate scratch allocation is required. */
+static uint8_t saved __attribute__((section(".data.selection"))) = NORMAL;
 
 unsigned color_list(void *view) {
-    for (unsigned n=0; n<COLOR_ROWS; n++) {
-        const char *label = menu_label(menu_id(n));
-        unsigned j=0;
-        for (; j<15 && label[j]; ++j) text[n][j]=(unsigned char)label[j];
-        text[n][j]=0;
-        rows[n]=text[n];
-    }
-    rows[COLOR_ROWS]=NULL;
-    hp_list(view, rows, 0);
+    hp_list(view, color_rows, 0);
     return 0;
 }
 
-/* Return only an HP Color value. A separate state owns film and RAW. */
+static struct color_selection selection(unsigned id) {
+    struct film_menu session = {id, id, 0};
+    struct color_selection choice = {{NORMAL, 0}, HP_FULL};
+    menu_color(&session, STILL, &choice);
+    return choice;
+}
+
 unsigned color_commit(unsigned row) {
-    struct color_selection prior, choice;
-    if (menu_color(&session, STILL, &prior)) return HP_FULL;
     unsigned id=menu_id(row);
-    if (id >= COLOR_COUNT) return prior.stock;
-    session.saved=session.cursor=id;
-    if (menu_color(&session, STILL, &choice)) return prior.stock;
+    if (id >= COLOR_COUNT) return selection(saved).stock;
+    struct color_selection choice=selection(id);
+    saved=(uint8_t)id;
     hp_raw_mode((unsigned)choice.film.keep_raw);
     return choice.stock;
 }
 
-/* Consume the output of the stock ARM image setup in the emulator. */
-enum film_action color_finish(volatile uint16_t *bank) {
-    struct color_selection choice;
-    if (menu_color(&session, STILL, &choice)) return FILM_INVALID;
+/* Requires exclusive CPU ownership of a stable RAM snapshot. */
+enum film_action color_finish(uint16_t *bank) {
+    struct color_selection choice=selection(saved);
     if (choice.stock || choice.film.mode < ILTA) return FILM_ORIGINAL;
     unsigned shared=bank[0xaa/2];
     if (shared>1) return FILM_INVALID;
-    for (unsigned c=0;c<3;c++) {
-        for (unsigned k=0;k<3;k++)
-            original.matrix[c][k]=(int16_t)bank[0x5e/2+3*c+k];
-        if (shared && c) continue;
-        for (unsigned i=0;i<FILM_NODES;i++)
-            original.curve[c][i]=bank[0xac/2+130*c+i];
-    }
-    enum film_action action=film_capture(&choice.film,choice.stock,shared?1:3,&original,&candidate);
-    if (action != FILM_SEPARATE_CURVES) return action;
-    for (unsigned c=0;c<3;c++) {
-        for (unsigned k=0;k<3;k++)
-            bank[0x5e/2+3*c+k]=(uint16_t)candidate.matrix[c][k];
-        for (unsigned i=0;i<FILM_NODES;i++)
-            bank[0xac/2+130*c+i]=candidate.curve[c][i];
-    }
-    bank[0xaa/2]=0;
+    enum film_action action=film_apply_tables(&choice.film, bank+0x5e/2,
+                                              bank+0xac/2, shared);
+    if (action == FILM_SEPARATE_CURVES) bank[0xaa/2]=0;
     return action;
 }

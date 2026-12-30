@@ -12,6 +12,30 @@ static void dump(const struct film_pipeline *p) {
     puts("");
 }
 
+static void compare_tables(struct film_plan plan, const struct film_pipeline *base,
+                           unsigned shared) {
+    uint16_t mix[9], tables[3*130], prior[3*130];
+    struct film_pipeline expected;
+    memcpy(mix, base->matrix, sizeof mix);
+    for (unsigned c=0; c<3; c++) {
+        memcpy(tables+130*c,base->curve[c],sizeof base->curve[c]);
+        tables[130*c+129]=(uint16_t)(0xff00+c);
+    }
+    memcpy(prior,tables,sizeof tables);
+    enum film_action action=film_capture(&plan,0,shared?1:3,base,&expected);
+    assert(film_apply_tables(&plan,mix,tables,shared)==action);
+    if (action!=FILM_SEPARATE_CURVES) {
+        assert(!memcmp(mix,base->matrix,sizeof mix));
+        assert(!memcmp(tables,prior,sizeof tables));
+        return;
+    }
+    assert(!memcmp(mix,expected.matrix,sizeof mix));
+    for (unsigned c=0; c<3; c++) {
+        assert(!memcmp(tables+130*c,expected.curve[c],sizeof expected.curve[c]));
+        assert(tables[130*c+129]==prior[130*c+129]);
+    }
+}
+
 int main(int argc, char **argv) {
     struct film_pipeline base = {0}, out, snapshot;
     struct film_plan plan;
@@ -35,6 +59,9 @@ int main(int argc, char **argv) {
         assert(film_prepare(&plan, &base, &out) == 0);
         struct film_pipeline input = base, candidate;
         input.curve[1][0] = input.curve[2][0] = UINT16_MAX;
+        compare_tables(plan,&input,1);
+        compare_tables(plan,&input,0);
+        compare_tables(plan,&base,0);
         memset(&candidate, 0x55, sizeof candidate);
         struct film_pipeline before = candidate;
         assert(film_capture(&plan, 1, 1, &input, &candidate) == FILM_ORIGINAL);
@@ -72,6 +99,11 @@ int main(int argc, char **argv) {
     base.curve[1][0] = 4095;
     assert(film_select(&plan, DIA) == 0);
     assert(film_prepare(&plan, &base, &out) == 0);
+    for (unsigned i=ILTA; i<MODE_COUNT; i++) {
+        struct film_plan test={i,0};
+        compare_tables(test,&base,0);
+        compare_tables(test,&base,1);
+    }
     assert(out.matrix[0][1] == -240); /* floor(-1178*101/1024) - 123 */
     assert(out.matrix[0][2] == -41);
     assert(out.curve[1][0] == out.curve[1][128]);
@@ -81,11 +113,13 @@ int main(int argc, char **argv) {
     assert(film_prepare(&plan, &base, NULL) != 0);
     assert(film_prepare(&plan, &out, &out) != 0);
     base.matrix[0][0] = INT16_MAX;
+    compare_tables(plan,&base,0);
     assert(film_prepare(&plan, &base, &out) != 0);
     base.matrix[0][0] = INT16_MIN;
     assert(film_prepare(&plan, &base, &out) != 0);
     base.matrix[0][0] = 1024;
     base.curve[2][128] = 4096;
+    compare_tables(plan,&base,0);
     assert(film_prepare(&plan, &base, &out) != 0);
     base.curve[2][128] = 4095;
     plan.mode = MODE_COUNT;

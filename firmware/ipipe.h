@@ -20,4 +20,8 @@ enum film_action { FILM_INVALID = -1, FILM_ORIGINAL, FILM_SEPARATE_CURVES };
 enum film_action film_capture(const struct film_plan *plan, unsigned stock_color,
                               unsigned table_count, const struct film_pipeline *base,
                               struct film_pipeline *out);
+/* In-place emulator adapter. Caller owns nine matrix words and three
+ * non-overlapping 130-word RAM tables exclusively for the whole call. */
+enum film_action film_apply_tables(const struct film_plan *plan, uint16_t *mix,
+                                   uint16_t *tables, unsigned shared);
 #endif

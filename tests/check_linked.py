@@ -4,7 +4,7 @@ import struct
 import sys
 from pathlib import Path
 
-from check_arm import BASE, MENU, OUT, PLAN, RAMP, STACK, STOP, call, cpu
+from check_arm import BASE, MENU, OUT, PLAN, RAMP, STACK, STOP, cpu
 from check_color import ORIGIN, run
 from check_stock import BANK, MARKER, TABLE, TINT, UNITY
 from elftools.elf.elffile import ELFFile
@@ -27,15 +27,16 @@ RAW_FLAG = 0x834D7C4
 def load(path):
     u = cpu()
     u.mem_map(0x108000, 4096)
-    u.mem_map(0x7000000, 0x20000)
+    u.mem_map(0x7000000, 4096)
+    u.mem_write(0x7000000, bytes([0xA5]) * 4096)
     u.mem_map(0x8000000, 0x450000)
     with Path(path).open("rb") as f:
         elf = ELFFile(f)
-        assert elf["e_machine"] == "EM_ARM" and elf["e_entry"] != 0
+        assert elf["e_machine"] == "EM_ARM" and elf["e_entry"] == 0x0802692C
         for segment in elf.iter_segments():
             if segment["p_type"] == "PT_LOAD":
+                assert segment["p_filesz"] == segment["p_memsz"]
                 u.mem_write(segment["p_vaddr"], segment.data())
-        call(u, elf["e_entry"])
     return u
 
 
@@ -176,6 +177,9 @@ def check(path, *photos):
     ]
     print("HP Color list:", ", ".join(labels))
     matrix = (1024, 0, 0, 0, 1024, 0, 0, 0, 1024)
+    # No ELF-specific constructor is called. Full Color must be the default.
+    mix, shared, curves = setup(u, 0, matrix)
+    assert mix == matrix and shared and curves[0] == tuple(RAMP[:129])
     seen = set()
     for row in [0, 1, 2, 8, 3, 4, 5, 6, 7, 8, 0]:
         native, raw = choose(u, row)
