@@ -9,6 +9,7 @@ Evidence from a single 5 MP capture on firmware 2.00.24. Measurements refer to t
 | LCD test | Color bar constants and a four-byte write per two pixels, 153600-byte test image | Consistent with studio-range UYVY. The LCD test is not a live sensor frame. |
 | Viewfinder | Distinct live capture and display buffer classes. Display descriptor initialized with 640. Movie processing also passes 320 and 240. | A 640-byte row is plausible. Capture format, pitch and live range still require verification. |
 | Main JPEG | 2592 × 1952, component factors 2×2, 1×1, 1×1 | Encoded 4:2:0. The input packing is unknown. |
+| Red-eye edit | Packed RGB8 shared by correction, resizing and JPEG submission | [ARM evidence and emulation](arm.md). Applies to recompression. |
 
 ## Why UYVY
 

@@ -1,9 +1,5 @@
-#include "film.h"
+#include "palette.h"
 
-struct palette {
-    int16_t mix[3][3]; /* thousandths */
-    uint8_t curve[3][7];
-};
 #define SILVER {4,17,50,136,208,238,254}
 static const struct palette palettes[] = {
     {{{1030,20,-50},{60,960,-20},{25,105,870}},
@@ -18,6 +14,11 @@ static const struct palette palettes[] = {
      {{7,21,52,132,205,235,253},{11,29,60,129,195,225,249},{18,39,67,125,179,213,239}}}
 };
 static const int32_t knots[] = {0,32000,64000,128000,192000,224000,255000};
+
+const struct palette *film_palette(enum film_mode mode) {
+    if (mode < ILTA || (unsigned)mode >= MODE_COUNT) return NULL;
+    return &palettes[mode - ILTA];
+}
 
 int film_select(struct film_plan *plan, unsigned selection) {
     if (!plan || selection >= MODE_COUNT) return -1;
@@ -48,7 +49,7 @@ int film_row(const struct film_plan *plan, uint8_t *rgb, size_t pixels) {
     if (!plan || (unsigned)plan->mode >= MODE_COUNT || (!rgb && pixels)
         || pixels > SIZE_MAX / 3) return -1;
     if (plan->mode < ILTA) return 0;
-    const struct palette *p = &palettes[plan->mode - ILTA];
+    const struct palette *p = film_palette(plan->mode);
     for (size_t n = 0; n < pixels; ++n, rgb += 3) {
         int32_t r = rgb[0], g = rgb[1], b = rgb[2];
         for (unsigned c = 0; c < 3; ++c) {

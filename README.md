@@ -61,3 +61,5 @@ The looks are original interpretations. Fujifilm publishes [camera-specific vide
 [Build the offline Film menu](docs/menu.md) to try the C selection logic in a browser. No camera connection needed.
 
 [Pixel formats and H3X0 demo](docs/pixel-path.md) · Run the C film pipeline on the embedded 320 × 240 preview from an original R707 JPEG.
+
+[ARM processing before JPEG](docs/arm.md) · Test the capture matrix, tone curves and full-resolution RGB edit path in ARM emulation.

@@ -20,3 +20,7 @@ The ARM926EJ-S object is a portability check only. No linker layout, boot image 
 ## Capture menu prototype
 
 See [integration notes and offline simulator](../docs/menu.md) for the portable Film submenu, viewfinder preview and per-shot selection tests.
+
+## ARM pipeline tests
+
+See [ARM processing before JPEG](../docs/arm.md) for the capture settings model in ipipe.c and the single-use RGB edit job in still.c. Both run in ARM926 emulation with optional comparisons to isolated routines from a local R707 2.00.24 image.
