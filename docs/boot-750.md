@@ -69,6 +69,23 @@ node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x0
 python -B tests/check_usb_diagnostics.py ../HP-R707
 ```
 
+## Voiko USB-yhteys välittää Mini-Monitorin liikennettä?
+
+**Tarkistetussa versiossa 2.00.24 ei löytynyt valmista USB-yhteyttä Mini-Monitoriin.** Tämä tarkentaa aiempaa havaintoa sarjakonsolista. Ohjelman sisäinen `tty1:` tarkoittaa kameran omaa UART-laitetta. Sen nimestä ei voi päätellä, että tietokoneelle muodostuisi COM-portti tai että portti olisi tuotu telakan liittimeen.
+
+* REA:n lisäskannaukset kattoivat UART-porttien rekisteröinnin ja TinCupin tiedonsiirtorutiinit. ARM-emulaattorissa kaksi porttinimeä yhdistyi eri rekisterialueisiin. Monitorin kehotteen tulostus ja seuraavan merkin luku käyttivät molemmat `tty1:`-aluetta. Testi käsitteli vain keinotekoista tekstiä. Monitorin komentotulkkia ei ajettu.
+* TinCupin valintarutiineille annettiin kolmenlainen simuloitu vastaus. USB-diagnostiikka, UART ja USB-kuvansiirto ohjasivat kukin vastauksen omaan kanavaansa. USB-kuvansiirto testattiin valmiiksi valittuna. Laitteiden lähetys ja vastaanotto korvattiin tavumäärän palauttavilla testifunktioilla. Koe ei vastaa fyysisen yhteyden avaamista.
+* Koko E-sovellusosan 3 090 392 tavusta ei löytynyt suoria ARM-haaroja tai neljän tavun rajalle kohdistettuja osoittimia monitorin alkuun tai sen kahteen merkkirutiiniin. Tämä ei kata kaikkia epäsuoria kutsuja, erillistä käynnistyslataajaa tai mahdollista ulkoista huoltolaitetta.
+* Aiemmassa laitekokeessa kamera näkyi WPD-laitteena. Tämän jatkotutkimuksen Windows-tarkistuksessa R707 ei ollut laiteluettelossa. Uutta fyysistä liikennetestiä ei siksi saatu. Bootloaderin ohjelmatavuja ei luettu.
+
+Toista [alkuperäisten REA-raporttien teko](startup.md#where-the-boot-line-comes-from) ennen seuraavia komentoja.
+
+```powershell
+node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x07ffd7c8 --scan-offset 163840 --max-scan-bytes 4096 --mmio-only=false --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/uart-ports.json"
+node $cli inspect-firmware-mmio $stock --architecture arm-a32 --base-address 0x07ffd67c --scan-offset 3406484 --max-scan-bytes 876 --mmio-only=false --detail complete --no-retain --json | Set-Content -Encoding utf8 "$dir/stream-io.json"
+python -B tests/check_console_transport.py ../HP-R707
+```
+
 ## Pyyntö kamerahuollolle
 
 > HP Photosmart R707, BOOT 7,50 / 20040120, firmware 2.00.24. Voitteko toimittaa tälle laiteversiolle valmistajan käynnistyslataajan huoltokopion tai kaksi itsenäistä, vain lukemalla tehtyä kopiota kameran sisäisestä NOR-muistista? Varmistakaa ensin piirilevyn versio, piirin tunnus, koko, tavujärjestys ja tiedoston aloituskohta. Kameran ohjelma käsittelee 2 MiB:n aluetta. Toivon täydet käsittelemättömät binääritiedostot ja tiedon mahdollisesta HP:n palautusmenetelmästä, joka toimii myös kamerasovelluksen vaurioituessa. Ei kirjoitusta, tyhjennystä, päivitystä tai tehdasasetusten palautusta.
