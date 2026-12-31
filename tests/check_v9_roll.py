@@ -13,7 +13,8 @@ from probe_af_ae import LR, PC, SP, STACK, STOP, E, R, get, put
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
 from v9_roll import HOOKS
 
-SLOTS = (rb"B:\R91FILMA.DAT", rb"B:\R91FILMB.DAT")
+SLOTS = (rb"B:\R92FILMA.DAT", rb"B:\R92FILMB.DAT")
+LOG = rb"B:\R92LOG.TXT"
 OLD = rb"B:\DCIM\100HP707\HPIM1234.JPG"
 NEW = rb"B:\DCIM\100HP707\H1231234.JPG"
 SOI = b"\xff\xd8"
@@ -44,6 +45,7 @@ class Bench:
         self.history = []
         self.stream = None
         self.fail = None
+        self.append = "at_open"
         self.event = None
         self.clock = 1001
         self.queued = []
@@ -78,6 +80,7 @@ class Bench:
             0x32EC0: self.close,
             0x1B70D8: self.read,
             0x15E64: self.file_read,
+            0x15F34: self.file_seek,
             0x1BD420: self.dequeue,
             0x2F1C: lambda *_: self.clock,
             0x1C5E00: self.post,
@@ -165,11 +168,13 @@ class Bench:
 
     def file_open(self, path, mode, _, unused):
         name = self.cstr(path)
-        if name not in SLOTS:
+        if name not in (*SLOTS, LOG):
             return 7
         assert self.stream is None and mode in (0, 1, 0x101)
         self.history.append((name, mode))
-        if mode and self.fail == "open":
+        if name == LOG and self.fail == "log_open":
+            return -1
+        if name != LOG and mode and self.fail == "open":
             return -1
         if mode == 0x101:
             assert name not in self.card
@@ -177,12 +182,20 @@ class Bench:
         if name not in self.card:
             return -1
         self.stream = name, mode
-        self.pos = 0
+        self.pos = len(self.card[name]) if mode and self.append else 0
         return 12
+
+    def file_seek(self, fd, offset, whence, _):
+        assert fd == 12 and whence in (0, 1, 2)
+        name, mode = self.stream
+        if self.fail == "seek" and name != LOG and mode == 1:
+            return -1
+        self.pos = (0, self.pos, len(self.card[name]))[whence] + offset
+        return self.pos
 
     def file_read(self, fd, buf, count, _):
         assert fd == 12 and self.stream[1] == 0
-        if self.fail == "verify" and self.card:
+        if self.fail == "verify" and self.stream[0] != LOG and self.card:
             return -1
         data = self.card[self.stream[0]][self.pos : self.pos + count]
         if data:
@@ -191,10 +204,15 @@ class Bench:
         return len(data)
 
     def write(self, buf, count):
-        assert count == 512
         name, access = self.stream
-        assert access in (1, 0x101) and name in SLOTS and self.pos == 0
+        assert access in (1, 0x101)
         data = bytes(self.u.mem_read(buf, count))
+        if name == LOG:
+            assert self.pos == len(self.card[name]) and count == 48
+            assert data.startswith(b"R92 ") and data.endswith(b"\r\n")
+            self.card[name] += data
+            return count
+        assert count == 512 and name in SLOTS and self.pos >= 0
         assert data[:4] == b"R9A2"
         assert crc32(data[:-4]) == struct.unpack_from("<I", data, 508)[0]
         if self.fail == "short":
@@ -202,7 +220,8 @@ class Bench:
             return 10
         if self.fail == "commit" and data[19] == READY:
             return 0
-        self.card[name] = data
+        pos = len(self.card[name]) if self.append == "forced" else self.pos
+        self.card[name] = self.card[name][:pos] + data + self.card[name][pos + count :]
         return count
 
     def close(self, stream, *_):
@@ -220,9 +239,9 @@ class Bench:
 
     def photo_close(self, fd, *_):
         if fd == 12:
-            _, access = self.stream
+            name, access = self.stream
             self.stream = None
-            return -1 if access and self.fail == "sector_close" else 0
+            return -1 if name != LOG and access and self.fail == "sector_close" else 0
         assert fd in (7, 9)
         return -1 if fd == 9 and self.fail == "close" else 0
 
@@ -425,6 +444,73 @@ def check(fw, sym):
     d.fire(OFF)
     assert d.state()[-1] == EMPTY
     assert all(d.card[k] == v for k, v in old.items())
+    for mode in (False, "at_open", "forced"):
+        d = Bench(fw, sym)
+        d.append = mode
+        d.fire(OFF)
+        assert d.invoke("roll_load", 0x40000006, 12)
+        assert len(d.card[SLOTS[0]]) == (1024 if mode == "forced" else 512)
+        assert len(d.card[SLOTS[1]]) == 512
+        d.invoke("roll_menu_trace")
+        d.reboot()
+        d.fire(OFF)
+        assert d.state() == (0x40000006, 12, 0, 1, READY)
+        d.start_capture()
+        d.jpeg()
+        d.fire(0x4000C000, TOKEN)
+        d.reboot()
+        d.fire(OFF)
+        assert d.state() == (0x40000006, 12, 1, 1, READY)
+        assert [x.split()[1] for x in d.card[LOG].splitlines()] == [
+            b"MODE",
+            b"SHOT",
+            b"JPEG",
+        ]
+        d.card[SLOTS[0]] += b"partial"
+        d.reboot()
+        assert not d.invoke("roll_open")
+        assert d.state()[-1] == EMPTY
+        d.invoke("roll_menu_trace")
+        assert d.card[LOG].splitlines()[-1].split()[1] == b"PAIR"
+    d = Bench(fw, sym)
+    d.append = "forced"
+    assert d.invoke("roll_load", 0x40000006, 12)
+    # A has a valid initial record and a broken second record. No fallback.
+    d.card[SLOTS[0]] = d.card[SLOTS[0]][:-1] + bytes([d.card[SLOTS[0]][-1] ^ 1])
+    d.reboot()
+    assert not d.invoke("roll_open") and d.state()[-1] == EMPTY
+    for error, tag in (
+        ("open", b"OPEN"),
+        ("short", b"WRIT"),
+        ("sector_close", b"CLOS"),
+        ("verify", b"VRFY"),
+        ("seek", b"SEEK"),
+    ):
+        d = Bench(fw, sym)
+        d.fail = error
+        assert not d.invoke("roll_load", 6, 12)
+        d.invoke("roll_menu_trace")
+        assert d.card[LOG].split()[1] == tag, (error, d.card[LOG])
+        assert d.card[LOG].split()[4] == (
+            b"0000000A" if error == "short" else b"FFFFFFFF"
+        )
+    for other in (b"unrelated", b"R92 " + bytes(49148)):
+        d = Bench(fw, sym, {LOG: other})
+        assert d.invoke("roll_load", 6, 12)
+        d.invoke("roll_menu_trace")
+        assert d.card[LOG] == other
+    d = Bench(fw, sym)
+    d.fail = "log_open"
+    assert d.invoke("roll_load", 6, 12)
+    d.invoke("roll_menu_trace")
+    assert LOG not in d.card and d.state()[-1] == READY
+    d.start_capture()
+    d.jpeg()
+    d.fire(0x4000C000, TOKEN)
+    assert LOG not in d.card and d.state() == (6, 12, 1, 1, READY)
+    print(
+        "Record overwrite, append-on-open, forced append, restart, torn tail and bounded log OK"
+    )
     d = Bench(fw, sym, {SLOTS[0]: b"unrelated"})
     assert not d.invoke("roll_load", 6, 12)
     assert d.card == {SLOTS[0]: b"unrelated"}
@@ -437,6 +523,19 @@ def check(fw, sym):
         "rolls": [12, 24],
         "faults": len(failures) + 2,
         "load_faults": 5,
+        "journal_position": ["overwrite", "append_on_open", "forced_append"],
+        "diagnostics": [
+            "OPEN",
+            "WRIT",
+            "CLOS",
+            "VRFY",
+            "PAIR",
+            "SEEK",
+            "MODE",
+            "SHOW",
+            "SHOT",
+            "JPEG",
+        ],
     }
 
 

@@ -14,6 +14,7 @@ typedef U Stream;
 #define hp_read FN(0x15e64, int, int, void *, U)
 #define hp_write FN(0x15ecc, int, int, const void *, U)
 #define hp_close FN(0x16008, int, int)
+#define hp_seek FN(0x15f34, int, int, int, int)
 #define fclose FN(0x32ec0, int, Stream *)
 #define CURRENT (*(volatile U *)0x0809cd28)
 #define MAGIC 0x32413952u  /* R9A2 */
@@ -64,17 +65,66 @@ static int valid(U r, U n) {
            ((r >> 8) & 255) <= 2 && ((r >> 16) & 255) <= 2 &&
            !(r & 0xa0000000) && ((r >> 24) & 3) < 3 && ((r >> 26) & 3) < 3;
 }
-/* A different pair isolates incomplete v9.0 activation attempts. */
-static const char file[2][16] = {"B:\\R91FILMA.DAT", "B:\\R91FILMB.DAT"};
+/* Never resume a failed v9.1 activation on upgrade. */
+static const char file[2][16] = {"B:\\R92FILMA.DAT", "B:\\R92FILMB.DAT"};
 unsigned char roll_error;
+static U io_result,io_errno;
+static int remember_io(int rc) {
+    io_result=rc;
+    io_errno=0;
+    if(rc<0) {
+        U *p=FN(0x15924,U*,void)();
+        if(p) io_errno=*p;
+    }
+    return rc;
+}
+/* 48 ASCII bytes per event, bounded to 1024 lines. Only from the UI
+ * thread AFTER closing the journal. No image identifiers or contents. */
+void roll_trace(const char *tag,U a,U b) {
+    const char *path="B:\\R92LOG.TXT";
+    char row[48];
+    int fd=hp_open(path,0,0);
+    int existing=fd>=0;
+    if(existing) {
+        int n=hp_read(fd,row,4);
+        if(hp_close(fd) || n!=4 || row[0]!='R' || row[1]!='9' || row[2]!='2' || row[3]!=' ') return;
+    }
+    fd=hp_open(path,existing?1:0x101,0);
+    if(fd<0) return;
+    int end=hp_seek(fd,0,2);
+    if(end>=0) end=hp_seek(fd,0,1);
+    if(end>=0 && end<48*1024 && (!existing || end>0) && (existing || end==0)) {
+        U fields[]={head, (roll.status<<24)|(roll.active<<16)|(roll.frames<<8)|roll.used, a,b};
+        row[0]='R'; row[1]='9'; row[2]='2'; row[3]=' ';
+        for(U i=0;i<4;i++){
+            row[4+i]=tag[i];
+            row[8+9*i]=' ';
+            U v=fields[i];
+            for(U k=0;k<8;k++,v>>=4) row[16+9*i-k]="0123456789ABCDEF"[v&15];
+        }
+        row[44]=row[45]=' '; row[46]='\r'; row[47]='\n';
+        hp_write(fd,row,48);
+    }
+    hp_close(fd);
+}
+void roll_menu_trace(void) {
+    static const char tags[][5]={"MODE","OPEN","WRIT","CLOS","VRFY","PAIR","SEEK"};
+    roll_trace(tags[roll_error<=6?roll_error:0],io_result,io_errno);
+}
 /* 1 present and valid, 0 could not open, -1 bad contents. */
 static int fetch(U slot) {
     int fd = hp_open(file[slot], 0, 0);
-    if (fd < 0) return 0;
+    if (fd < 0) { remember_io(fd); return 0; }
     Record *p = &slots[slot];
-    B tail;
-    int ok = hp_read(fd, p, 512) == 512 && hp_read(fd, &tail, 1) == 0;
-    if (hp_close(fd) || !ok || p->magic != MAGIC || !p->id ||
+    /* v9.1 hardware appended a second sector to A. Read the final complete
+     * sector, including when a driver forces appending after a seek. */
+    int end=remember_io(hp_seek(fd,0,2));
+    if(end>=0) end=remember_io(hp_seek(fd,0,1));
+    int ok=end>=512 && !(end&511) && remember_io(hp_seek(fd,end-512,0))>=0 &&
+           remember_io(hp_read(fd,p,512))==512;
+    int ended=hp_close(fd);
+    if (ended) { remember_io(ended); return -1; }
+    if (!ok || p->magic != MAGIC || !p->id ||
         (p->seq & 1) != slot || crc(0, p, 508) != p->checksum)
         return -1;
     Roll *r = &p->state;
@@ -101,13 +151,19 @@ static int store(U seq, int create, int proof, const volatile Roll *next) {
         for (U i = 0; i < sizeof jpg.name; i++) p->proof.name[i] = jpg.name[i];
     }
     U sum = p->checksum = crc(0, p, 508);
-    /* Match HP's Still writer (0x1F32D8) without stdio append or seek. */
+    /* Reopen for writing, explicitly position at the last record. */
     int fd = hp_open(file[slot], create ? 0x101 : 1, 0);
-    if (fd < 0) { roll_error=1; return blocked(); }
-    int ok = hp_write(fd,p,512) == 512;
+    if (fd < 0) { remember_io(fd); roll_error=1; return blocked(); }
+    int end=remember_io(hp_seek(fd,0,2));
+    if(end>=0) end=remember_io(hp_seek(fd,0,1));
+    if(end<0 || (end&511) || (create ? end!=0 : end<512) ||
+       remember_io(hp_seek(fd,create?0:end-512,0))<0) {
+        hp_close(fd); roll_error=6; return blocked();
+    }
+    int ok = remember_io(hp_write(fd,p,512)) == 512;
     int close_result=hp_close(fd);
     if (!ok) { roll_error=2; return blocked(); }
-    if (close_result) { roll_error=3; return blocked(); }
+    if (close_result) { remember_io(close_result); roll_error=3; return blocked(); }
     if (fetch(slot) != 1 || p->checksum != sum) {
         roll_error=4; return blocked();
     }
@@ -119,8 +175,9 @@ static int persist(int proof, const volatile Roll *next) {
     U slot = head & 1;
     if (head == ~0u || !journal_id || fetch(slot) != 1 ||
         slots[slot].checksum != head_crc || fetch(!slot) != 1 ||
-        slots[!slot].seq != head - 1 || slots[!slot].id != journal_id)
-        return blocked();
+        slots[!slot].seq != head - 1 || slots[!slot].id != journal_id) {
+        roll_error=5; return blocked();
+    }
     return store(head + 1, 0, proof, next);
 }
 static int checkpoint(int proof) { return persist(proof,&roll); }
@@ -296,6 +353,7 @@ void roll_dequeue(U app, U *event) {
                 CURRENT = roll.recipe;
                 roll.status = ROLL_SAVING;
                 ready = checkpoint(0);
+                roll_trace("SHOT",ready,roll_error);
             }
             if (!ready) event[0] = 0;
         } else if (code == 0x10000041 || (code == 0x10000042 && !ready) ||
@@ -306,6 +364,7 @@ void roll_dequeue(U app, U *event) {
                    (token ? event[1] == token : owner != 0)) {
             if (code != 0x4000c000 || error || !final || !checkpoint(1) || !commit())
                 blocked();
+            roll_trace("JPEG",code,(roll_error<<24)|(error<<16)|(closed<<8)|final);
             owner = token = 0;
             analog_feedback();
         }

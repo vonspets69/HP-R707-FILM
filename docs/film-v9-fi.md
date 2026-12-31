@@ -1,6 +1,6 @@
 # HP Photosmart R707 FILM v9.1
 
-**V9.1 on kokeellinen ja odottaa laitetestiä.** Epäonnistunut päivitys voi estää kameran käynnistymisen. Palautumista keskeytyneestä päivityksestä ei ole vahvistettu.
+**V9.1:n kameratestissä telakan siirtopainike toimi, mutta Analog Mode ilmoitti SD pair -virheestä.** Katso [v9.2:n korjaus ja kameratesti](film-v92-fi.md). Alla olevat v9.1:n koontitulokset koskevat Git-versiota `b7c3d4c`. Epäonnistunut päivitys voi estää kameran käynnistymisen. Palautumista keskeytyneestä päivityksestä ei ole vahvistettu.
 
 ### Miksi v9.1 tehtiin
 

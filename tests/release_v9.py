@@ -15,12 +15,14 @@ def verify(data, syms):
     import check_v9_roll
     import check_v9_trim
     import check_v9_ui
+    import check_v92_counter
 
     check_v9_trim.check(data)
     check_v9_cut.check(data)
     roll = check_v9_roll.check(data, syms)
     check_v9_ui.check(data, syms)
     check_v9_review.check(data, syms)
+    check_v92_counter.check(data, syms)
     import check_v9_legacy
     from check_page_model import pages
 
@@ -30,9 +32,19 @@ def verify(data, syms):
     )
     report.update(
         base=V82,
-        firmware="FILM v9.1 EXPERIMENTAL",
+        firmware="FILM v9.2 EXPERIMENTAL",
         roll=roll,
-        tested=["trim", "cut", "ui", "film_frame", "review", "legacy", "mock_SD"],
+        tested=[
+            "trim",
+            "cut",
+            "ui",
+            "film_frame",
+            "review",
+            "legacy",
+            "mock_SD",
+            "log",
+            "initial_counter",
+        ],
     )
     return report
 
@@ -44,7 +56,7 @@ def release():
     compile_arm()
     data, syms = assemble(source)
     assert (data, syms) == assemble(source)
-    final = BUILD / "R707-FILM-v9.1-EXPERIMENTAL.fwi"
+    final = BUILD / "R707-FILM-v9.2-EXPERIMENTAL.fwi"
     print("Candidate", digest(data), len(data), flush=True)
     with tempfile.NamedTemporaryFile(dir=BUILD, suffix=".candidate", delete=False) as f:
         temp = Path(f.name)

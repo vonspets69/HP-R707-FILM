@@ -2,7 +2,7 @@
 
 from build_v9 import BUILD
 from check_analog_lcd import profiles
-from check_v9_roll import CURRENT, EMPTY, EVENT, OFF, READY, ROOT, TOKEN, Bench
+from check_v9_roll import CURRENT, EMPTY, EVENT, LOG, OFF, READY, ROOT, TOKEN, Bench
 from PIL import Image
 from probe_af_ae import STOP, E, get, put, start
 from probe_analog_display import (
@@ -265,6 +265,25 @@ def check(fw, sym):
         )
 
     simulate(u, services, exercise)
+    # EXIT on a newly loaded roll should display the first frame number
+    # before the first shutter press. No frame has been consumed.
+    assert b.fire(0x10000020) == OFF
+    b.invoke("analog_dark")
+    assert b.queued[-1] == (0x100000BF, OFF, 0, 0x4639524C)
+    b.event = b.queued.pop()
+    b.invoke(0x1BCF64, ROOT, EVENT)
+    assert get(u, sym["show"], "I") and b.state()[2] == 0
+
+    def first_frame():
+        put(u, WIN + 0x3C, "I", 0x815F77C)
+        call(u, sym["analog_paint"] - E, WIN)
+        first = save(u, "first.png")
+        assert first.crop((0, 79, 358, 199)).histogram()[140] > 3000
+
+    simulate(u, services, first_frame)
+    print("Successful Mode and EXIT: initial 01/12 status without a capture")
+    assert b.fire(OFF) == OFF
+    assert b.fire(0x28000001) == 0x28000001
     b.start_capture()
     b.jpeg()
     assert b.fire(0x4000C000, TOKEN) == 0x4000C000
@@ -275,6 +294,19 @@ def check(fw, sym):
     b.event = b.queued[-1]
     b.invoke(0x1BCF64, ROOT, EVENT)
     assert get(u, sym["show"], "I") != 0
+    tags = [line.split()[1] for line in b.card[LOG].splitlines()]
+    assert tags == [
+        b"OPEN",
+        b"MODE",
+        b"MODE",
+        b"MODE",
+        b"SHOW",
+        b"SHOT",
+        b"JPEG",
+        b"SHOW",
+    ], tags
+    (BUILD / "simulated-R92LOG.TXT").write_bytes(b.card[LOG])
+    assert bytes(u.mem_read(E + 0x142918, 512)) == fw[0x142918:0x142B18]
     # The JPEG test uses the same synthetic low memory as the LCD model.
     # Start a new graphics instance, with the exact committed roll.
     c = Bench(fw, sym, b.card)

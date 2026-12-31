@@ -2,7 +2,9 @@
 
 A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare seven film looks with the camera JPEG.
 
-**[Film v9.1 experimental sources and build notes (FI)](docs/film-v9-fi.md)** add a green **FUJIFILM Analog Mode** tab with a film-frame icon. Choose Film, Frames and the remaining settings, then confirm Mode with OK. This revision addresses two failures reported on v9.0. It restores the dock's computer transfer button and checks the roll record before locking settings. The changes passed ARM emulation and await testing on the camera. No v9 binary is distributed.
+**[Film v9.2 camera test and build notes (FI)](docs/film-v92-fi.md)** — One HP Photosmart R707 completed a 12-frame Velvia 100 roll. The camera logged 12 successful JPEG saves and no SD errors. The 09/12 counter request was missing. An early half-press reproduced the gap in [ARM emulation](tests/check_v92_counter.py). The physical cause remains unconfirmed.
+
+The green **FUJIFILM Analog Mode** tab uses a film-frame icon. Choose Film, Frames and the remaining settings, then confirm Mode with OK. See the [v9.1 build prerequisites](docs/film-v9-fi.md) and [v9.2 log reader](tests/read_v92_log.py). This experimental source update includes no v9 firmware binary or personal camera files.
 
 **[Film v8.1 development sources](docs/film-v8-fi.md)** separate Capture → FILM settings from Color. The [v8 effects](demo/v8.S), [v8.1 menus](demo/v81.S) and [desktop bracketing tool](bracket_v8.py) are available for development. Camera samples show issues with portrait vignetting and embedded previews. The v8.2 base used for v9 includes the FILM icon and Vignette Off label.
 

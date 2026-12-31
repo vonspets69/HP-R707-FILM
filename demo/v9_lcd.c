@@ -42,6 +42,7 @@ void analog_ui_event(U *e){
         if(!roll.active || !display_off || roll.status==ROLL_SAVING) {e[0]=0;return;}
         show=++epoch;
         display_off=0;
+        roll_trace("SHOW",show,roll.used+1);
         return;
     }
     if(code==TIMEOUT && e[3]==MAGIC && (!show || show!=e[1])){e[0]=0;return;}

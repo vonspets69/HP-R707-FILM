@@ -64,7 +64,7 @@ void analog_refresh(Tab *t){
             const H *value=failed?
                 (roll_error==1?W("SD open"):roll_error==2?W("SD write"):
                  roll_error==3?W("SD close"):roll_error==4?W("SD verify"):
-                 roll_error==5?W("SD pair"):W("SD error")):roll.status==ROLL_CHECK?W("Check roll"):
+                 roll_error==5?W("SD pair"):roll_error==6?W("SD seek"):W("SD error")):roll.status==ROLL_CHECK?W("Check roll"):
                 roll.status==ROLL_SAVING?W("Saving"):roll.active?
                 (roll.status==ROLL_END?W("End of roll"):W("On")):busy?W("Resume"):W("Off");
             append(p,value);
@@ -122,6 +122,7 @@ void analog_action(U *w,int d){
     int i=(int)w[0x100/4];
     Tab *t=(Tab*)w[0x110/4];
     if(i<0 || i==EXIT || !t || (U)i>=t->n){
+        if (roll.active) analog_feedback();
         confirm=0; hp_send(0,0x3b); return;
     }
     if(t->rows[i]->dim) return;
@@ -139,11 +140,13 @@ void analog_action(U *w,int d){
             if(roll.status==ROLL_EMPTY ? !roll_load(r,length) : !roll_mode(1)) failed=1;
             else CURRENT[0]=roll.recipe;
         }
+        roll_menu_trace();
     } else if (i==REWIND){
         if(confirm){
             confirm=0;
             if(!roll_rewind()) failed=1;
             else CURRENT[0]=digital;
+            roll_menu_trace();
         } else confirm=1;
     } else adj(i,d?d:1);
     analog_refresh(t);
