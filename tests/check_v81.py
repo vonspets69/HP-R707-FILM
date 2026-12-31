@@ -34,7 +34,7 @@ def get(u, p, n=4):
     return int.from_bytes(u.mem_read(p, n), "little")
 
 
-def parent(data, addr, fail=False):
+def parent(data, addr, fail=False, stock=False):
     """Run HP's Capture constructor, refresh, arrows, OK and destruction.
     Only memory allocation, icons, hardware services and UI calls are mocked."""
     u = boot(data)
@@ -105,7 +105,8 @@ def parent(data, addr, fail=False):
     words(u, 0x46000 + 0xD4, 0x46800)
     rows = get(u, cap)
     count = get(u, cap + 32)
-    assert count == (16 if fail else 17) and live[rows] == 68
+    assert count == (16 if fail or stock else 17) and live[rows] == (64 if stock else 68)
+    fail = fail or stock
 
     def pointers():
         return list(struct.unpack(f"<{count}I", u.mem_read(rows, 4 * count)))

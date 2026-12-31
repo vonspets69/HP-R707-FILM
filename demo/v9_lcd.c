@@ -26,10 +26,21 @@ extern int hp_timer(U*,const U*,U);
 #define MAGIC 0x4639524cu
 #define SLOT(x) (*(B**)(x))
 #define ROOT SLOT(0x834d274)
-static U epoch,show,pending,display_off;
+static U epoch,show,pending,display_off,share,blink;
+U exposure,painted;
+extern U hp_time(void);
+extern U hp_ticks(U);
+int review_timer(U *table,const U *e,U duration){
+    if(roll.active){
+        if((*(volatile U*)0x834aa88 & 0xf0)==0x10)
+            duration=duration==1000?10:40;
+        else if(duration==4000) duration=10;
+    }
+    return hp_timer(table,e,duration);
+}
 static void publish(void){
     if (!pending || !display_off || !roll.active || !ROOT) return;
-    if(roll.status!=ROLL_READY && roll.status!=ROLL_END && roll.status!=ROLL_CHECK) return;
+
     U event[]={STATUS,OFF,0,MAGIC};
     pending=0;
     hp_post(ROOT+0x144,event,25);
@@ -39,14 +50,49 @@ void analog_dark(void){display_off=1;publish();}
 void analog_ui_event(U *e){
     U code=e[0];
     if(code==STATUS && e[3]==MAGIC){
-        if(!roll.active || !display_off || roll.status==ROLL_SAVING) {e[0]=0;return;}
+        if(!roll.active || !display_off) {e[0]=0;return;}
         show=++epoch;
         display_off=0;
-        roll_trace("SHOW",show,roll.used+1);
+        if(roll.status!=ROLL_SAVING) roll_trace("SHOW",show,roll.used+1);
         return;
     }
     if(code==TIMEOUT && e[3]==MAGIC && (!show || show!=e[1])){e[0]=0;return;}
-    if(!roll.active){show=pending=display_off=0;return;}
+    if(!roll.active){show=pending=display_off=share=0;return;}
+    /* The early image can arrive while StillS2 is waiting for DONE.
+     * Its timeout would synthesize DONE. Advance only after HP enters
+     * InstantReview with a validated early image. */
+    if(code==0x1000004f && e[3] && ROOT){
+        U *table=*(U**)(ROOT+0x218);
+        U held=(*(volatile U*)0x834aa88 & 0xf0)==0x10;
+        U timer[]={held?0x40004040u:0x40003040u,0,0,0};
+        if(table) hp_timer(table,timer,10);
+    }
+    if(code==0x40002040 && roll.status==ROLL_SAVING && !exposure){
+        exposure=hp_time();
+        blink=0;
+        analog_feedback();
+    }
+    if(code==TIMEOUT && e[3]==MAGIC && e[2]){
+        blink^=1;
+        pending=1;
+    }
+    /* A short Share tap from the dark shooting screen checks the roll.
+     * Replay the original press/release pair for a hold. */
+    if(code==0x28000006 && display_off){
+        share=hp_time()|1;
+        e[0]=0;
+    }
+    if(code==0x20000006 && share){
+        U held=hp_time()-(share&~1u);
+        share=0;
+        if(!display_off || held<hp_ticks(600)){
+            e[0]=0;
+            if(display_off) analog_feedback();
+        }else{
+            hp_post(ROOT+0x144,e,25);
+            e[0]=0x28000006;
+        }
+    }
     /* Keep warnings, storage, shutdown and AF on the original paths. */
     if((code&0xff000000)==0x10000000){
         show=display_off=0;
@@ -56,13 +102,22 @@ void analog_ui_event(U *e){
         }
         if(code==0x10000060 || code==0x100000f2 || code==0x100000f3) pending=0;
     }
-    if(code==0x28000001 || code==0x28000002) {display_off=pending=0;}
+    if(code==0x28000001 || code==0x28000002) display_off=pending=0;
+    /* HP STATUS replays S1 but ignores a direct S2. Route a full press
+     * through the same S1 exit, preserving its S2 in the HP queue. */
+    if(code==0x28000002 && show && roll.status==ROLL_READY && ROOT){
+        show=0;
+        hp_post(ROOT+0x144,e,25);
+        e[0]=0x28000001;
+    }
 }
 void analog_timed(void){
     if(!show || !roll.active || !ROOT) return;
-    U event[]={TIMEOUT,show,0,MAGIC};
+    U saving=roll.status==ROLL_SAVING;
+    U event[]={TIMEOUT,show,saving,MAGIC};
     U *timers=*(U**)(ROOT+0x218);
-    if(timers && hp_timer(timers,event,2000)) return;
+    if(timers && hp_timer(timers,event,saving?400:2000)) return;
+    event[2]=0;
     hp_post(ROOT+0x144,event,25);
 }
 /* Actual numeric segments match the approved 120 px high layout. */
@@ -128,5 +183,10 @@ void analog_paint(B *w){
             if(run>=103){x--;run-=103;}
         }
     }
+    if(roll.status==ROLL_SAVING && !blink){
+        hp_horizontal(dev,173,184,215,140,8);
+        hp_horizontal(dev,175,182,213,140,12);
+    }
     hp_finish(dev);
+    if(roll.status==ROLL_SAVING && !painted) painted=hp_time();
 }

@@ -45,6 +45,8 @@ def check(fw, sym):
     for name in ["roll", "pending", "show", "epoch", "display_off"]:
         u.mem_protect(sym[name] & ~4095, 4096, 7)
 
+    for name in ("quick_request","shooting"):
+        if name in sym: u.mem_protect(sym[name]&~4095,4096,7)
     log = []
 
     def record(name, n=1, ret=0):
@@ -114,6 +116,8 @@ def check(fw, sym):
 
     def fire(entry, *data):
         put(u, EVENT, "4I", *data, *([0] * (4 - len(data))))
+        if entry == REVIEW and data[0] == IR:
+            start(u, sym["analog_ui_event"] - E, EVENT)
         start(u, entry, STATE, EVENT)
         return get(u, EVENT, "I")
 
@@ -194,8 +198,12 @@ def check(fw, sym):
             assert copies == (
                 [("copy", SRC, COPY, 512, 1)] if path in ("copy", "failed") else []
             )
-        assert words(u, table + 0x80, "2I") == (1100, 1400)
-        assert get(u, table, "I") == 0x40004040 and get(u, table + 16, "I") == TIMEOUT
+        assert words(u, table + 0x80, "2I") == (
+            (1001, 1100) if hidden else (1100, 1400)
+        ), (words(u, table + 0x80, "2I"), early, hidden, path)
+        assert (get(u, table, "I"), get(u, table + 16, "I")) == (
+            (TIMEOUT, 0x40004040) if hidden else (0x40004040, TIMEOUT)
+        )
         # Model an idle review exit. Preserve a completely unrelated HP timer.
         put(u, EVENT, "4I", 0x4FFFF000, 0, 0, 0)
         assert start(u, 0x1BF7A4, table, EVENT, 120000)
@@ -227,7 +235,7 @@ def check(fw, sym):
                 fire(REVIEW, PRESS + 2)
                 (req,) = drain()
             assert req == (S2, 0x1234, 0, 0) and log == [("cleanup", CAP)]
-            assert words(u, table + 0x80, "2I") == (1100, 1400)
+            assert words(u, table + 0x80, "2I") == (1100 if seq else 1001, 1400)
             # Follow S2SkipS1 only through HP's timer cleanup and stage check.
             put(u, EVENT, "4I", *req)
             u.reg_write(SP, STACK)
@@ -242,7 +250,7 @@ def check(fw, sym):
             fire(STILL, code)
         fire(REVIEW, *drain()[0])
         fire(REVIEW, IMAGE, SRC)
-        now = 1100
+        now = 1001
         assert start(u, 0x1BF9CC, table) == 1
         fire(REVIEW, *drain()[0])
         assert drain() == [(S1, 0x1234, 0, 0)] and log == [("cleanup", CAP)]

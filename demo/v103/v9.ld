@@ -1,0 +1,65 @@
+/* Every address below is in the HP application RAM image, not the updater. */
+ENTRY(mk_tab)
+E = 0x07ffd67c;
+film_icons = 0x0804a964;
+hp_alloc = E + 0x2ed90;
+hp_row = E + 0x26004c;
+hp_send = E + 0x228868;
+hp_draw_menu = E + 0x263c68;
+hp_tab_done = E + 0x261ed4;
+hp_refresh_end = E + 0x263830;
+hp_ok_done = E + 0x264944;
+hp_back_tail = E + 0x26424c;
+hp_next_tail = E + 0x264298;
+hp_key_done = E + 0x2642d0;
+hp_lookup = E + 0x282f64;
+hp_hint_left = E + 0x264b6c;
+hp_hint_tail = E + 0x264b4c;
+hp_tab_post = E + 0x263b34;
+hp_skip_a = E + 0x197564;
+hp_keep_a = E + 0x19743c;
+hp_skip_b = E + 0x1985f4;
+hp_keep_b = E + 0x19852c;
+hp_dark_done = E + 0x17fd40;
+hp_status_done = E + 0x196f44;
+hp_ticks = E + 0x2f44;
+hp_next_mode = E + 0x1c4ad4;
+hp_prev_mode = E + 0x1c4bd4;
+hp_time = E + 0x2f1c;
+hp_timer_tail = E + 0x1bf7d4;
+hp_timer_busy = E + 0x1bf910;
+hp_status = E + 0x2370f4;
+hp_invalidate = E + 0x22d9e0;
+hp_begin = E + 0x22927c;
+hp_finish = E + 0x229354;
+hp_horizontal = E + 0x229800;
+hp_vertical = E + 0x22987c;
+hp_label = E + 0x258608;
+hp_style = E + 0x254fac;
+hp_bg = E + 0x235b34;
+hp_text = E + 0x3459c8;
+hp_drop_label = E + 0x2550a0;
+hp_post = E + 0x1c5edc;
+hp_timer = E + 0x1bf7a4;
+SECTIONS {
+ .menu (E + 0x142C18) : { *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata* .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) }
+ .lcd (E + 0x25D374) : { *v9_lcd.o(.text* .rodata* .data* .bss*) }
+ .roll (E + 0x28F7D4) : { *v9_roll.o(.text* .rodata* .data* .bss*) }
+ /DISCARD/ : { *(.ARM.exidx* .ARM.extab* .comment .note*) }
+}
+ASSERT(SIZEOF(.menu) <= 7312, "Menu too large")
+ASSERT(SIZEOF(.lcd) <= 3696, "Display too large")
+ASSERT(SIZEOF(.roll) <= 6736, "Roll too large")
+
+tone_back = E + 0x9f108;
+color_back = E + 0x9efe4;
+original10 = E + 0x4d9c4;
+test10 = E + 0x4d9d4;
+two10 = E + 0x218ed8;
+still_back = E + 0x219174;
+name_back = E + 0x9f1a0;
+grain_back = E + 0x4daf0;
+
+small_back = E + 0x21ef64;
+af_back = E + 0x2eabd0;
+hp_fit = E + 0x2ef75c;

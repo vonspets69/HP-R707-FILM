@@ -278,6 +278,13 @@ def check(fw, sym):
         put(u, WIN + 0x3C, "I", 0x815F77C)
         call(u, sym["analog_paint"] - E, WIN)
         first = save(u, "first.png")
+        put(u, sym["roll"] + 7, "B", 2)
+        call(u, sym["analog_paint"] - E, WIN)
+        busy = save(u, "saving.png")
+        assert busy.getpixel((178, 219)) == 140
+        assert first.getpixel((178, 219)) == 16
+        assert get(u, sym["painted"], "I") == b.clock
+        put(u, sym["roll"] + 7, "B", READY)
         assert first.crop((0, 79, 358, 199)).histogram()[140] > 3000
 
     simulate(u, services, first_frame)
@@ -305,7 +312,7 @@ def check(fw, sym):
         b"JPEG",
         b"SHOW",
     ], tags
-    (BUILD / "simulated-R92LOG.TXT").write_bytes(b.card[LOG])
+    (BUILD / "simulated-R93LOG.TXT").write_bytes(b.card[LOG])
     assert bytes(u.mem_read(E + 0x142918, 512)) == fw[0x142918:0x142B18]
     # The JPEG test uses the same synthetic low memory as the LCD model.
     # Start a new graphics instance, with the exact committed roll.

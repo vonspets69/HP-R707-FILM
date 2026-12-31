@@ -4,6 +4,8 @@ from struct import pack_into, unpack_from
 
 E = 0x08000000 - 0x2984
 HOOKS = {
+    0x19861C: (0x1BF7A4, "review_timer"),
+    0x19863C: (0x1BF7A4, "review_timer"),
     0x1BCF64: (0x1BD420, "roll_dequeue"),
     0x198090: (0x201C2C, "roll_register"),
     0x2189C4: (0x1F31C8, "roll_begin"),

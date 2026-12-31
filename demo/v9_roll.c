@@ -66,7 +66,7 @@ static int valid(U r, U n) {
            !(r & 0xa0000000) && ((r >> 24) & 3) < 3 && ((r >> 26) & 3) < 3;
 }
 /* Never resume a failed v9.1 activation on upgrade. */
-static const char file[2][16] = {"B:\\R92FILMA.DAT", "B:\\R92FILMB.DAT"};
+static const char file[2][16] = {"B:\\R93FILMA.DAT", "B:\\R93FILMB.DAT"};
 unsigned char roll_error;
 static U io_result,io_errno;
 static int remember_io(int rc) {
@@ -80,22 +80,26 @@ static int remember_io(int rc) {
 }
 /* 48 ASCII bytes per event, bounded to 1024 lines. Only from the UI
  * thread AFTER closing the journal. No image identifiers or contents. */
+extern U hp_time(void);
+extern U hp_ticks(U);
+extern U exposure, painted;
 void roll_trace(const char *tag,U a,U b) {
-    const char *path="B:\\R92LOG.TXT";
+    const char *path="B:\\R93LOG.TXT";
+    U stamp=hp_time();
     char row[48];
     int fd=hp_open(path,0,0);
     int existing=fd>=0;
     if(existing) {
         int n=hp_read(fd,row,4);
-        if(hp_close(fd) || n!=4 || row[0]!='R' || row[1]!='9' || row[2]!='2' || row[3]!=' ') return;
+        if(hp_close(fd) || n!=4 || row[0]!='R' || row[1]!='9' || row[2]!='3' || row[3]!=' ') return;
     }
     fd=hp_open(path,existing?1:0x101,0);
     if(fd<0) return;
     int end=hp_seek(fd,0,2);
     if(end>=0) end=hp_seek(fd,0,1);
     if(end>=0 && end<48*1024 && (!existing || end>0) && (existing || end==0)) {
-        U fields[]={head, (roll.status<<24)|(roll.active<<16)|(roll.frames<<8)|roll.used, a,b};
-        row[0]='R'; row[1]='9'; row[2]='2'; row[3]=' ';
+        U fields[]={stamp, (roll.status<<24)|(roll.active<<16)|(roll.frames<<8)|roll.used, a,b};
+        row[0]='R'; row[1]='9'; row[2]='3'; row[3]=' ';
         for(U i=0;i<4;i++){
             row[4+i]=tag[i];
             row[8+9*i]=' ';
@@ -181,12 +185,15 @@ static int persist(int proof, const volatile Roll *next) {
     return store(head + 1, 0, proof, next);
 }
 static int checkpoint(int proof) { return persist(proof,&roll); }
-static int picture(void) {
+static int picture(int recovery) {
     /* Exact output from the bound writer, including SOI, every APP block
      * and the final scan. Read-only and bounded even on corrupt media. */
     const char *prefix = "B:\\DCIM\\";
     for (U i = 0; prefix[i]; i++) if (jpg.name[i] != prefix[i]) return 0;
     if (jpg.name[39] || jpg.size < 4 || jpg.size > 0x2000000) return 0;
+    /* Normal close already checked the writer, final name and byte count.
+     * Only replay of a journal proof needs a complete second CRC pass. */
+    if (!recovery) return 1;
     Stream *f = fopen(jpg.name, "rb");
     if (!f) return 0;
     U remaining = jpg.size, hash = 0;
@@ -199,8 +206,8 @@ static int picture(void) {
     int ok = !remaining && hash == jpg.crc && eof(f);
     return !fclose(f) && ok;
 }
-static int commit(void) {
-    if (!picture()) return blocked();
+static int commit(int recovery) {
+    if (!picture(recovery)) return blocked();
     roll.used++;
     roll.status = roll.used == roll.frames ? ROLL_END : ROLL_READY;
     return checkpoint(0);
@@ -227,7 +234,7 @@ int roll_open(void) {
     jpg.size = p->proof.size;
     jpg.crc = p->proof.crc;
     for (U k = 0; k < sizeof jpg.name; k++) jpg.name[k] = p->proof.name[k];
-    return commit();
+    return commit(1);
 }
 int roll_load(U recipe, U frames) {
     if (!roll_open() || roll.status != ROLL_EMPTY || !valid(recipe, frames)) return 0;
@@ -348,12 +355,13 @@ void roll_dequeue(U app, U *event) {
         if (code == 0x28000002 && !ready) event[0] = 0;
         if (code == 0x10000040) {
             if (ready) {
+                exposure=painted=0;
                 owner = token = bound = error = closed = final = 0;
                 jpg.size = jpg.crc = 0;
                 CURRENT = roll.recipe;
                 roll.status = ROLL_SAVING;
                 ready = checkpoint(0);
-                roll_trace("SHOT",ready,roll_error);
+                roll_trace("SHOT",hp_ticks(1000),roll_error);
             }
             if (!ready) event[0] = 0;
         } else if (code == 0x10000041 || (code == 0x10000042 && !ready) ||
@@ -362,9 +370,11 @@ void roll_dequeue(U app, U *event) {
         } else if (roll.status == ROLL_SAVING &&
                    (code == 0x4000c000 || code == 0x4000b000 || code == 0x4000d000) &&
                    (token ? event[1] == token : owner != 0)) {
-            if (code != 0x4000c000 || error || !final || !checkpoint(1) || !commit())
+            U done=hp_time();
+            if (code != 0x4000c000 || error || !final || !checkpoint(1) || !commit(0))
                 blocked();
-            roll_trace("JPEG",code,(roll_error<<24)|(error<<16)|(closed<<8)|final);
+            if(exposure) roll_trace("TIME",exposure,painted);
+            roll_trace("JPEG",done,(roll_error<<24)|(error<<16)|(closed<<8)|final);
             owner = token = 0;
             analog_feedback();
         }

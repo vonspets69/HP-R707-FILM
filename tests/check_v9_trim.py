@@ -266,7 +266,7 @@ STOCK = {
 }
 
 
-def trial(fw, external):
+def trial(fw, external, shutter=False):
     u = machine(fw)
     prepare(u)
     put(u, ROOT + 0x1C4, "I", OBJ)
@@ -346,6 +346,25 @@ def trial(fw, external):
                         and volume[-1] == expected
                     )
                     assert events[-1] == (get(u, HANDLES + 4 * i, "I"), *table[i])
+        if shutter:
+            # Run the registered shutter callback with HP's actual sound
+            # manager. Only the hardware endpoint and OS are mocked.
+            for level_id in (0, 1, 2):
+                put(u, CONFIG + 0x328, "I", level_id)
+                for sequence in ((1, 2), (0,), (2,), (1, 2, 1, 2)):
+                    for request in sequence:
+                        before = len(events)
+                        start(u, 0x175628, request)
+                        audible = level_id != 0 and request != 2
+                        assert len(events) == before + int(audible)
+                        if audible:
+                            slot = 8 if request == 1 else 5
+                            assert events[-1] == (
+                                get(u, HANDLES + 4 * slot, "I"),
+                                CLICK,
+                                256,
+                            )
+            print("Shutter start, silent end, short and consecutive shots, mute OK")
         dock = True
         before = len(events)
         for i in range(1, 10):
@@ -522,7 +541,7 @@ def services(u):
     )
 
 
-def check(fw):
+def check(fw, shutter=False):
     IMAGES[hashlib.sha256(fw).hexdigest()] = "v9 trim test"
     u = machine(fw)
     prepare(u)
@@ -530,7 +549,7 @@ def check(fw):
     modes(u)
     services(u)
     for external in (False, True):
-        trial(fw, external)
+        trial(fw, external, shutter)
 
 
 if __name__ == "__main__":

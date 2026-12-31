@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v9-2")
+BUILD = Path("build/film-v9-3")
 BOUNDS = {
     ".menu": (0x142C18, 0x1448A8),
     ".lcd": (0x25D374, 0x25E1E4),
@@ -118,7 +118,20 @@ def apply_arm(fw):
     # 0x142518..0x142918 is the paired record/read buffer. The last
     # 512 bytes of the retired sound slot end before the retained CLICK.
     ranges.append([0x142518 + 2 * 512, 0x142B18])
+    # Repack the second HP image losslessly. Preserve its original input
+    # length and use only aligned trailing bytes after the zlib end marker.
+    import zlib
+    import zopfli.zlib
+
+    start, stop = 0x56A58, 0x5B4AF
+    raw = zlib.decompress(fw[start:stop])
+    packed = zopfli.zlib.compress(raw, numiterations=25)
+    end = start + len(packed)
+    assert len(raw) == 153600 and end <= stop
+    fw[start:end] = packed
+    ranges.append([(end + 3) & ~3, stop & ~3])
     install(fw, sym, ranges)
+    assert zlib.decompress(fw[start:stop]) == raw
     for off, (want, name) in HOOKS.items():
         assert struct.unpack_from("<I", fw, off)[0] == want, (hex(off), name)
         delta = sym[name] - E - off - 8

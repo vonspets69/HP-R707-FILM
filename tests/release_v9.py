@@ -23,6 +23,9 @@ def verify(data, syms):
     check_v9_ui.check(data, syms)
     check_v9_review.check(data, syms)
     check_v92_counter.check(data, syms)
+    import check_v93
+
+    check_v93.check(data, syms)
     import check_v9_legacy
     from check_page_model import pages
 
@@ -32,7 +35,7 @@ def verify(data, syms):
     )
     report.update(
         base=V82,
-        firmware="FILM v9.2 EXPERIMENTAL",
+        firmware="FILM v9.3 EXPERIMENTAL",
         roll=roll,
         tested=[
             "trim",
@@ -44,6 +47,7 @@ def verify(data, syms):
             "mock_SD",
             "log",
             "initial_counter",
+            "saving_counter_share_and_repeat",
         ],
     )
     return report
@@ -56,7 +60,7 @@ def release():
     compile_arm()
     data, syms = assemble(source)
     assert (data, syms) == assemble(source)
-    final = BUILD / "R707-FILM-v9.2-EXPERIMENTAL.fwi"
+    final = BUILD / "R707-FILM-v9.3-EXPERIMENTAL.fwi"
     print("Candidate", digest(data), len(data), flush=True)
     with tempfile.NamedTemporaryFile(dir=BUILD, suffix=".candidate", delete=False) as f:
         temp = Path(f.name)

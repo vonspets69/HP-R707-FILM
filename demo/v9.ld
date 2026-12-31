@@ -22,6 +22,7 @@ hp_skip_b = E + 0x1985f4;
 hp_keep_b = E + 0x19852c;
 hp_dark_done = E + 0x17fd40;
 hp_status_done = E + 0x196f44;
+hp_ticks = E + 0x2f44;
 hp_time = E + 0x2f1c;
 hp_timer_tail = E + 0x1bf7d4;
 hp_timer_busy = E + 0x1bf910;
@@ -39,7 +40,7 @@ hp_drop_label = E + 0x2550a0;
 hp_post = E + 0x1c5edc;
 hp_timer = E + 0x1bf7a4;
 SECTIONS {
- .menu (E + 0x142C18) : { *v9_menu.o(.text* .rodata* .data* .bss*) *v9_hooks.o(.text* .rodata* .data* .bss*) }
+ .menu (E + 0x142C18) : { *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata*) *v9_hooks.o(.text* .rodata* .data* .bss*) }
  .lcd (E + 0x25D374) : { *v9_lcd.o(.text* .rodata* .data* .bss*) }
  .roll (E + 0x28F7D4) : { *v9_roll.o(.text* .rodata* .data* .bss*) }
  /DISCARD/ : { *(.ARM.exidx* .ARM.extab* .comment .note*) }

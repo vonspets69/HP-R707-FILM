@@ -42,7 +42,7 @@ def run(fw, sym, early):
     jpeg = [row for row in rows if row[1] == b"JPEG"]
     assert len(jpeg) == 12
     assert [int(row[3], 16) & 255 for row in jpeg] == list(range(1, 13))
-    assert all(row[4:] == [b"4000C000", b"00000101"] for row in jpeg)
+    assert all(row[4:] == [b"000003E9", b"00000101"] for row in jpeg)
     assert int(jpeg[-1][3], 16) >> 24 == END
     assert rows[-1][1] == b"MODE" and rows[-1][3] == b"00000000"
     return [int(row[5], 16) for row in rows if row[1] == b"SHOW"]

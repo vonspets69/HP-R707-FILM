@@ -371,7 +371,7 @@ def routing(data):
             assert value[:4] + value[8:] == bytes([128]) * 12
 
 
-def ae_series(data, choose=choose):
+def ae_series(data, choose=choose, names=None):
     from check_arm import OUT as config
     from unicorn.arm_const import UC_ARM_REG_LR
 
@@ -389,7 +389,7 @@ def ae_series(data, choose=choose):
     words(u, root + 0x240, lookup)
     words(u, lookup, 19, values)
     u.mem_write(values, struct.pack("<19h", *range(19)))
-    names = menu(u)
+    if names is None: names = menu(u)
     for active in (False, True):
         choose(u, 10)
         if active:

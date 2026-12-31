@@ -1,0 +1,188 @@
+"""Build the RAM overlay for the pinned R707 v8.2 image. No device I/O."""
+
+import hashlib
+import json
+import os
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+from elftools.elf.elffile import ELFFile
+
+E = 0x8000000 - 0x2984
+V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
+BUILD = Path("build/film-v9-6")
+BOUNDS = {
+    ".menu": (0x142C18, 0x1448A8),
+    ".lcd": (0x25D374, 0x25E1E4),
+    ".roll": (0x28F7D4, 0x291224),
+}
+HOOKS = {
+    0x26177C: (0xE59D002C, "mk_tab"),
+    0x263410: (0xE59502EC, "refresh_tab"),
+    0x264590: (0xE5946110, "select_tab"),
+    0x264248: (0xE3500001, "tab_back"),
+    0x264294: (0xE3500001, "tab_next"),
+    0x264B48: (0xE5910034, "tab_hint"),
+    0x263B30: (0xE3A06064, "tab_command"),
+    0x262254: (0xEB008342, "tab_title"),
+    0x197438: (0xE594A008, "review_a"),
+    0x198528: (0xE594A00C, "review_b"),
+    0x17F700: (0xE5845000, "dark_entry"),
+    0x1964E8: (0xEA000295, "status_timeout"),
+    0x1BF7D0: (0xEB000000 | (((0x2F1C - 0x1BF7D8) // 4) & 0xFFFFFF), "guard_timer"),
+}
+
+
+def digest(b):
+    return hashlib.sha256(b).hexdigest()
+
+
+def compile_arm(zig="zig"):
+    BUILD.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    for setting, name in [
+        ("ZIG_GLOBAL_CACHE_DIR", "zg"),
+        ("ZIG_LOCAL_CACHE_DIR", "zl"),
+    ]:
+        env.setdefault(setting, str(BUILD.absolute() / name))
+    env.update(TEMP=str(BUILD.absolute()), TMP=str(BUILD.absolute()))
+    objects = []
+    for src in ["v9_menu.c", "v9_lcd.c", "v9_hooks.S", "v9_roll.c"]:
+        obj = BUILD / (Path(src).stem + ".o")
+        subprocess.run(
+            [
+                zig,
+                "cc",
+                "-target",
+                "arm-freestanding-eabi",
+                "-mcpu=arm9tdmi",
+                "-marm",
+                "-Oz",
+                "-ffreestanding",
+                "-fno-stack-protector",
+                "-fno-strict-aliasing",
+                "-fno-unwind-tables",
+                "-fno-asynchronous-unwind-tables",
+                "-fomit-frame-pointer",
+                "-Wall",
+                "-Werror",
+                "-c",
+                "demo/v96/" + src,
+                "-o",
+                str(obj),
+            ],
+            check=True,
+            env=env,
+        )
+        objects.append(str(obj))
+    subprocess.run(
+        [zig, "ld.lld", "-T", "demo/v96/v9.ld", "-o", str(BUILD / "v9.elf"), *objects],
+        check=True,
+        env=env,
+    )
+
+
+def apply_arm(fw):
+    with (BUILD / "v9.elf").open("rb") as f:
+        elf = ELFFile(f)
+        assert (
+            elf["e_machine"] == "EM_ARM"
+            and elf.little_endian
+            and elf["e_type"] == "ET_EXEC"
+        )
+        sym = {
+            s.name: s["st_value"]
+            for s in elf.get_section_by_name(".symtab").iter_symbols()
+            if s.name and not s.name.startswith("$")
+        }
+        seen = set()
+        ranges = []
+        for sec in elf.iter_sections():
+            if not (sec["sh_flags"] & 2 and sec["sh_size"]):
+                continue
+            lo, hi = BOUNDS[sec.name]
+            assert (
+                sec.name not in seen
+                and sec["sh_addr"] == E + lo
+                and sec["sh_size"] <= hi - lo
+            )
+            seen.add(sec.name)
+            ranges.append([lo + ((sec["sh_size"] + 3) & ~3), hi])
+            fw[lo:hi] = sec.data().ljust(hi - lo, b"\0")
+            print(sec.name, sec["sh_size"], "of", hi - lo)
+        assert seen == set(BOUNDS)
+    from v9_icons import install
+
+    # 0x142518..0x142918 is the paired record/read buffer. The last
+    # 512 bytes of the retired sound slot end before the retained CLICK.
+    ranges.append([0x142518 + 2 * 512, 0x142B18])
+    # Repack the second HP image losslessly. Preserve its original input
+    # length and use only aligned trailing bytes after the zlib end marker.
+    import zlib
+    import zopfli.zlib
+
+    start, stop = 0x56A58, 0x5B4AF
+    raw = zlib.decompress(fw[start:stop])
+    packed = zopfli.zlib.compress(raw, numiterations=25)
+    end = start + len(packed)
+    assert len(raw) == 153600 and end <= stop
+    fw[start:end] = packed
+    ranges.append([(end + 3) & ~3, stop & ~3])
+    install(fw, sym, ranges)
+    assert zlib.decompress(fw[start:stop]) == raw
+
+    for off, (want, name) in HOOKS.items():
+        assert struct.unpack_from("<I", fw, off)[0] == want, (hex(off), name)
+        delta = sym[name] - E - off - 8
+        assert delta % 4 == 0 and abs(delta) < (1 << 25)
+        op = 0xEB000000 if name == "tab_title" else 0xEA000000
+        struct.pack_into("<I", fw, off, op | ((delta // 4) & 0xFFFFFF))
+    assert struct.unpack_from("<I", fw, 0x16211C)[0] == 0x8234770
+    struct.pack_into("<I", fw, 0x16211C, sym["analog_paint"])
+    assert struct.unpack_from("<I", fw, 0x264B7C)[0] == 0xE1A0C00D
+    struct.pack_into("<I", fw, 0x264B7C, 0xE12FFF1E)  # no Share All window
+    return sym
+
+
+def load_base(path):
+    if not __debug__:
+        raise RuntimeError("Run without -O")
+    raw = Path(path).read_bytes()
+    if digest(raw) != V82 or len(raw) != 4504812:
+        raise ValueError("Expected R707 FILM v8.2")
+    return raw
+
+
+def assemble(path):
+    from v9_cut import apply as cut
+    from v9_roll import apply as journal
+    from v9_trim import apply as trim
+
+    raw = load_base(path)
+    fw = bytearray(raw)
+    trim(fw)
+    cut(fw)
+    sym = apply_arm(fw)
+    journal(fw, sym)
+    for off,target,name in [(0x245584,0x282f64,"mode_text"),(0x2565b4,0x282f64,"mode_text"),(0x1745c0,0x1c4ad4,"mode_right"),(0x174604,0x1c4bd4,"mode_left")]:
+        def bl(addr):
+            return 0xeb000000 | (((addr-off-8)//4)&0xffffff)
+        assert struct.unpack_from("<I",fw,off)[0]==bl(target)
+        struct.pack_into("<I",fw,off,bl(sym[name]-E))
+    assert (
+        len(fw) == len(raw)
+        and fw[:0x2838] == raw[:0x2838]
+        and fw[0x348A10:] == raw[0x348A10:]
+    )
+    return bytes(fw), sym
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        raise SystemExit("Supply the original FILM v8.2 FWI path")
+    compile_arm()
+    fw, sym = assemble(sys.argv[1])
+    (BUILD / "symbols.json").write_text(json.dumps(sym, indent=2))
+    print("RAM overlay assembled in memory:", digest(fw))

@@ -13,8 +13,8 @@ from probe_af_ae import LR, PC, SP, STACK, STOP, E, R, get, put
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
 from v9_roll import HOOKS
 
-SLOTS = (rb"B:\R92FILMA.DAT", rb"B:\R92FILMB.DAT")
-LOG = rb"B:\R92LOG.TXT"
+SLOTS = (rb"B:\R93FILMA.DAT", rb"B:\R93FILMB.DAT")
+LOG = rb"B:\R93LOG.TXT"
 OLD = rb"B:\DCIM\100HP707\HPIM1234.JPG"
 NEW = rb"B:\DCIM\100HP707\H1231234.JPG"
 SOI = b"\xff\xd8"
@@ -82,6 +82,7 @@ class Bench:
             0x15E64: self.file_read,
             0x15F34: self.file_seek,
             0x1BD420: self.dequeue,
+            0x28200: lambda *_: 1000,
             0x2F1C: lambda *_: self.clock,
             0x1C5E00: self.post,
             0x1C5EDC: self.post,
@@ -209,7 +210,7 @@ class Bench:
         data = bytes(self.u.mem_read(buf, count))
         if name == LOG:
             assert self.pos == len(self.card[name]) and count == 48
-            assert data.startswith(b"R92 ") and data.endswith(b"\r\n")
+            assert data.startswith(b"R93 ") and data.endswith(b"\r\n")
             self.card[name] += data
             return count
         assert count == 512 and name in SLOTS and self.pos >= 0
@@ -351,6 +352,7 @@ def check(fw, sym):
             assert d.state()[-1] == SAVING
             d.fire(0x4000C000, TOKEN)
             d.fire(0x4000C000, TOKEN)
+            assert (name, b"rb") not in d.history
             expect = recipe, length, i + 1, 1, (END if i + 1 == length else READY)
             assert d.state() == expect, (d.state(), expect)
             d.reboot()
@@ -386,6 +388,13 @@ def check(fw, sym):
         d.start_capture()
         d.fail = fault
         path = d.jpeg(rename=True)
+        recovery = fault in ("read", "read_close", "changed", "truncated", "surplus")
+        if recovery:
+            d.fail = "commit"
+            d.fire(0x4000C000, TOKEN)
+            assert d.state()[-1] == CHECK
+            d.reboot()
+            d.fail = fault
         if fault == "changed":
             d.card[path] = b"!" + d.card[path][1:]
         if fault == "truncated":
@@ -394,7 +403,7 @@ def check(fw, sym):
             d.card[path] += b"!"
         if fault == "swap":
             d.card.pop(SLOTS[0])
-        d.fire(0x4000C000, TOKEN)
+        d.fire(OFF if recovery else 0x4000C000, TOKEN)
         assert d.state()[-1] == CHECK and d.fire(STILL) == 0, (fault, d.state())
         if fault == "commit":
             d.fail = None
@@ -494,7 +503,7 @@ def check(fw, sym):
         assert d.card[LOG].split()[4] == (
             b"0000000A" if error == "short" else b"FFFFFFFF"
         )
-    for other in (b"unrelated", b"R92 " + bytes(49148)):
+    for other in (b"unrelated", b"R93 " + bytes(49148)):
         d = Bench(fw, sym, {LOG: other})
         assert d.invoke("roll_load", 6, 12)
         d.invoke("roll_menu_trace")

@@ -1,10 +1,12 @@
 # HP R707 FILM
 
+**[Download FILM v10.3 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v10.3)** for the HP Photosmart R707. [Release notes and verification](docs/film-v103.md). ARM emulation passed. Camera testing is pending. Flashing experimental firmware may leave the camera unable to boot.
+
 A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare seven film looks with the camera JPEG.
 
 **[Film v9.2 camera test and build notes (FI)](docs/film-v92-fi.md)** — One HP Photosmart R707 completed a 12-frame Velvia 100 roll. The camera logged 12 successful JPEG saves and no SD errors. The 09/12 counter request was missing. An early half-press reproduced the gap in [ARM emulation](tests/check_v92_counter.py). The physical cause remains unconfirmed.
 
-The green **FUJIFILM Analog Mode** tab uses a film-frame icon. Choose Film, Frames and the remaining settings, then confirm Mode with OK. See the [v9.1 build prerequisites](docs/film-v9-fi.md) and [v9.2 log reader](tests/read_v92_log.py). This experimental source update includes no v9 firmware binary or personal camera files.
+In v9.2 the green **FUJIFILM Analog Mode** tab uses a film-frame icon. Choose Film, Frames and the remaining settings, then confirm Mode with OK. See the [v9.1 build prerequisites](docs/film-v9-fi.md) and [v9.2 log reader](tests/read_v92_log.py). This experimental source update includes no v9 firmware binary or personal camera files.
 
 **[Film v8.1 development sources](docs/film-v8-fi.md)** separate Capture → FILM settings from Color. The [v8 effects](demo/v8.S), [v8.1 menus](demo/v81.S) and [desktop bracketing tool](bracket_v8.py) are available for development. Camera samples show issues with portrait vignetting and embedded previews. The v8.2 base used for v9 includes the FILM icon and Vignette Off label.
 
