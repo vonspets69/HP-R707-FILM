@@ -2,13 +2,15 @@
 
 A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare seven film looks with the camera JPEG.
 
-**Film v3 is experimental.** [Color and Image Quality](docs/menu.md) are independent. The [TI925T tests](tests/check_v3.py) exercise the HP JPEG directory writer and the RAW setting. Physical v3 capture and recovery remain unverified. The owner reported that v2 ran on the camera but Live View could stay monochrome.
+**[Film v5 passed a seven-shot test on one R707](docs/film-v5.md#camera-test).** Each JPEG, its 320 × 240 preview and its 160 × 120 EXIF thumbnail matched the selected look. Acros was monochrome at all three sizes. The owner reported no freezes during this series. Longer-term stability remains unverified.
 
 This repository contains the [firmware source](firmware/README.md), tests and desktop tools. HP firmware, assembled update files and personal photos stay private. Recovery after an interrupted update remains unverified.
 
-## Film v3 capture
+## Film v3 through v5 capture
 
 Choose **Capture → Color** for the JPEG look. Select **Image Quality → 5MP RAW + JPEG** to retain the sensor mosaic inside the same file. Selecting an ordinary JPEG preset clears the RAW flag. Keep ENRAW.XYZ off the card for a JPEG default. Each new JPEG uses EXIF ImageDescription for the selected Color label. ISO remains independent.
+
+In v5, press **OK** to apply Color. The live viewfinder uses Full Color for film looks. Both previews stored in the JPEG use the [v4 palettes](docs/film-v4.md).
 
 ## Stock capture
 
@@ -60,7 +62,7 @@ The DNG is written next to the input. Different existing DNGs are protected. Rep
 - `python cube.py developed.jpg look.cube result.png` applies a local normalized 3D LUT to an sRGB image. The LUT should expect sRGB input and produce sRGB output. Sizes 2–65, unit domain, red index fastest. No log encoding or gamut conversion is applied.
 - `python -m unittest discover -s tests -p "test_dng.py"` runs synthetic round-trip tests.
 
-Velvia 100, Provia 100F and X-TRA 400 are compact approximations fitted to [M-Film tables](https://github.com/HNGSeries/mfilm-canon-film-simulation/tree/main/ml-dev/films/spektra) derived from [spektrafilm by Andrea Volpato](https://github.com/andreavolpato/spektrafilm). Modified by M-Film and HP R707 FILM under [CC BY-SA 4.0](profiles/SPEKTRAFILM_LICENSE.txt). Keep the [change history](profiles/CHANGELOG.txt) with the profiles. The other four looks interpret [Fujifilm's descriptions](https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/). All seven require comparison against real photographs. See [measurements](docs/film-v3.md).
+Velvia 100, Provia 100F and X-TRA 400 are compact approximations fitted to [M-Film tables](https://github.com/HNGSeries/mfilm-canon-film-simulation/tree/main/ml-dev/films/spektra) derived from [spektrafilm by Andrea Volpato](https://github.com/andreavolpato/spektrafilm). Modified by M-Film and HP R707 FILM under [CC BY-SA 4.0](profiles/SPEKTRAFILM_LICENSE.txt). Keep the [change history](profiles/CHANGELOG.txt) with the profiles. The other four looks interpret [Fujifilm's descriptions](https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/). The [original fits](docs/film-v3.md) were retuned for v4. Fidelity to physical film or a Fujifilm camera has not been measured.
 
 [Suomenkielinen pikaohje](docs/fi.md)
 

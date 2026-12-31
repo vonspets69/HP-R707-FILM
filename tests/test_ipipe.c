@@ -108,8 +108,8 @@ int main(int argc, char **argv) {
         compare_tables(test,&base,0);
         compare_tables(test,&base,1);
     }
-    assert(out.matrix[0][1] == 272); /* floor(-691*101/1024) + 341 */
-    assert(out.matrix[0][2] == 17);
+    assert(out.matrix[0][1] == -258); /* floor(-1208*101/1024) - 138 */
+    assert(out.matrix[0][2] == -57); /* floor(-138*77/1024) - 46 */
     assert(out.curve[1][0] == out.curve[1][128]);
     snapshot = out;
     assert(film_prepare(NULL, &base, &out) != 0);

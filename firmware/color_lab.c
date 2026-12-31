@@ -34,6 +34,7 @@ unsigned color_commit(unsigned row) {
 
 /* The seven film rows follow the three HP rows. Only the JPEG pipeline
  * uses these tables, even when HP appends an APP7 mosaic. */
+#ifndef R707_PACKED
 enum film_action color_finish(uint16_t *bank) {
     if (saved < 3 || saved >= COLOR_COUNT) return FILM_ORIGINAL;
     /* Rows 3..9 correspond to contiguous recipe IDs 2..8. */
@@ -45,3 +46,4 @@ enum film_action color_finish(uint16_t *bank) {
     if (action == FILM_SEPARATE_CURVES) bank[0xaa/2]=0;
     return action;
 }
+#endif

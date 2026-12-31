@@ -48,3 +48,14 @@ https://github.com/HNGSeries/mfilm-canon-film-simulation/tree/main/ml-dev/films/
 HP R707 FILM adaptations
 https://github.com/vonspets69/HP-R707-FILM
 https://creativecommons.org/licenses/by-sa/4.0/
+
+Film v4 by HP R707 FILM
+
+The v4 JPEG interpretations of Velvia 100, Provia 100F and X-TRA 400
+depart further from the v3 fits to make the presets easier to distinguish.
+HP R707 FILM retuned the matrices and seven-point curves for higher chroma
+and contrast on Velvia, brighter midtones on Provia and cool shadows with
+stronger greens on X-TRA. These adaptations of the spektrafilm profiles
+by Andrea Volpato via M-Film remain licensed under CC BY-SA 4.0.
+https://github.com/andreavolpato/spektrafilm
+https://creativecommons.org/licenses/by-sa/4.0/

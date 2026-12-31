@@ -16,7 +16,7 @@ from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R1, UC_AR
 V2 = "9f76f3135bab8f02baef583b06b7c8316f5183ddaa9afcc52ff22d987eb427ad"
 
 
-def check(data, prior=False):
+def check(data, prior=False, commit_only=False):
     digest = hashlib.sha256(data).hexdigest()
     if prior:
         require(digest == V2, "Expected the archived Film v2")
@@ -73,9 +73,13 @@ def check(data, prior=False):
                     call(u, ORIGIN + 0x25C65C, parent, restore, limit=400) == 1,
                     "Preview result",
                 )
+            expected = (
+                []
+                if commit_only
+                else [native(saved if focus == help_row else focus), native(saved)]
+            )
             require(
-                captured
-                == [native(saved if focus == help_row else focus), native(saved)],
+                captured == expected,
                 f"Unexpected preview {saved},{focus}: {captured}",
             )
             require(
@@ -90,7 +94,9 @@ def check(data, prior=False):
     return {
         "sha256": digest,
         "focus_restore_pairs": count,
-        "preview_values": [native(row) for row in range(help_row)],
+        "preview_values": []
+        if commit_only
+        else [native(row) for row in range(help_row)],
         "uses_hardware": False,
     }
 
@@ -100,9 +106,12 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("candidate", type=Path)
     p.add_argument("--v2", type=Path)
+    p.add_argument("--commit-only", action="store_true", help="Film v5 Color policy")
     args = p.parse_args()
     report = {}
     if args.v2:
         report["v2"] = check(args.v2.read_bytes(), True)
-    report["candidate"] = check(args.candidate.read_bytes())
+    report["candidate"] = check(
+        args.candidate.read_bytes(), commit_only=args.commit_only
+    )
     print(json.dumps(report, indent=2))

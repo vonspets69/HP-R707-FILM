@@ -28,10 +28,14 @@ BRANCHES = {
     0x259DE8: "quality_initial",
     0x25B440: "quality_commit",
     0x2852DC: "quality_rows",
+    0x2197E4: "capture_native",
     0x219978: "finish_setup",
+    0x21A870: "saved_preview",
+    0x21AC70: "thumbnail",
     0x259D84: "initial_row",
+    0x25B208: "check_item",
     0x25B398: "selected_row",
-    0x25C7C8: "preview_row",
+    0x25C66C: "browse",
     0x2845B4: "color_list",
 }
 

@@ -11,18 +11,26 @@
 .incbin "build/camera-private.bin", (0x160368-0x2984), 64
 .incbin "build/camera-private.bin", (0x1603e8-0x2984), (0x1f39d0-0x1603e8)
     bl exif_name
-.incbin "build/camera-private.bin", (0x1f39d4-0x2984), (0x219978-0x1f39d4)
+.incbin "build/camera-private.bin", (0x1f39d4-0x2984), (0x2197e4-0x1f39d4)
+    bl capture_native
+.incbin "build/camera-private.bin", (0x2197e8-0x2984), (0x219978-0x2197e8)
 #else
 .section .camera,"ax",%progbits
 .incbin "build/camera-private.bin", 0, (0x219978-0x2984)
 #endif
     b finish_setup
 #ifdef R707_PACKED
-.incbin "build/camera-private.bin", (0x21997c-0x2984), (0x259d84-0x21997c)
+.incbin "build/camera-private.bin", (0x21997c-0x2984), (0x21a870-0x21997c)
+    bl saved_preview
+.incbin "build/camera-private.bin", (0x21a874-0x2984), (0x21ac70-0x21a874)
+    bl thumbnail
+.incbin "build/camera-private.bin", (0x21ac74-0x2984), (0x259d84-0x21ac74)
     b initial_row
 .incbin "build/camera-private.bin", (0x259d88-0x2984), (0x259de8-0x259d88)
     bl quality_initial
-.incbin "build/camera-private.bin", (0x259dec-0x2984), (0x25b398-0x259dec)
+.incbin "build/camera-private.bin", (0x259dec-0x2984), (0x25b208-0x259dec)
+    bl check_item
+.incbin "build/camera-private.bin", (0x25b20c-0x2984), (0x25b398-0x25b20c)
 #else
 .incbin "build/camera-private.bin", (0x21997c-0x2984), (0x25b398-0x21997c)
 #endif
@@ -30,9 +38,9 @@
 #ifdef R707_PACKED
 .incbin "build/camera-private.bin", (0x25b39c-0x2984), (0x25b440-0x25b39c)
     bl quality_commit
-.incbin "build/camera-private.bin", (0x25b444-0x2984), (0x25c7c8-0x25b444)
-    bl preview_row
-.incbin "build/camera-private.bin", (0x25c7cc-0x2984), (0x2845b4-0x25c7cc)
+.incbin "build/camera-private.bin", (0x25b444-0x2984), (0x25c66c-0x25b444)
+    bl browse
+.incbin "build/camera-private.bin", (0x25c670-0x2984), (0x2845b4-0x25c670)
 #else
 .incbin "build/camera-private.bin", (0x25b39c-0x2984), (0x2845b4-0x25b39c)
 #endif
@@ -46,14 +54,40 @@
 #endif
 
 .text
+#ifdef R707_PACKED
+/* Keep HP's own effect in a callee-saved register until the end of
+ * setup. HP reuses r4 as the source curve pointer below 0x2198ac. */
+capture_native:
+    ldr r0,[r0,#0x94c]
+    mov r8,r0
+    bx lr
+#endif
 finish_setup:
+#ifdef R707_PACKED
+    mov r5,r0
+    mov r2,r8
+    add r0,r7,#0xac
+    add r1,r7,#0x5e
+    bl color_finish
+    mov r0,r5
+#else
     push {r0,lr}
     mov r0,r7
     bl color_finish
     pop {r0,lr}
+#endif
     ldmdb fp, {r1,r2,r4,r5,r6,r7,r8,r9,r10,fp,sp,pc}
 
 selected_row:
+#ifdef R707_PACKED
+    ldrh r2,[r4,#0xa4]
+    cmp r2,#9
+    ldr ip,=saved
+    strbls r2,[ip]
+    cmp r2,#2
+    movhi r2,#0
+    bx lr
+#else
     push {r0,r1,r3,r12,lr}
     mov r12,sp
     bic sp,sp,#7
@@ -64,29 +98,58 @@ selected_row:
     pop {r4,r12}
     mov sp,r12
     pop {r0,r1,r3,r12,pc}
+#endif
 
 #ifdef R707_PACKED
-/* Color hover and restore share this site. The original handler has
- * already shifted the index left by 16. Only HP values 0..2 are valid.
- * Keep the saved Film choice and RAW flag untouched while browsing. */
-preview_row:
-    lsr r2,r2,#16
-    cmp r2,#2
-    movhi r2,#0
+/* A missing list item takes the same exit as a missing submenu. */
+check_item:
+    cmp r0,#0
+    beq hp_no_selection
+    mvn r3,#0
     bx lr
+
+/* Only commit Color on OK. Skip both temporary selection and restoration
+ * before HP asks for the focus item. Other menus continue normally. */
+browse:
+    mov r6,r0
+    ldrh ip,[r6,#0x20]
+    cmp ip,#0x56
+    bxne lr
+    mov r0,#1
+    ldmdb fp, {r4,r5,r6,r7,r8,r9,fp,sp,pc}
+
+/* Both reduced images have separate freshly configured input matrices.
+ * The small preview engine has a different layout from the JPEG engine.
+ * Finish before submission, without touching DMA pixels or the live LCD. */
+saved_preview:
+    add r0,r4,#0x3c
+    add r1,r4,#0x24
+    ldr r2,[sp,#0xb0]
+    b reduced
+thumbnail:
+    add r0,r5,#0xac
+    add r1,r5,#0x5e
+    ldr r2,[sp,#0xc4]
+reduced:
+    ldr r2,[r2,#0x94c]
+    mov r7,lr
+    bl color_finish
+    ldr r1,[sp,#0x1c]
+    mov r0,#0
+    bx r7
+
+#include "packed_tables.inc"
 
 /* HP also uses r5 after constructing the list, when it sets the focus. */
 initial_row:
-    push {r0,r1,r2,r3,r12,lr}
-    mov r12,sp
-    bic sp,sp,#7
-    push {r4,r12}
-    ldrh r0,[r0]
-    bl color_initial
-    mov r5,r0
-    pop {r4,r12}
-    mov sp,r12
-    pop {r0,r1,r2,r3,r12,lr}
+    ldrh r5,[r0]
+    cmp r5,#0
+    bne hp_after_initial
+    ldr ip,=saved
+    ldrb ip,[ip]
+    sub ip,ip,#3
+    cmp ip,#6
+    addls r5,ip,#3
     b hp_after_initial
 #endif
 

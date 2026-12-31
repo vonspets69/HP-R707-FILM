@@ -1,10 +1,20 @@
 # R707 FILM
 
+## Film v5
+
+[V5:n kameratestissä](film-v5.md#camera-test) kaikki seitsemän JPEG-kuvaa ja niiden 14 tallennettua esikatselukuvaa vastasivat EXIFiin merkittyä profiilia. Acros oli mustavalkoinen kaikissa kolmessa koossa. Kuuden yhteisen profiilin keskimääräinen RGB-ero pääkuvaan pieneni v4:stä v5:een isossa esikatselussa 16,2:sta 4,3:een ja EXIF-pikkukuvassa 17,5:stä 6,6:een asteikolla 0–255.
+
+Color-asetus vaihtuu vasta OK-painalluksella. Etsin käyttää filmiprofiileilla tavallista värikuvaa. V5 käsittelee puuttuvan valikkorivin ja käyttää värilaskentaan HP:n varaamaa pinotilaa. V4:n kolmesti jumittunut kamera toimi koko v5-testisarjan ajan ilman ilmoitettuja jumeja. Vian tarkka syy ja pitkäaikainen vakaus ovat edelleen avoinna. Sarjassa kuvattiin salamalla, ISO 100:lla ja JPEG-tallennuksella.
+
+## Film v4
+
+V4 korostaa seitsemän JPEG-profiilin keskinäisiä eroja. [Vertailussa](film-v4.md) kaikki 21 profiiliparia erottuivat laskennallisesti aiempaa selvemmin. Kuusi uutta JPEG-kuvaa vastasi EXIF-merkintöjään. X-TRA 400 puuttui sarjasta. Molemmat esikatselut jäivät ilman filmivärejä.
+
 ## Film v3
 
 Valitse JPEG-kuvan sävy kohdasta **Capture → Color**. Velvia 100, Provia 100F ja X-TRA 400 ovat [M-Filmin taulukoista sovitettuja arvioita](film-v3.md). Nostalgic Neg., Eterna Cinema, Acros ja Classic Chrome ovat omia tulkintoja. ISO valitaan erikseen. Etsin käyttää filmityyleillä tavallista värikuvaa. EXIF-kenttään ImageDescription kirjataan valittu nimi.
 
-**Image Quality → 5MP RAW + JPEG** tallentaa kennodatan JPEG-tiedoston sisään. Tavallinen kuvakoko palauttaa JPEG-tallennuksen. Pidä ENRAW.XYZ poissa kortin juuresta, jos haluat oletukseksi JPEG:n. V3 on testattu emulaattorissa. Kameratestissä vertaa saman kohteen kuvia samalla valotuksella ja valkotasapainolla.
+**Image Quality → 5MP RAW + JPEG** tallentaa kennodatan JPEG-tiedoston sisään. Tavallinen kuvakoko palauttaa JPEG-tallennuksen. Pidä ENRAW.XYZ poissa kortin juuresta, jos haluat oletukseksi JPEG:n. V3:n seitsemän filmiprofiilia ja EXIF-nimet tunnistettiin kameran testikuvista. Kameratestissä vertaa saman kohteen kuvia samalla valotuksella ja valkotasapainolla.
 
 ## Alkuperäisen ohjelmiston RAW-toiminto
 
