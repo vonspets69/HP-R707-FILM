@@ -10,8 +10,10 @@ typedef U Stream;
 #define FN(off, ret, ...) ((ret (*)(__VA_ARGS__))(E + (off)))
 #define fopen  FN(0x33464, Stream *, const char *, const char *)
 #define fread  FN(0x1b70d8, U, void *, U, U, Stream *)
-#define fwrite FN(0x334d8, U, const void *, U, U, Stream *)
-#define fflush FN(0x32f80, int, Stream *)
+#define hp_open FN(0x15dcc, int, const char *, U, U)
+#define hp_read FN(0x15e64, int, int, void *, U)
+#define hp_write FN(0x15ecc, int, int, const void *, U)
+#define hp_close FN(0x16008, int, int)
 #define fclose FN(0x32ec0, int, Stream *)
 #define CURRENT (*(volatile U *)0x0809cd28)
 #define MAGIC 0x32413952u  /* R9A2 */
@@ -62,14 +64,17 @@ static int valid(U r, U n) {
            ((r >> 8) & 255) <= 2 && ((r >> 16) & 255) <= 2 &&
            !(r & 0xa0000000) && ((r >> 24) & 3) < 3 && ((r >> 26) & 3) < 3;
 }
-static const char file[2][16] = {"B:\\R9FILMA.DAT", "B:\\R9FILMB.DAT"};
+/* A different pair isolates incomplete v9.0 activation attempts. */
+static const char file[2][16] = {"B:\\R91FILMA.DAT", "B:\\R91FILMB.DAT"};
+unsigned char roll_error;
 /* 1 present and valid, 0 could not open, -1 bad contents. */
 static int fetch(U slot) {
-    Stream *f = fopen(file[slot], "rb");
-    if (!f) return 0;
+    int fd = hp_open(file[slot], 0, 0);
+    if (fd < 0) return 0;
     Record *p = &slots[slot];
-    int ok = fread(p, 1, 512, f) == 512 && eof(f);
-    if (fclose(f) || !ok || p->magic != MAGIC || !p->id ||
+    B tail;
+    int ok = hp_read(fd, p, 512) == 512 && hp_read(fd, &tail, 1) == 0;
+    if (hp_close(fd) || !ok || p->magic != MAGIC || !p->id ||
         (p->seq & 1) != slot || crc(0, p, 508) != p->checksum)
         return -1;
     Roll *r = &p->state;
@@ -82,38 +87,43 @@ static int blocked(void) {
     roll.status = ROLL_CHECK;
     return 0;
 }
-static int store(U seq, int create, int proof) {
+static int store(U seq, int create, int proof, const volatile Roll *next) {
     U slot = seq & 1;
     Record *p = &slots[slot];
     for (U i = 0; i < 512; i++) ((volatile B *)p)[i] = 0;
     p->magic = MAGIC;
     p->id = journal_id;
     p->seq = seq;
-    p->state = roll;
+    p->state = *next;
     if (proof) {
         p->proof.size = jpg.size;
         p->proof.crc = jpg.crc;
         for (U i = 0; i < sizeof jpg.name; i++) p->proof.name[i] = jpg.name[i];
     }
     U sum = p->checksum = crc(0, p, 508);
-    /* Only use update mode on a validated, pre-existing sector. */
-    Stream *f = fopen(file[slot], create ? "ab" : "r+b");
-    if (!f) return blocked();
-    int ok = fwrite(p, 1, 512, f) == 512 && !fflush(f);
-    if (fclose(f) || !ok || fetch(slot) != 1 || p->checksum != sum)
-        return blocked();
+    /* Match HP's Still writer (0x1F32D8) without stdio append or seek. */
+    int fd = hp_open(file[slot], create ? 0x101 : 1, 0);
+    if (fd < 0) { roll_error=1; return blocked(); }
+    int ok = hp_write(fd,p,512) == 512;
+    int close_result=hp_close(fd);
+    if (!ok) { roll_error=2; return blocked(); }
+    if (close_result) { roll_error=3; return blocked(); }
+    if (fetch(slot) != 1 || p->checksum != sum) {
+        roll_error=4; return blocked();
+    }
     head = seq;
     head_crc = sum;
     return 1;
 }
-static int checkpoint(int proof) {
+static int persist(int proof, const volatile Roll *next) {
     U slot = head & 1;
     if (head == ~0u || !journal_id || fetch(slot) != 1 ||
         slots[slot].checksum != head_crc || fetch(!slot) != 1 ||
         slots[!slot].seq != head - 1 || slots[!slot].id != journal_id)
         return blocked();
-    return store(head + 1, 0, proof);
+    return store(head + 1, 0, proof, next);
 }
+static int checkpoint(int proof) { return persist(proof,&roll); }
 static int picture(void) {
     /* Exact output from the bound writer, including SOI, every APP block
      * and the final scan. Read-only and bounded even on corrupt media. */
@@ -143,10 +153,13 @@ int roll_open(void) {
     int a = fetch(0), b = fetch(1);
     opened = 1;
     if (!a && !b) return 1;
-    if (a != 1 || b != 1 || slots[0].id != slots[1].id) return blocked();
+    if (a==1 && b==0 && !slots[0].seq && !slots[0].state.status) return 1;
+    if (a != 1 || b != 1 || slots[0].id != slots[1].id) {
+        roll_error=5; opened=0; return 0;
+    }
     U i = slots[1].seq > slots[0].seq;
     Record *p = &slots[i];
-    if (p->seq - slots[!i].seq != 1) return blocked();
+    if (p->seq - slots[!i].seq != 1) { roll_error=5; opened=0; return 0; }
     journal_id = p->id;
     head = p->seq;
     head_crc = p->checksum;
@@ -161,18 +174,26 @@ int roll_open(void) {
 }
 int roll_load(U recipe, U frames) {
     if (!roll_open() || roll.status != ROLL_EMPTY || !valid(recipe, frames)) return 0;
-    roll.recipe = recipe;
-    roll.frames = frames;
-    roll.used = 0;
-    roll.active = 1;
-    roll.status = ROLL_READY;
+    roll_error=0;
+    /* Initialise empty records first. Never publish an active in-memory
+     * roll to the capture path before the final metadata readback. */
     if (!journal_id) {
-        if (fetch(0) || fetch(1)) return blocked();
-        journal_id = FN(0x2f1c, U, void)() | 1;
-        if (!store(0, 1, 0) || !store(1, 1, 0)) return 0;
-    } else if (!checkpoint(0)) return 0;
+        int a=fetch(0);
+        if (fetch(1) || a<0 || (a && (slots[0].seq || slots[0].state.status))) {
+            roll_error=5; goto cancel;
+        }
+        journal_id = a ? slots[0].id : (FN(0x2f1c,U,void)() | 1);
+        if ((!a && !store(0,1,0,&roll)) || !store(1,1,0,&roll)) goto cancel;
+    }
+    Roll next = {recipe,frames,0,1,ROLL_READY};
+    if (!persist(0,&next)) goto cancel;
+    roll=next;
     CURRENT = recipe;
     return 1;
+cancel:
+    opened=journal_id=head=head_crc=0;
+    roll.recipe=roll.frames=roll.used=roll.active=roll.status=0;
+    return 0;
 }
 int roll_mode(int on) {
     if (roll.status == ROLL_SAVING || roll.status == ROLL_EMPTY) return 0;
@@ -181,16 +202,19 @@ int roll_mode(int on) {
         roll.active = 0;
         return 1;
     }
-    roll.active = !!on;
-    if (!checkpoint(0)) return 0;
+    Roll next=roll;
+    next.active=!!on;
+    if (!persist(0,&next)) return 0;
+    roll=next;
     if (on) CURRENT = roll.recipe;
     return 1;
 }
 int roll_rewind(void) {
     if (!journal_id || roll.status == ROLL_SAVING) return 0;
-    roll.active = roll.frames = roll.used = 0;
-    roll.status = ROLL_EMPTY;
-    return checkpoint(0);
+    Roll next={0};
+    if (!persist(0,&next)) return 0;
+    roll=next;
+    return 1;
 }
 
 /* Preserve the native caller's arguments and return values in every hook.

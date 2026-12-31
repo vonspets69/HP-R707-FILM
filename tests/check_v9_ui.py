@@ -2,9 +2,9 @@
 
 from build_v9 import BUILD
 from check_analog_lcd import profiles
-from check_v9_roll import EVENT, OFF, READY, ROOT, TOKEN, Bench
+from check_v9_roll import CURRENT, EMPTY, EVENT, OFF, READY, ROOT, TOKEN, Bench
 from PIL import Image
-from probe_af_ae import E, get, put, start
+from probe_af_ae import STOP, E, get, put, start
 from probe_analog_display import (
     ALPHA,
     BASE,
@@ -165,14 +165,16 @@ def check(fw, sym):
         def key(k):
             put(u, EVENT, "HH", 0x20, k)
             put(u, EVENT + 16, "I", CONFIG)
-            start(u, 0x263DA0, WIN, EVENT)
+            # The first Mode OK verifies two seed records and one activation.
+            b.invoke(0x263DA0, WIN, EVENT, end=STOP - E)
 
         def at(i):
             put(u, WIN + 0x100, "i", i)
 
         start(u, 0x262C90, t, CONFIG)
         print([label(i) for i in range(16)])
-        assert label(1).endswith("Velvia 100")
+        assert label(0) == "Film    Velvia 100" and label(1) == "Frames    24"
+        assert label(14) == "Mode    Off" and label(15) == "EXIT"
         assert words(u, t + 28, "2I") == (0x41, 16)
         start(u, 0x22D9E0, DEV, WIN + 12)
         start(u, method(u, 0x14), DEV, WIN)
@@ -191,43 +193,64 @@ def check(fw, sym):
                 assert get(u, WIN + 0x100, "i") == i
             key(0x25F)
             assert get(u, WIN + 0x100, "i") == -1
-            at(1)
+            digital = get(u, CURRENT, "I")
+            at(0)
             seen = set()
             for i in range(13):
-                seen.add(label(1).replace("Film    ", ""))
+                seen.add(label(0).replace("Film    ", ""))
                 key(0x261)
             assert seen == set(profiles().values()), seen
             key(0x260)
             key(13)
-            assert label(1).endswith("Velvia 100")
-            for i, n in [(3, 3), (4, 3), (5, 3), (6, 3), (7, 2), (8, 2), (9, 2)]:
+            assert label(0).endswith("Velvia 100")
+            for i, n in [(2, 3), (3, 3), (4, 3), (5, 3), (6, 2), (7, 2), (8, 2)]:
                 at(i)
                 vals = set()
                 for _ in range(n):
                     vals.add(label(i))
                     key(13)
                 assert len(vals) == n, (i, vals)
-            for i in [10, 12]:
+            for i in [9, 11]:
                 at(i)
                 key(13)
-                at(1)
+                at(0)
                 key(13)
                 at(i + 1)
                 key(13)
-                assert label(1).endswith("Velvia 100")
-            at(2)
+                assert label(0).endswith("Velvia 100")
+            at(1)
             key(13)
-            assert label(2).endswith("12")
-            at(0)
+            assert label(1).endswith("12")
+            assert get(u, CURRENT, "I") == digital and not b.card
+            at(14)
+            key(0x261)
+            assert not b.card and not b.state()[3]
+            b.fail = "open"
+            key(13)
+            assert b.state()[-1] == EMPTY and label(14).endswith("SD open")
+            assert all(get(u, r, "B") == 0 for r in rows[:13])
+            assert get(u, CURRENT, "I") == digital
+            at(1)
+            key(13)
+            assert label(1).endswith("24") and label(14).endswith("Off")
+            key(13)
+            b.fail = None
+            at(14)
             key(13)
             assert b.state() == (0x40000006, 12, 0, 1, READY), b.state()
-            at(1)
+            assert label(14).endswith("On") and all(
+                get(u, r, "B") == 1 for r in rows[:13]
+            )
+            at(0)
             key(0x261)
             key(13)
             assert b.state() == (0x40000006, 12, 0, 1, READY)
-            at(0)
+            at(14)
             key(13)
-            assert not b.state()[3]
+            assert not b.state()[3] and label(14).endswith("Off")
+            assert get(u, CURRENT, "I") == digital and all(
+                get(u, r, "B") == 0 for r in rows[:13]
+            )
             key(13)
             assert b.state()[3]
             at(15)

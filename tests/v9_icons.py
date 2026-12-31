@@ -139,7 +139,7 @@ def install(fw, sym, ranges):
             for x in range(24):
                 row[left + x] = 140 if film_frame(x, y) else background
         pointers.append(allocate(rows))
-    indices = list(range(12)) + [10, 11, 12, 13]
+    indices = list(range(1, 12)) + [10, 11, 12, 0, 13]
     row_icons = [
         allocate(
             [

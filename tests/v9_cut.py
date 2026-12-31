@@ -10,7 +10,7 @@ HELP = (0x25D374, 0x25E1E4)
 MOVIE = (0x28F7D4, 0x291224)
 # DPOF writer body, after the 8-byte return stub.
 GLUE, LIMIT = 0x292490, 0x29262C
-KEYS = (26, 41, 43, 44, 46)
+KEYS = (41, 43, 44, 46)
 # The constructor calls and table assignments at 0x173308..0x173504
 # identify each state. Never remove the slots of the state pointer table.
 REDIRECT = {
@@ -163,6 +163,9 @@ def apply(fw):
     # Remove the last direct branch from the disabled task into payload space.
     patch(0x28F74C, branch(0x28F74C, MOVIE[0]), branch(0x28F74C, 0x28F72C))
 
+    # Dock PrintBtn (26) doubles as Transfer. Preserve the USB branch
+    # at 0x17D208 including its return state. Skip only the printer case.
+    patch(0x17D250, 0xE3100004, branch(0x17D250, 0x17D340))
     # Drop physical and remote keys after HP records button status.
     # Local Share (6), USB detection, Flash and power are not filtered.
     cursor = GLUE

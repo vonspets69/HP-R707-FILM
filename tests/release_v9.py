@@ -30,7 +30,7 @@ def verify(data, syms):
     )
     report.update(
         base=V82,
-        firmware="FILM v9.0 EXPERIMENTAL",
+        firmware="FILM v9.1 EXPERIMENTAL",
         roll=roll,
         tested=["trim", "cut", "ui", "film_frame", "review", "legacy", "mock_SD"],
     )
@@ -44,7 +44,7 @@ def release():
     compile_arm()
     data, syms = assemble(source)
     assert (data, syms) == assemble(source)
-    final = BUILD / "R707-FILM-v9.0-EXPERIMENTAL.fwi"
+    final = BUILD / "R707-FILM-v9.1-EXPERIMENTAL.fwi"
     print("Candidate", digest(data), len(data), flush=True)
     with tempfile.NamedTemporaryFile(dir=BUILD, suffix=".candidate", delete=False) as f:
         temp = Path(f.name)

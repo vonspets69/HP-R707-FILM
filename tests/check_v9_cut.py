@@ -8,7 +8,7 @@ from probe_af_ae import IMAGES, SP, STACK, E, R, get, machine, put, run, start
 from probe_analog_display import RW, words
 from probe_analog_io import ok, simulate
 from probe_analog_ui import CONFIG, EVENT, PRESS, RELEASE, ROOT, WIN, prepare
-from v9_cut import EMPTY_ONE, EMPTY_PAIR, KEYS, REDIRECT, apply, word
+from v9_cut import EMPTY_ONE, EMPTY_PAIR, REDIRECT, apply, word
 from v9_usb_test import background, direct_print, transport
 
 
@@ -60,8 +60,13 @@ def startup(u):
 def keys(u):
     events = []
 
+    seen = []
+
     def post(a, b, *_):
-        events.append(get(u, b, "I"))
+        if get(u, b, "I") >> 24 == 0x10:
+            seen.append(words(u, b, "4I"))
+        else:
+            events.append(get(u, b, "I"))
         return 0
 
     def exercise():
@@ -71,15 +76,33 @@ def keys(u):
             events.clear()
             for value in (1, 0):
                 start(u, 0x1B93EC, key, value)
-            assert events == ([] if key in KEYS else [PRESS + key, RELEASE + key]), (
+            assert events == (
+                [] if key in (41, 43, 44, 46) else [PRESS + key, RELEASE + key]
+            ), (
                 key,
                 events,
             )
+            if key == 26:
+                # The dock has one transfer/print button. Feed the original
+                # press through the real Docked handler for all cable states.
+                for flags in range(8):
+                    seen.clear()
+                    put(u, 0x21008, "I", flags)
+                    put(u, EVENT, "4I", events[0], 0, 0, 0)
+                    simulate(
+                        u,
+                        {0x1A83CC: ok, 0x1E290: ok},
+                        lambda: start(u, 0x17CD24, 0x21000, EVENT),
+                    )
+                    expected = (
+                        [(0x100000D0, 0x100000E0, 0, 0)] if flags & 3 == 3 else []
+                    )
+                    assert seen == expected, (flags, seen)
 
     simulate(
         u, {0x1C5EDC: post, 0x1C607C: post, 0x1C5E00: post, 0x1B92A4: ok}, exercise
     )
-    print("Movie, dock and remote filters, Share and USB key events OK")
+    print("Dock button 26 reaches PCConnect with USB, no print job in 8 cable states")
 
 
 def menus(u, fw):

@@ -13,7 +13,7 @@ from probe_af_ae import LR, PC, SP, STACK, STOP, E, R, get, put
 from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
 from v9_roll import HOOKS
 
-SLOTS = (rb"B:\R9FILMA.DAT", rb"B:\R9FILMB.DAT")
+SLOTS = (rb"B:\R91FILMA.DAT", rb"B:\R91FILMB.DAT")
 OLD = rb"B:\DCIM\100HP707\HPIM1234.JPG"
 NEW = rb"B:\DCIM\100HP707\H1231234.JPG"
 SOI = b"\xff\xd8"
@@ -77,8 +77,7 @@ class Bench:
             0x33464: self.open,
             0x32EC0: self.close,
             0x1B70D8: self.read,
-            0x334D8: self.write,
-            0x32F80: lambda *_: int(self.fail == "flush"),
+            0x15E64: self.file_read,
             0x1BD420: self.dequeue,
             0x2F1C: lambda *_: self.clock,
             0x1C5E00: self.post,
@@ -86,7 +85,7 @@ class Bench:
             0x15ECC: self.photo_write,
             0x16008: self.photo_close,
             0x160A8: self.rename,
-            0x15DCC: lambda *_: 7,
+            0x15DCC: self.file_open,
             0x15FA0: self.query,
             0x32ADC: lambda *_: 12345678,
             0x15924: lambda *_: NUM + 4,
@@ -143,13 +142,11 @@ class Bench:
         assert self.stream is None
         name, access = self.cstr(path), self.cstr(mode)
         self.history.append((name, access))
-        assert access == b"rb" or name in SLOTS
-        if access == b"ab":
-            self.card.setdefault(name, b"")
+        assert access == b"rb" and name not in SLOTS
         if name not in self.card:
             return 0
         self.stream = name, access
-        self.pos = len(self.card[name]) if access == b"ab" else 0
+        self.pos = 0
         put(self.u, STREAM, "4I", 0, 0, 0, 0x20000007)
         return STREAM
 
@@ -166,10 +163,37 @@ class Bench:
         self.pos += len(data)
         return len(data)
 
-    def write(self, buf, stride, count, stream):
-        assert stream == STREAM and stride == 1 and count == 512
+    def file_open(self, path, mode, _, unused):
+        name = self.cstr(path)
+        if name not in SLOTS:
+            return 7
+        assert self.stream is None and mode in (0, 1, 0x101)
+        self.history.append((name, mode))
+        if mode and self.fail == "open":
+            return -1
+        if mode == 0x101:
+            assert name not in self.card
+            self.card[name] = b""
+        if name not in self.card:
+            return -1
+        self.stream = name, mode
+        self.pos = 0
+        return 12
+
+    def file_read(self, fd, buf, count, _):
+        assert fd == 12 and self.stream[1] == 0
+        if self.fail == "verify" and self.card:
+            return -1
+        data = self.card[self.stream[0]][self.pos : self.pos + count]
+        if data:
+            self.u.mem_write(buf, data)
+        self.pos += len(data)
+        return len(data)
+
+    def write(self, buf, count):
+        assert count == 512
         name, access = self.stream
-        assert access in (b"r+b", b"ab") and name in SLOTS and self.pos == 0
+        assert access in (1, 0x101) and name in SLOTS and self.pos == 0
         data = bytes(self.u.mem_read(buf, count))
         assert data[:4] == b"R9A2"
         assert crc32(data[:-4]) == struct.unpack_from("<I", data, 508)[0]
@@ -188,11 +212,17 @@ class Bench:
         return -1 if self.fail == "read_close" and name not in SLOTS else 0
 
     def photo_write(self, fd, ptr, n, *_):
+        if fd == 12:
+            return self.write(ptr, n)
         assert fd == 9
         self.card[OLD] += bytes(self.u.mem_read(ptr, n))
         return n
 
     def photo_close(self, fd, *_):
+        if fd == 12:
+            _, access = self.stream
+            self.stream = None
+            return -1 if access and self.fail == "sector_close" else 0
         assert fd in (7, 9)
         return -1 if fd == 9 and self.fail == "close" else 0
 
@@ -355,19 +385,59 @@ def check(fw, sym):
             d.reboot()
             d.fire(OFF)
             assert d.state() == (6, 12, 1, 1, READY)
-    for fault in ("flush", "short"):
+    for fault in ("sector_close", "short"):
         d = Bench(fw, sym, saved.copy())
         d.fire(OFF)
         d.fail = fault
         assert d.fire(STILL) == 0 and d.state()[-1] == CHECK
+    for fault, code in (
+        ("open", 1),
+        ("short", 2),
+        ("sector_close", 3),
+        ("verify", 4),
+        ("commit", 2),
+    ):
+        d = Bench(fw, sym)
+        d.fire(OFF)
+        previous = get(d.u, CURRENT, "I")
+        d.fail = fault
+        assert not d.invoke("roll_load", 0x40000006, 24)
+        assert d.state() == (0, 0, 0, 0, EMPTY), (fault, d.state())
+        assert get(d.u, CURRENT, "I") == previous and d.fire(PRESS) == PRESS
+        assert get(d.u, sym["roll_error"], "B") == code
+        if fault in ("open", "commit", "sector_close", "verify"):
+            d.fail = None
+            assert d.invoke("roll_load", 0x40000006, 24), fault
+    # A previous build can leave an intact, active, zero-shot 24-frame
+    # roll. Loading v9.1 must not adopt or modify those records.
+    old = {}
+    for seq, name in enumerate((rb"B:\R9FILMA.DAT", rb"B:\R9FILMB.DAT")):
+        body = struct.pack(
+            "<4sIII4B", b"R9A2", seq, 123, 0x40000006, 24, 0, 1, 1
+        ).ljust(508, b"\0")
+        old[name] = body + struct.pack("<I", crc32(body))
+    d = Bench(fw, sym, old.copy())
+    d.fire(OFF)
+    assert d.state()[-1] == EMPTY
+    assert d.invoke("roll_load", 0x40000006, 24)
+    assert d.invoke("roll_rewind")
+    d.reboot()
+    d.fire(OFF)
+    assert d.state()[-1] == EMPTY
+    assert all(d.card[k] == v for k, v in old.items())
     d = Bench(fw, sym, {SLOTS[0]: b"unrelated"})
     assert not d.invoke("roll_load", 6, 12)
     assert d.card == {SLOTS[0]: b"unrelated"}
     print(
         "ARM journal: both rolls, 36 verified writes, resume after each frame, "
-        "rename, duplicate/wrong token, end lock, reset and recovery, 13 fault cases OK"
+        "rename, duplicate/wrong token, end lock, reset and recovery, 13 capture and 5 load fault cases OK"
     )
-    return {"frames": 36, "rolls": [12, 24], "faults": len(failures) + 2}
+    return {
+        "frames": 36,
+        "rolls": [12, 24],
+        "faults": len(failures) + 2,
+        "load_faults": 5,
+    }
 
 
 if __name__ == "__main__":

@@ -15,12 +15,12 @@ extern void hp_hint(void*,void*);
 #define CURRENT ((volatile U *)0x0809cd28)
 #define FILMS ((const H *const *)0x0809ccb4)
 #define W(x) ((const H*)u##x)
-enum { MODE, FILM, LENGTH, STRENGTH, WB, GRAIN, VIGNETTE, DATE, LIVE, BRACKET,
-       SAVE1, GET1, SAVE2, GET2, REWIND, EXIT, COUNT };
+enum { FILM, LENGTH, STRENGTH, WB, GRAIN, VIGNETTE, DATE, LIVE, BRACKET,
+       SAVE1, GET1, SAVE2, GET2, REWIND, MODE, EXIT, COUNT };
 static const H *const titles[]={
-    W("Mode    "), W("Film    "), W("Frames    "), W("Strength    "), W("WB Shift    "),
+    W("Film    "), W("Frames    "), W("Strength    "), W("WB Shift    "),
     W("Grain    "), W("Vignette    "), W("Stamp    "), W("Live Preview    "), W("Bracket    "),
-    W("Save C1"), W("Recall C1"), W("Save C2"), W("Recall C2"), W("Rewind..."), W("EXIT")
+    W("Save C1"), W("Recall C1"), W("Save C2"), W("Recall C2"), W("Rewind..."), W("Mode    "), W("EXIT")
 };
 static const H *const values[]={
     W("Off"),W("On"),W("12"),W("24"),W("100%"),W("75%"),W("50%"),
@@ -48,20 +48,23 @@ static H *append(H *p,const H *s) {
 }
 void analog_refresh(Tab *t){
     if(!t->rows) return;
-    unsigned busy=roll.status!=ROLL_EMPTY;
+    unsigned busy=roll.frames!=0;
     U r=norm(busy?roll.recipe:draft);
     U g=r>>24&3,v=r>>26&3;
-    U val[]={0,0,(busy?roll.frames:length)==12?2:3,4+(r>>8&3),7+(r>>16&3),
+    U val[]={0,(busy?roll.frames:length)==12?2:3,4+(r>>8&3),7+(r>>16&3),
              g?9+g:0,v?11+v:0,14+(r>>28&1),!(r>>30&1),r>>29&1};
     for(U i=0;i<t->n;++i){
         Row *row=t->rows[i];
-        row->dim=(busy && i>MODE && i<REWIND) || (!busy && i==REWIND)
+        row->dim=(busy && i<REWIND) || (!busy && i==REWIND)
             || (roll.status==ROLL_SAVING && i!=EXIT);
         const H *s=titles[i];
         if(i==REWIND && confirm) s=W("OK to rewind?");
         H *p=append(row->label,s);
         if(i==MODE){
-            const H *value=failed?W("SD error"):roll.status==ROLL_CHECK?W("Check roll"):
+            const H *value=failed?
+                (roll_error==1?W("SD open"):roll_error==2?W("SD write"):
+                 roll_error==3?W("SD close"):roll_error==4?W("SD verify"):
+                 roll_error==5?W("SD pair"):W("SD error")):roll.status==ROLL_CHECK?W("Check roll"):
                 roll.status==ROLL_SAVING?W("Saving"):roll.active?
                 (roll.status==ROLL_END?W("End of roll"):W("On")):busy?W("Resume"):W("Off");
             append(p,value);
@@ -91,7 +94,7 @@ void analog_build(Tab *t){
     if(!draft) draft=norm(CURRENT[0]);
     analog_refresh(t);
 }
-static void setfilm(U r) { draft=norm(r); CURRENT[0]=draft; }
+static void setfilm(U r) { draft=norm(r); }
 static void adj(U i,int d){
     U r=draft;
     switch(i){
@@ -124,15 +127,15 @@ void analog_action(U *w,int d){
     if(t->rows[i]->dim) return;
     if(i!=REWIND) confirm=0;
     if(d && (i==MODE || i>=SAVE1)) return;
-    failed=0;
+    failed=roll_error=0;
     if(i==MODE){
         if(!roll_open()) failed=1;
         else if(roll.active) {
-            if(!roll_mode(0)) failed=1;
+            if(!(roll.used || roll.status!=ROLL_READY ? roll_mode(0) : roll_rewind())) failed=1;
             else CURRENT[0]=digital;
         } else {
             digital=CURRENT[0];
-            U r=(draft&~(1u<<29))|(1u<<30);
+            U r=(draft&0x1fffffffu)|(1u<<30);
             if(roll.status==ROLL_EMPTY ? !roll_load(r,length) : !roll_mode(1)) failed=1;
             else CURRENT[0]=roll.recipe;
         }

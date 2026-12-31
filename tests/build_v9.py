@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v9")
+BUILD = Path("build/film-v9-1")
 BOUNDS = {
     ".menu": (0x142C18, 0x1448A8),
     ".lcd": (0x25D374, 0x25E1E4),

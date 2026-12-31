@@ -6,6 +6,7 @@ typedef struct {
 } Roll;
 enum { ROLL_EMPTY, ROLL_READY, ROLL_SAVING, ROLL_END, ROLL_CHECK };
 extern volatile Roll roll;
+extern unsigned char roll_error;
 int roll_open(void);
 int roll_load(unsigned recipe, unsigned frames);
 int roll_mode(int on);
