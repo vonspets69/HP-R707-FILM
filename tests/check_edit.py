@@ -100,7 +100,7 @@ def check(elf, firmware, photo=None, mode="2"):
     if not __debug__:
         raise RuntimeError("Run with Python assertions enabled")
     mode = int(mode)
-    if mode not in range(9):
+    if mode not in range(15):
         raise ValueError(mode)
     if photo:
         with Image.open(photo) as image:
@@ -137,6 +137,12 @@ def check(elf, firmware, photo=None, mode="2"):
         "katu",
         "provia",
         "xtra",
+        "astia",
+        "classic_neg",
+        "reala",
+        "bleach",
+        "pro_hi",
+        "pro_std",
     )
     peak = 0
     for start in range(0, HEIGHT, 64):

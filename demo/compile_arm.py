@@ -42,7 +42,7 @@ subprocess.run(
         "firmware/ipipe.c",
         "firmware/still.c",
         "-o",
-        "build/film-arm.elf",
+        sys.argv[2] if len(sys.argv) > 2 else "build/film-arm.elf",
     ],
     cwd=root,
     check=True,

@@ -2,15 +2,17 @@
 
 A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare seven film looks with the camera JPEG.
 
+**[Film v7 adds six looks to Capture → Color](docs/film-v7.md).** The camera menu now offers 13 film looks alongside Full Color, Black & White and Sepia. V7 retains the [v6 startup image](docs/film-v6.md). ARM emulation covered all 240 changes between the 16 settings, EXIF names and both saved previews. Testing on the camera is pending.
+
 **[Film v5 passed a seven-shot test on one R707](docs/film-v5.md#camera-test).** Each JPEG, its 320 × 240 preview and its 160 × 120 EXIF thumbnail matched the selected look. Acros was monochrome at all three sizes. The owner reported no freezes during this series. Longer-term stability remains unverified.
 
-This repository contains the [firmware source](firmware/README.md), tests and desktop tools. HP firmware, assembled update files and personal photos stay private. Recovery after an interrupted update remains unverified.
+This repository contains the [firmware source](firmware/README.md), tests and desktop tools. The [Film v7 prerelease](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v7) provides the modified R707 update as a separate download. The original HP package and personal photos stay out of the repository. **Experimental firmware can leave the camera unable to boot. Recovery after an interrupted update remains unverified.**
 
-## Film v3 through v5 capture
+## Film v7 capture
 
 Choose **Capture → Color** for the JPEG look. Select **Image Quality → 5MP RAW + JPEG** to retain the sensor mosaic inside the same file. Selecting an ordinary JPEG preset clears the RAW flag. Keep ENRAW.XYZ off the card for a JPEG default. Each new JPEG uses EXIF ImageDescription for the selected Color label. ISO remains independent.
 
-In v5, press **OK** to apply Color. The live viewfinder uses Full Color for film looks. Both previews stored in the JPEG use the [v4 palettes](docs/film-v4.md).
+Press **OK** to apply Color. The live viewfinder uses Full Color for film looks. The main JPEG and both saved previews use the committed look. The desktop gallery below still displays the original seven looks.
 
 ## Stock capture
 
@@ -62,13 +64,13 @@ The DNG is written next to the input. Different existing DNGs are protected. Rep
 - `python cube.py developed.jpg look.cube result.png` applies a local normalized 3D LUT to an sRGB image. The LUT should expect sRGB input and produce sRGB output. Sizes 2–65, unit domain, red index fastest. No log encoding or gamut conversion is applied.
 - `python -m unittest discover -s tests -p "test_dng.py"` runs synthetic round-trip tests.
 
-Velvia 100, Provia 100F and X-TRA 400 are compact approximations fitted to [M-Film tables](https://github.com/HNGSeries/mfilm-canon-film-simulation/tree/main/ml-dev/films/spektra) derived from [spektrafilm by Andrea Volpato](https://github.com/andreavolpato/spektrafilm). Modified by M-Film and HP R707 FILM under [CC BY-SA 4.0](profiles/SPEKTRAFILM_LICENSE.txt). Keep the [change history](profiles/CHANGELOG.txt) with the profiles. The other four looks interpret [Fujifilm's descriptions](https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/). The [original fits](docs/film-v3.md) were retuned for v4. Fidelity to physical film or a Fujifilm camera has not been measured.
+Velvia 100, Provia 100F and X-TRA 400 are compact approximations fitted to [M-Film tables](https://github.com/HNGSeries/mfilm-canon-film-simulation/tree/main/ml-dev/films/spektra) derived from [spektrafilm by Andrea Volpato](https://github.com/andreavolpato/spektrafilm). Modified by M-Film and HP R707 FILM under [CC BY-SA 4.0](profiles/SPEKTRAFILM_LICENSE.txt). Keep the [change history](profiles/CHANGELOG.txt) with the profiles. The other ten camera looks interpret [Fujifilm's descriptions](https://fujifilm-dsc.com/en/manual/x-t5/menu_shooting/image_quality_setting/). The [original fits](docs/film-v3.md) were retuned for v4. Fidelity to physical film or a Fujifilm camera has not been measured.
 
 [Suomenkielinen pikaohje](docs/fi.md)
 
 ## Camera menu development
 
-**Capture → Color** keeps Full Color, Black & White and Sepia. Seven looks follow the stock entries. The selection runs in the ARM and browser demos. [Startup and recovery findings](docs/startup.md) explain the remaining hardware work.
+**Capture → Color** keeps Full Color, Black & White and Sepia. Thirteen looks follow the stock entries. The selection runs in the ARM and browser demos. [Startup and recovery findings](docs/startup.md) explain the remaining hardware work.
 
 [Build the offline Capture → Color menu](docs/menu.md) to try the C selection logic in a browser. No camera connection needed.
 

@@ -44,6 +44,25 @@ def words(u, address, *values):
     u.mem_write(address, struct.pack(f"<{len(values)}I", *values))
 
 
+V7_NAMES = (
+    "ASTIA/SOFT",
+    "CLASSIC Neg.",
+    "REALA ACE",
+    "ETERNA BLEACH BYPASS",
+    "PRO Neg. Hi",
+    "PRO Neg. Std",
+)
+
+
+def read_label(u, ptr):
+    # The EXIF writer shares the display name and has 24 bytes including NUL.
+    raw = bytes(u.mem_read(ptr, 48))
+    end = next(i for i in range(0, 48, 2) if raw[i : i + 2] == b"\0\0")
+    name = raw[:end].decode("utf-16le")
+    assert name.isascii()
+    return name
+
+
 def menu(u):
     # Start in the original HP list dispatch. Stop at its layout routine.
     u.reg_write(UC_ARM_REG_SP, STACK)
@@ -55,17 +74,14 @@ def menu(u):
     u.ctl_remove_cache(ORIGIN + 0x285644, ORIGIN + 0x285648)
     run(u, 0x2844A0, 0x285644)
     addresses = []
-    for i in range(12):
+    for i in range(18):
         addresses.append(
             int.from_bytes(u.mem_read(u.reg_read(UC_ARM_REG_R1) + 4 * i, 4), "little")
         )
         if not addresses[-1]:
             break
     assert addresses[-1] == 0
-    return [
-        bytes(u.mem_read(p, 32)).decode("utf-16le").split(chr(0))[0]
-        for p in addresses[:-1]
-    ]
+    return [read_label(u, p) for p in addresses[:-1]]
 
 
 def layout(u, native, expected, labels, packed):
@@ -107,7 +123,7 @@ def layout(u, native, expected, labels, packed):
         elif off == 0x28615C:
             row, selected = struct.unpack("<II", uc.mem_read(sp + 8, 8))
             ptr = uc.reg_read(UC_ARM_REG_R2)
-            text = bytes(uc.mem_read(ptr, 32)).decode("utf-16le").split(chr(0))[0]
+            text = read_label(uc, ptr)
             requests.append((row, text, selected))
             result = children + row * 256
             words(uc, result + 0x40, ptr)
@@ -362,6 +378,7 @@ def check_loaded(u, *photos, packed=False):
         "Classic Chrome",
         "Provia 100F",
         "X-TRA 400",
+        *(V7_NAMES if len(labels) == 17 else ()),
         "Help...",
     ]
     print("HP Color list:", ", ".join(labels))
@@ -370,7 +387,8 @@ def check_loaded(u, *photos, packed=False):
     mix, shared, curves = setup(u, 0, matrix)
     assert mix == matrix and shared and curves[0] == tuple(RAMP[:129])
     seen = set()
-    for row in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0]:
+    help_row = len(labels) - 1
+    for row in [*range(help_row), 0]:
         native, raw = choose(u, row)
         assert (native, raw) == (row if row < 3 else 0, 0)
         layout(u, native, row, labels, packed)
@@ -384,12 +402,12 @@ def check_loaded(u, *photos, packed=False):
             assert len(set(curves)) == (1 if row == 5 else 3)
             seen.add(mix)
         print(labels[row], "stock", native, "raw", raw, "curves", 1 if shared else 3)
-    assert len(seen) == 7
+    assert len(seen) == help_row - 3
     print("HP row creation, selection highlight and Color flag passed")
     if packed:
-        for row in (3, 4, 5, 6, 7, 8, 9, 1, 2, 0):
+        for row in (*range(3, help_row), 1, 2, 0):
             assert confirm(u, row, key=12) is None
-            assert confirm(u, 10) is None
+            assert confirm(u, help_row) is None
             native, raw = confirm(u, row)
             assert (native, raw) == (row if row < 3 else 0, 0)
             layout(u, native, row, labels, packed)

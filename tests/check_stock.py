@@ -100,7 +100,7 @@ def check(elf, firmware):
             else:
                 assert rows == tuple(matrix)
             app.mem_write(BASE, data)
-            for mode in range(9):
+            for mode in range(15):
                 if mode == 1:
                     app.mem_write(PLAN, struct.pack("<II", 1, 1))
                 else:

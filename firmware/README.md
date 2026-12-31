@@ -1,6 +1,10 @@
 # R707 firmware development
 
-First milestone • portable C99 film pipeline. The platform selects a film_plan once per frame. film_row operates in place on RGB8 rows after conversion to display space and before JPEG encoding. No heap or full-frame scratch buffer is used. RAW_JPEG requests retention through a flag. Storage is the responsibility of the caller. The API does not control hardware.
+See [Film v7](../docs/film-v7.md) for the camera build and [Film v6](../docs/film-v6.md) for the startup image tests.
+
+## Portable C pipeline
+
+The platform selects a film_plan once per frame. film_row operates in place on RGB8 rows after conversion to display space and before JPEG encoding. No heap or full-frame scratch buffer is used. RAW_JPEG requests retention through a flag. Storage is the responsibility of the caller. The API does not control hardware.
 
 ## Verify
 
@@ -13,7 +17,7 @@ python tests/test_colors.py build/test
 zig cc -std=c99 -Wall -Werror -target arm-freestanding-eabi -mcpu=arm9tdmi -Os -ffreestanding -c firmware/film.c -o build/film.o
 ```
 
-Windows users can substitute zig cc for cc and use build/test.exe. Tests compare nine low-level plans across 4,096 RGB triplets each. A one-code tolerance permits integer rounding.
+Windows users can substitute zig cc for cc and use build/test.exe. Tests compare 15 low-level plans across 4,096 RGB triplets each. A one-code tolerance permits integer rounding.
 
 The ARM9TDMI object is a portability check only. No linker layout, boot image or device compatibility is implied. A target port still needs a verified board configuration, startup and recovery, camera drivers, a validated RGB processing stage, menu integration and power management. Preserve sensor calibration and battery safety. Do not flash object files.
 

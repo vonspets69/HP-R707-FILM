@@ -75,10 +75,10 @@ def check(elf, firmware):
     original = [text[i] for i in ids[:4]]
     assert original == ["Full Color", "Black & White", "Sepia", "Help..."]
     labels = []
-    for row in range(11):
+    for row in range(17):
         value = call(app, sym["menu_id"], row)
         ptr = call(app, sym["menu_label"], value)
-        labels.append(bytes(app.mem_read(ptr, 16)).split(b"\0")[0].decode())
+        labels.append(bytes(app.mem_read(ptr, 24)).split(b"\0")[0].decode())
     assert labels[:3] + labels[-1:] == original
     assert labels[3:-1] == [
         "Nostalgic Neg.",
@@ -88,6 +88,12 @@ def check(elf, firmware):
         "Classic Chrome",
         "Provia 100F",
         "X-TRA 400",
+        "ASTIA/SOFT",
+        "CLASSIC Neg.",
+        "REALA ACE",
+        "ETERNA BLEACH BYPASS",
+        "PRO Neg. Hi",
+        "PRO Neg. Std",
     ]
     print(
         f"Color {selector:#x}, list {list_id:#x}, three selections, original rows and Help verified"

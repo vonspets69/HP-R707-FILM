@@ -29,7 +29,7 @@ def check(data, prior=False, commit_only=False):
     words(u, parent + 0x20, 0x56)
     words(u, parent + 0x84, BASE)
     labels = menu(u)
-    help_row = 9 if prior else 10
+    help_row = 9 if prior else (16 if len(labels) == 17 else 10)
     require(len(labels) == help_row + 1, "Unexpected row count")
     captured = []
 

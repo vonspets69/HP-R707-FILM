@@ -14,6 +14,7 @@ parser.add_argument(
     action="store_true",
     help="Share duplicate icons in the offline application",
 )
+parser.add_argument("--out-dir", type=Path, default=Path("build"))
 args = parser.parse_args()
 fw = args.stock.read_bytes()
 layout = "packed" if args.packed else "lab"
@@ -29,6 +30,7 @@ build.mkdir(exist_ok=True)
 camera = fw[0x2838:0x560EC] + fw[0x56238:0x348A10]
 if len(camera) != 0x34608C:
     raise ValueError("Application layout mismatch")
+args.out_dir.mkdir(parents=True, exist_ok=True)
 temp = build / "camera-private.bin"
 with temp.open("xb") as stream:
     stream.write(camera)
@@ -58,7 +60,7 @@ try:
             "firmware/color_lab.c",
             "demo/color_lab.S",
             "-o",
-            str(build / output),
+            str(args.out_dir / output),
         ],
         cwd=root,
         check=True,

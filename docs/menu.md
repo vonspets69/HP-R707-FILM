@@ -24,7 +24,13 @@ The [offline ARM test](../tests/check_color.py) isolates these dispatches, subst
 | 8 | Classic Chrome | Full Color | 6 |
 | 9 | Provia 100F | Full Color | 7 |
 | 10 | X-TRA 400 | Full Color | 8 |
-| 11 | Help... | Retain selection | no change |
+| 11 | ASTIA/SOFT | Full Color | 9 |
+| 12 | CLASSIC Neg. | Full Color | 10 |
+| 13 | REALA ACE | Full Color | 11 |
+| 14 | ETERNA BLEACH BYPASS | Full Color | 12 |
+| 15 | PRO Neg. Hi | Full Color | 13 |
+| 16 | PRO Neg. Std | Full Color | 14 |
+| 17 | Help... | Retain selection | no change |
 
 1. Initialize the session with menu_init. On entry call menu_open_color with the regular capture selector and current stock Color. Forward UNHANDLED to the host. Keep recipe IDs separate from HP settings.
 2. Use menu_id(row) and menu_label(id) in the display list. Move the highlight with MENU_UP and MENU_DOWN. MENU_OK commits, MENU_CANCEL restores, and SHOW_HELP leaves the previous choice intact. The browser approximates the two stock effects from luma and tint.
@@ -33,13 +39,13 @@ The [offline ARM test](../tests/check_color.py) isolates these dispatches, subst
 
 ## Live View on the camera
 
-[Film v5](film-v5.md) applies Color on OK. Browsing and restoring the Color list leave the current setting alone. The film looks use Full Color for the live viewfinder. The two saved previews carry the selected look. For the current packed build run `python -B tests/check_live_color.py build/R707-FILM-OFFLINE-UNVERIFIED.fwi --commit-only`.
+[Film v5](film-v5.md) applies Color on OK. Browsing and restoring the Color list leave the current setting alone. The film looks use Full Color for the live viewfinder. The two saved previews carry the selected look. For [v7](film-v7.md) run `python -B tests/check_live_color.py build/film-v7/R707-FILM-v7-UNVERIFIED.fwi --commit-only`.
 
 Film v2 mapped Color choices to HP values on OK. The separate handler for highlighting or restoring a row still sent its raw index to HP setting 0x38. Emulation reproduced indices 3 through 8 in this path. HP provides three stock choices. The owner observed monochrome Live View persisting after selection.
 
 Film v3 translates the value at file offset 0x25C7C8 during both highlighting and restoration. Full Color, Black & White and Sepia retain their stock behavior. All seven looks request Full Color for Live View. This avoids passing extra indices to HP. It does not render the seven custom looks on the LCD. The still-image transform continues to use the committed Film choice.
 
-For archived v3 or v4 builds, omit `--commit-only` and supply the corresponding archived file. Add `--v2 build/film-v2/R707-FILM-OFFLINE-UNVERIFIED.fwi` if you have the archived v2. The test exercises 110 highlight and restore pairs for v3 through v5 and 90 for v2 with mock focus, row and localized Help lookup services. It checks the outgoing Color value at the dispatcher, Film state and the RAW flag. The effect on an actual viewfinder remains unverified.
+For archived v3 or v4 builds, omit `--commit-only` and supply the corresponding archived file. Add `--v2 build/film-v2/R707-FILM-OFFLINE-UNVERIFIED.fwi` if you have the archived v2. The test exercises 272 highlight and restore pairs for v7, 110 for v3 through v6 and 90 for v2 with mock focus, row and localized Help lookup services. It checks the outgoing Color value at the dispatcher, Film state and the RAW flag. The effect on an actual viewfinder remains unverified.
 
 Four v2 photos included full sensor mosaics. All four had identical EXIF DeviceSettingDescription values. Film v2 did not record a Film recipe name. Comparing each main JPEG with its embedded H3X0 preview suggested Street in one case and Evening in two. One preview already matched its sepia-toned JPEG closely. These are estimates based on the output. The embedded preview and the live LCD are separate observations.
 
@@ -58,4 +64,4 @@ python demo/build.py
 
 Open build/menu.html in a browser. Supply a local JPEG path to demo/build.py to embed a personal preview instead of color bars. Keep that HTML private. The demo uses the same menu and film C sources compiled to WebAssembly, with a separate RGB buffer on the host. It does not emulate HP hardware. Arrow keys move the highlight, Enter opens or confirms, Escape cancels. Testilaukaisu shows a still using the saved choice.
 
-The native tests exercise all 100 pairs of saved and candidate modes, wraparound, cancellation, preview-only behavior, snapshot isolation, invalid inputs and RAW flags. ARM compilation checks code portability only.
+The native tests exercise all 256 pairs of saved and candidate modes, wraparound, cancellation, preview-only behavior, snapshot isolation, invalid inputs and RAW flags. ARM compilation checks code portability only.

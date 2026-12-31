@@ -3,6 +3,7 @@
 #include "menu.h"
 #include "ipipe.h"
 
+_Static_assert(COLOR_COUNT == 16 && ILTA == 2, "Check ARM Color row bounds");
 extern void hp_list(void *view, const uint16_t *const *rows, unsigned flags);
 
 extern const uint16_t *const color_rows[COLOR_ROWS + 1];
@@ -32,12 +33,12 @@ unsigned color_commit(unsigned row) {
     return saved <= HP_SEPIA ? saved : HP_FULL;
 }
 
-/* The seven film rows follow the three HP rows. Only the JPEG pipeline
+/* The film rows follow the three HP rows. Only the JPEG pipeline
  * uses these tables, even when HP appends an APP7 mosaic. */
 #ifndef R707_PACKED
 enum film_action color_finish(uint16_t *bank) {
     if (saved < 3 || saved >= COLOR_COUNT) return FILM_ORIGINAL;
-    /* Rows 3..9 correspond to contiguous recipe IDs 2..8. */
+    /* Rows starting at 3 correspond to contiguous recipe IDs starting at 2. */
     struct film_plan plan = {(enum film_mode)(saved-1), 0};
     unsigned shared=bank[0xaa/2];
     if (shared>1) return FILM_INVALID;

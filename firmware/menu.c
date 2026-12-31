@@ -5,7 +5,17 @@
     X(NORMAL, "Full Color") X(COLOR_BW, "Black & White") X(COLOR_SEPIA, "Sepia") \
     X(ILTA, "Nostalgic Neg.") X(SATAMA, "Eterna Cinema") X(HOPEA, "Acros") X(DIA, "Velvia 100") \
     X(KATU, "Classic Chrome") X(PROVIA, "Provia 100F") X(XTRA, "X-TRA 400") \
+    X(ASTIA, "ASTIA/SOFT") \
+    X(CLASSIC_NEG, "CLASSIC Neg.") \
+    X(REALA, "REALA ACE") \
+    X(BLEACH, "ETERNA BLEACH BYPASS") \
+    X(PRO_HI, "PRO Neg. Hi") \
+    X(PRO_STD, "PRO Neg. Std") \
     X(COLOR_HELP, "Help...")
+
+#define FITS_EXIF(id, text) _Static_assert(sizeof(text) <= 24, "EXIF name too long");
+COLOR_OPTIONS(FITS_EXIF)
+#undef FITS_EXIF
 
 #define LABEL(id, text) [id]=text,
 #define ID(id, text) id,

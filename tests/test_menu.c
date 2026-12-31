@@ -13,8 +13,10 @@ static void check(const struct film_menu *m, enum frame_use use, unsigned id) {
 
 int main(void) {
     const char *names[] = {"Full Color","Black & White","Sepia","Nostalgic Neg.","Eterna Cinema",
-                           "Acros","Velvia 100","Classic Chrome","Provia 100F","X-TRA 400"};
-    unsigned ids[] = {NORMAL,COLOR_BW,COLOR_SEPIA,ILTA,SATAMA,HOPEA,DIA,KATU,PROVIA,XTRA};
+                           "Acros","Velvia 100","Classic Chrome","Provia 100F","X-TRA 400",
+                           "ASTIA/SOFT", "CLASSIC Neg.", "REALA ACE", "ETERNA BLEACH BYPASS", "PRO Neg. Hi", "PRO Neg. Std"};
+    unsigned ids[] = {NORMAL,COLOR_BW,COLOR_SEPIA,ILTA,SATAMA,HOPEA,DIA,KATU,PROVIA,XTRA,
+                      ASTIA,CLASSIC_NEG,REALA,BLEACH,PRO_HI,PRO_STD};
     struct film_menu m;
     menu_init(&m);
     assert(!m.open && m.saved==NORMAL && !menu_label(COLOR_ROWS));
@@ -65,6 +67,6 @@ int main(void) {
     struct color_selection selection;
     assert(menu_key(&m,MENU_OK)==UNHANDLED);
     assert(menu_color(NULL,STILL,&selection)==-1 && menu_color(&m,STILL,NULL)==-1);
-    puts("100 Capture / Color transitions passed");
+    printf("%d Capture / Color transitions passed\n", COLOR_COUNT * COLOR_COUNT);
     return 0;
 }

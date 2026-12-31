@@ -57,9 +57,9 @@ def handler(data):
     }
 
 
-def transitions():
+def transitions(count=10):
     """Eulerian circuit over all distinct pairs of selectable rows."""
-    edges = {i: [j for j in range(10) if i != j] for i in range(10)}
+    edges = {i: [j for j in range(count) if i != j] for i in range(count)}
     edges[0].remove(5)
     edges[0].append(5)
     stack = [0]
@@ -71,7 +71,8 @@ def transitions():
             path.append(stack.pop())
     path.reverse()
     require(
-        path[:2] == [0, 5] and len(set(itertools.pairwise(path))) == 90,
+        path[:2] == [0, 5]
+        and len(set(itertools.pairwise(path))) == count * (count - 1),
         "Transition coverage",
     )
     return path[1:]
@@ -128,7 +129,9 @@ def check(data, previous=False):
     for site in [0x228A74, 0x22BD50, 0x22BD64]:
         u.hook_add(UC_HOOK_CODE, mock, begin=ORIGIN + site, end=ORIGIN + site)
     results = {}
-    for row in transitions():
+    count = len(labels) - 1
+    require(count in (10, 16) or previous, "Color list length")
+    for row in transitions(count):
         words(u, timer + 16, 0)
         expected = row if row < 3 else 0
         # Unicorn may reuse the dispatcher block from the prior continuation.
@@ -175,7 +178,7 @@ def check(data, previous=False):
         )
         layout(u, expected, row, labels, True)
     require(
-        len({results[i] for i in range(10)}) == 10,
+        len({results[i] for i in range(count)}) == count,
         "Color separation",
     )
     return {
@@ -183,8 +186,8 @@ def check(data, previous=False):
         "cpu": "TI925T",
         "clz_count": len(clz),
         "rows": labels,
-        "distinct_transitions": 90,
-        "distinct_color_outputs": 10,
+        "distinct_transitions": count * (count - 1),
+        "distinct_color_outputs": count,
         "timer_event": 7,
         "hardware": False,
         "mocked": [

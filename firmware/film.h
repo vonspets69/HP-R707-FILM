@@ -3,7 +3,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
-enum film_mode { NORMAL, RAW_JPEG, ILTA, SATAMA, HOPEA, DIA, KATU, PROVIA, XTRA, MODE_COUNT };
+enum film_mode { NORMAL, RAW_JPEG, ILTA, SATAMA, HOPEA, DIA, KATU, PROVIA, XTRA,
+                 ASTIA, CLASSIC_NEG, REALA, BLEACH, PRO_HI, PRO_STD, MODE_COUNT };
 struct film_plan {
     enum film_mode mode;
     int keep_raw;

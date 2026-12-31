@@ -83,7 +83,7 @@ def product(a, b):
 
 
 # UI IDs map to HP effects or recipes. RAW is controlled by Image Quality.
-COLOR_IDS = (0, 1, 9, 2, 3, 4, 5, 6, 7, 8)
+COLOR_IDS = (0, 1, 15, *range(2, 15))
 LABELS = (
     "Full Color",
     "Black & White",
@@ -94,6 +94,12 @@ LABELS = (
     "Classic Chrome",
     "Provia 100F",
     "X-TRA 400",
+    "ASTIA/SOFT",
+    "CLASSIC Neg.",
+    "REALA ACE",
+    "ETERNA BLEACH BYPASS",
+    "PRO Neg. Hi",
+    "PRO Neg. Std",
     "Sepia",
 )
 
@@ -106,9 +112,9 @@ def select(u, sym, choice):
     assert call(u, sym["menu_key"], MENU, 3) == 2
     assert call(u, sym["menu_color"], MENU, 1, PLAN) == 0
     assert struct.unpack("<3I", u.mem_read(PLAN, 12)) == (
-        choice if 2 <= choice < 9 else 0,
+        choice if 2 <= choice < 15 else 0,
         0,
-        {1: 1, 9: 2}.get(choice, 0),
+        {1: 1, 15: 2}.get(choice, 0),
     )
 
 
@@ -126,7 +132,7 @@ def check(elf, firmware=None):
         assert bytes(u.mem_read(label, len(expected))) == expected
         select(u, sym, choice)
     count = 0
-    for mode in range(9):
+    for mode in range(15):
         if mode == 1:
             u.mem_write(PLAN, struct.pack("<II", 1, 1))
         else:

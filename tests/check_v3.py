@@ -102,16 +102,15 @@ def exif(u):
     return bytes(u.mem_read(dst + 16, 1024))
 
 
-def main():
+def check(data, expected=10):
     if not __debug__:
         raise RuntimeError("Enable assertions")
-    data = Path("build/R707-FILM-OFFLINE-UNVERIFIED.fwi").read_bytes()
     u = boot(data)
     original = Path("../HP-R707/unpacked/tahiPP1t.fwi").read_bytes()
     base = exif(boot(original))
     labels(u)
     colors = menu(u)[:-1]
-    assert len(colors) == 10
+    assert len(colors) == expected
     for i in range(6):
         quality(u, 6)
         focus(u, 0, 6)
@@ -150,9 +149,9 @@ def main():
         quality(u, 6 if not raw else 0)
     print(hashlib.sha256(data).hexdigest())
     print(
-        "Quality list, 12 preset changes, 20 independent JPEG/RAW settings and IFD0 names verified"
+        f"Quality list, 12 preset changes, {2 * expected} independent JPEG/RAW settings and IFD0 names verified"
     )
 
 
 if __name__ == "__main__":
-    main()
+    check(Path("build/R707-FILM-OFFLINE-UNVERIFIED.fwi").read_bytes())

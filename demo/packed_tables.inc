@@ -9,7 +9,7 @@ color_finish:
     ldr r2,=saved
     ldrb r2,[r2]
     subs r2,r2,#3
-    cmp r2,#6
+    cmp r2,#LAST_RECIPE
     bxhi lr
     ldrh r3,[r0,#-2]
     cmp r3,#1

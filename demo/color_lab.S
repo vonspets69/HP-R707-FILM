@@ -1,5 +1,7 @@
 /* Local application only. Keep the two original mapped segments contiguous.
  * These imports rely on the exact build checked by link_color.py. */
+#define LAST_COLOR_ROW 15
+#define LAST_RECIPE (LAST_COLOR_ROW - 3)
 .syntax unified
 .arm
 #ifdef R707_PACKED
@@ -81,7 +83,7 @@ finish_setup:
 selected_row:
 #ifdef R707_PACKED
     ldrh r2,[r4,#0xa4]
-    cmp r2,#9
+    cmp r2,#LAST_COLOR_ROW
     ldr ip,=saved
     strbls r2,[ip]
     cmp r2,#2
@@ -148,7 +150,7 @@ initial_row:
     ldr ip,=saved
     ldrb ip,[ip]
     sub ip,ip,#3
-    cmp ip,#6
+    cmp ip,#LAST_RECIPE
     addls r5,ip,#3
     b hp_after_initial
 #endif
@@ -166,7 +168,7 @@ exif_name:
     bne 2f
     ldr r0,=saved
     ldrb r0,[r0]
-    cmp r0,#9
+    cmp r0,#LAST_COLOR_ROW
     bhi 2f
     ldr r2,=color_rows
     ldr r2,[r2,r0,lsl #2]

@@ -22,7 +22,7 @@ def simulate(rgb, matrix, curves):
 
 def check(executable, rgb):
     data = subprocess.check_output([executable, "--dump"], text=True)
-    settings = np.fromstring(data, sep=" ", dtype=np.int32).reshape(9, 396)
+    settings = np.fromstring(data, sep=" ", dtype=np.int32).reshape(15, 396)
     print(
         f"{rgb.shape[1]} x {rgb.shape[0]} RGB8, maximum and mean absolute channel error"
     )
@@ -37,6 +37,12 @@ def check(executable, rgb):
             "katu",
             "provia",
             "xtra",
+            "astia",
+            "classic_neg",
+            "reala",
+            "bleach",
+            "pro_hi",
+            "pro_std",
         )
     ):
         matrix = settings[mode, :9].reshape(3, 3)

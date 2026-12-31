@@ -1,5 +1,13 @@
 # R707 FILM
 
+## Film v7
+
+[Film v7](film-v7.md) lisää **Capture → Color** -valikkoon kuusi profiilia. ASTIA/SOFT, CLASSIC Neg., REALA ACE, ETERNA BLEACH BYPASS, PRO Neg. Hi ja PRO Neg. Std täydentävät seitsemää aiempaa profiilia. Värit ovat omia tulkintoja. Valitse profiili OK-painikkeella. Nimi tallentuu kuvan EXIF-tietoihin. RAW + JPEG valitaan edelleen erikseen Image Quality -valikosta.
+
+[Film v7:n kokeiluversion lataus](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v7) on tarkoitettu vain R707-mallille. Päivitys voi tehdä kamerasta käynnistyskelvottoman. Palautusta keskeytyneen päivityksen jälkeen ei ole varmistettu.
+
+V7 säilyttää [v6:n käynnistyskuvan](film-v6.md). Emulaatiotestit läpäistiin. Pitkien nimien näkyminen, valikon vieritys ja vakaus kamerassa ovat vielä varmistamatta.
+
 ## Film v5
 
 [V5:n kameratestissä](film-v5.md#camera-test) kaikki seitsemän JPEG-kuvaa ja niiden 14 tallennettua esikatselukuvaa vastasivat EXIFiin merkittyä profiilia. Acros oli mustavalkoinen kaikissa kolmessa koossa. Kuuden yhteisen profiilin keskimääräinen RGB-ero pääkuvaan pieneni v4:stä v5:een isossa esikatselussa 16,2:sta 4,3:een ja EXIF-pikkukuvassa 17,5:stä 6,6:een asteikolla 0–255.
