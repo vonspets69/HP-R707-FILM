@@ -1,0 +1,378 @@
+"""Exercise the actual ARM hooks against an in-memory SD model.
+
+The HP JPEG writer close path, FileManager, rename and lookup, callback and
+roll overlay are original ARM code. The operating system, card, event dequeue,
+and CSI/DSP are stubs. No physical SD access or application startup is tested.
+"""
+
+import struct
+import sys
+from zlib import crc32
+
+from probe_af_ae import LR, PC, SP, STACK, STOP, E, R, get, put
+from unicorn import UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_ARM, Uc
+from v9_roll import HOOKS
+
+SLOTS = (rb"B:\R9FILMA.DAT", rb"B:\R9FILMB.DAT")
+OLD = rb"B:\DCIM\100HP707\HPIM1234.JPG"
+NEW = rb"B:\DCIM\100HP707\H1231234.JPG"
+SOI = b"\xff\xd8"
+BODY = bytes(range(250)) * 5 + b"\xff\xd9"
+CURRENT, GEN, WRITER, BLOCK, MANAGER = 0x809CD28, 0x10000, 0x12000, 0x1B000, 0x1C000
+TOKEN, DETAIL, NUM, ROOT, EVENT, STREAM = (
+    0x1D000,
+    0x1E000,
+    0x1F000,
+    0x20000,
+    0x21000,
+    0x22000,
+)
+EMPTY, READY, SAVING, END, CHECK = range(5)
+OFF, PRESS, RELEASE, STILL, SKIP = (
+    0x10000010,
+    0x28000002,
+    0x20000002,
+    0x10000040,
+    0x10000042,
+)
+
+
+class Bench:
+    def __init__(self, fw, sym, card=None):
+        self.sym = sym
+        self.card = {} if card is None else card
+        self.history = []
+        self.stream = None
+        self.fail = None
+        self.event = None
+        self.clock = 1001
+        self.queued = []
+        self.fw = fw
+        self.reboot()
+
+    def reboot(self):
+        self.u = u = Uc(UC_ARCH_ARM, UC_MODE_ARM)
+        u.mem_map(0x8000000, 0x370000, 5)
+        u.mem_write(0x8000000, self.fw[0x2838:0x560EC] + self.fw[0x56238:0x348A10])
+        u.mem_map(0x10000, 0x21000, 3)
+        u.mem_protect(0x834A000, 0x1D000, 3)
+        u.mem_protect(CURRENT & ~4095, 4096, 3)
+        u.mem_protect((E + 0x142518) & ~4095, 4096, 3)
+        # Overlay state and code can share the same 4 KiB RAM page.
+        for key in [
+            "opened",
+            "head",
+            "jpg",
+            "token",
+            "roll",
+            "final",
+            "pending",
+            "show",
+            "epoch",
+        ]:
+            u.mem_protect(self.sym[key] & ~4095, 4096, 7)
+        put(u, 0x834D274, "I", ROOT)
+        put(u, 0x834D288, "I", ROOT)
+        stubs = {
+            0x33464: self.open,
+            0x32EC0: self.close,
+            0x1B70D8: self.read,
+            0x334D8: self.write,
+            0x32F80: lambda *_: int(self.fail == "flush"),
+            0x1BD420: self.dequeue,
+            0x2F1C: lambda *_: self.clock,
+            0x1C5E00: self.post,
+            0x1C5EDC: self.post,
+            0x15ECC: self.photo_write,
+            0x16008: self.photo_close,
+            0x160A8: self.rename,
+            0x15DCC: lambda *_: 7,
+            0x15FA0: self.query,
+            0x32ADC: lambda *_: 12345678,
+            0x15924: lambda *_: NUM + 4,
+        }
+        for off in [
+            0x43F8,
+            0x4430,
+            0x1D396C,
+            0x1AACD0,
+            0x1BCAFC,
+            0x1BCA3C,
+            0x2EDD8,
+            0x1D0CB8,
+            0x1D4628,
+        ]:
+            stubs[off] = lambda *_: 0
+
+        def intercept(cpu, pc, n, callback):
+            res = callback(*[cpu.reg_read(R + i) for i in range(4)])
+            cpu.reg_write(R, res & 0xFFFFFFFF)
+            cpu.reg_write(PC, cpu.reg_read(LR))
+
+        for off, callback in stubs.items():
+            u.hook_add(UC_HOOK_CODE, intercept, callback, E + off, E + off)
+
+    def invoke(self, entry, *args, end=None):
+        u = self.u
+        u.reg_write(SP, STACK)
+        u.reg_write(LR, STOP)
+        u.mem_write(STACK, bytes(96))
+        for i, v in enumerate(args):
+            if i < 4:
+                u.reg_write(R + i, v)
+            else:
+                put(u, STACK + (i - 4) * 4, "I", v)
+        if isinstance(entry, str):
+            begin = self.sym[entry]
+            stop = STOP
+        else:
+            begin = E + entry
+            stop = E + (entry + 4 if end is None else end)
+        try:
+            u.emu_start(begin, stop, count=2_000_000)
+            assert u.reg_read(PC) == stop and u.reg_read(SP) == STACK
+        except Exception:
+            print(entry, "PC/LR", hex(u.reg_read(PC) - E), hex(u.reg_read(LR) - E))
+            raise
+        return u.reg_read(R)
+
+    def cstr(self, ptr):
+        return bytes(self.u.mem_read(ptr, 48)).split(b"\0", 1)[0]
+
+    def open(self, path, mode, *_):
+        assert self.stream is None
+        name, access = self.cstr(path), self.cstr(mode)
+        self.history.append((name, access))
+        assert access == b"rb" or name in SLOTS
+        if access == b"ab":
+            self.card.setdefault(name, b"")
+        if name not in self.card:
+            return 0
+        self.stream = name, access
+        self.pos = len(self.card[name]) if access == b"ab" else 0
+        put(self.u, STREAM, "4I", 0, 0, 0, 0x20000007)
+        return STREAM
+
+    def read(self, buf, stride, count, stream):
+        assert stream == STREAM and stride == 1
+        name, access = self.stream
+        assert access == b"rb"
+        data = self.card[name][self.pos : self.pos + count]
+        if not data:
+            fail = self.fail == "read" and name not in SLOTS
+            put(self.u, STREAM + 12, "I", 0x08000000 if fail else 0x04000000)
+        else:
+            self.u.mem_write(buf, data)
+        self.pos += len(data)
+        return len(data)
+
+    def write(self, buf, stride, count, stream):
+        assert stream == STREAM and stride == 1 and count == 512
+        name, access = self.stream
+        assert access in (b"r+b", b"ab") and name in SLOTS and self.pos == 0
+        data = bytes(self.u.mem_read(buf, count))
+        assert data[:4] == b"R9A2"
+        assert crc32(data[:-4]) == struct.unpack_from("<I", data, 508)[0]
+        if self.fail == "short":
+            self.card[name] = data[:10] + self.card[name][10:]
+            return 10
+        if self.fail == "commit" and data[19] == READY:
+            return 0
+        self.card[name] = data
+        return count
+
+    def close(self, stream, *_):
+        assert stream == STREAM
+        name, _ = self.stream
+        self.stream = None
+        return -1 if self.fail == "read_close" and name not in SLOTS else 0
+
+    def photo_write(self, fd, ptr, n, *_):
+        assert fd == 9
+        self.card[OLD] += bytes(self.u.mem_read(ptr, n))
+        return n
+
+    def photo_close(self, fd, *_):
+        assert fd in (7, 9)
+        return -1 if fd == 9 and self.fail == "close" else 0
+
+    def rename(self, old, new, *_):
+        assert (self.cstr(old), self.cstr(new)) == (OLD, NEW)
+        if self.fail == "rename":
+            return -1
+        self.card[NEW] = self.card.pop(OLD)
+        return 0
+
+    def query(self, fd, op, buf, *_):
+        assert fd == 7 and op == 0xF11E2004
+        name = b"B:" + self.cstr(get(self.u, buf, "I"))
+        if name not in self.card or self.fail == "lookup":
+            return -1
+        n = len(self.card[name]) + (self.fail == "size")
+        put(self.u, buf + 4, "8I", 0x20, n, 2026, 1, 2, 3, 4, 5)
+        return 0
+
+    def post(self, queue, event, *_):
+        assert queue == ROOT + 0x144
+        self.queued.append(struct.unpack("<4I", self.u.mem_read(event, 16)))
+        return 0
+
+    def dequeue(self, app, event, *_):
+        assert app == ROOT
+        put(self.u, event, "4I", *self.event)
+        return 0
+
+    def fire(self, code, param=0):
+        self.event = code, param, 0, 0
+        self.invoke(0x1BCF64, ROOT, EVENT)
+        return get(self.u, EVENT, "I")
+
+    def state(self):
+        return struct.unpack("<I4B", self.u.mem_read(self.sym["roll"], 8))
+
+    def start_capture(self):
+        assert self.fire(PRESS) == PRESS and self.fire(SKIP) == SKIP
+        assert self.fire(STILL) == STILL
+        assert self.fire(PRESS) == self.fire(STILL) == 0
+        assert self.fire(RELEASE) == RELEASE
+        assert self.state()[-1] == SAVING
+
+    def jpeg(self, rename=False):
+        u = self.u
+        self.queued.clear()
+        self.card[OLD] = b""
+        u.mem_write(GEN, bytes(0x10000))
+        put(u, GEN + 0xA9C, "I", TOKEN)
+        put(u, WRITER + 8, "I", 0xFFFFFFFF)
+        put(u, 0x834D6E0, "4I", 1, 0, 9, TOKEN)
+        put(u, 0x834D57C, "I", 1)
+        put(u, TOKEN, "4I", 0x48506870, 0, DETAIL, 1)
+        u.mem_write(TOKEN + 0x14, OLD + b"\0")
+        put(u, DETAIL + 4, "I", 1234)
+        if rename:
+            put(u, DETAIL + 0x28, "I", NUM)
+            put(u, NUM, "H", 123)
+        self.invoke(0x198090, GEN, E + 0x1C3674)
+        assert get(u, GEN + 0xAC4, "I") == E + 0x1C3674
+        assert self.invoke(0x2189C4, WRITER, MANAGER, GEN + 0xA9C, 0, 0, 0) == 0
+        u.mem_write(BLOCK, SOI)
+        assert self.invoke(0x1F3544, MANAGER, TOKEN, BLOCK, 2) == 0
+        u.mem_write(BLOCK, BODY)
+        for i, v in enumerate([GEN, WRITER, 0, 0, 0, 0, STACK + 0x20], start=4):
+            u.reg_write(R + i, v)
+        u.mem_write(STACK, bytes(96))
+        u.reg_write(SP, STACK)
+        put(u, STACK + 0x20, "IIB", len(BODY), BLOCK, 1)
+        u.emu_start(E + 0x218CC4, E + 0x218D64, count=2_000_000)
+        assert u.reg_read(PC) == E + 0x218D64
+        assert self.queued == [(0x4000C000, TOKEN, 0, 0)]
+        return NEW if rename else OLD
+
+
+def check(fw, sym):
+    for pc, (_, name) in HOOKS.items():
+        op = struct.unpack_from("<I", fw, pc)[0]
+        assert op >> 24 == 0xEB
+        assert E + pc + 8 + (((op & 0xFFFFFF) ^ 0x800000) - 0x800000) * 4 == sym[name]
+    d = Bench(fw, sym)
+    assert d.fire(OFF) == OFF and d.state()[-1] == EMPTY
+    for bad in (0, 2, 16, 0x20000006, 0x00030006, 0x0C000006):
+        assert not d.invoke("roll_load", bad, 12)
+    assert not d.invoke("roll_load", 6, 18)
+    for length in (12, 24):
+        recipe = 0x41010106
+        assert d.invoke("roll_load", recipe, length)
+        assert not d.invoke("roll_load", recipe, length)
+        for i in range(length):
+            assert d.invoke("roll_mode", 0)
+            assert d.fire(STILL) == STILL and d.state()[-1] == READY
+            d.reboot()
+            assert d.fire(OFF) == OFF
+            assert d.state() == (recipe, length, i, 0, READY)
+            assert d.invoke("roll_mode", 1)
+            assert get(d.u, CURRENT, "I") == recipe
+            for mode in (0x41, 0x45, 0x46, 0x47, 0x48, 0x49):
+                assert d.fire(0x10000000 + mode) == 0
+            d.start_capture()
+            assert not d.invoke("roll_rewind")
+            assert not d.invoke("roll_mode", 0)
+            name = d.jpeg(bool(i & 1))
+            assert d.card[name] == SOI + BODY
+            d.fire(0x4000C000, TOKEN + 4)
+            assert d.state()[-1] == SAVING
+            d.fire(0x4000C000, TOKEN)
+            d.fire(0x4000C000, TOKEN)
+            expect = recipe, length, i + 1, 1, (END if i + 1 == length else READY)
+            assert d.state() == expect, (d.state(), expect)
+            d.reboot()
+            d.fire(OFF)
+            assert d.state() == expect
+        assert d.fire(PRESS) == d.fire(STILL) == d.fire(SKIP) == 0
+        assert d.fire(RELEASE) == RELEASE
+        assert d.invoke("roll_rewind")
+        assert d.state()[-1] == EMPTY
+    assert d.invoke("roll_load", 6, 12)
+    saved = d.card.copy()
+    d.start_capture()
+    d.reboot()
+    d.fire(OFF)
+    assert d.state()[-1] == CHECK and d.fire(PRESS) == 0
+    assert d.invoke("roll_rewind")
+    failures = [
+        "close",
+        "rename",
+        "lookup",
+        "size",
+        "read",
+        "read_close",
+        "changed",
+        "truncated",
+        "surplus",
+        "swap",
+        "commit",
+    ]
+    for fault in failures:
+        d = Bench(fw, sym, saved.copy())
+        d.fire(OFF)
+        d.start_capture()
+        d.fail = fault
+        path = d.jpeg(rename=True)
+        if fault == "changed":
+            d.card[path] = b"!" + d.card[path][1:]
+        if fault == "truncated":
+            d.card[path] = d.card[path][:-1]
+        if fault == "surplus":
+            d.card[path] += b"!"
+        if fault == "swap":
+            d.card.pop(SLOTS[0])
+        d.fire(0x4000C000, TOKEN)
+        assert d.state()[-1] == CHECK and d.fire(STILL) == 0, (fault, d.state())
+        if fault == "commit":
+            d.fail = None
+            d.reboot()
+            d.fire(OFF)
+            assert d.state() == (6, 12, 1, 1, READY)
+            d.reboot()
+            d.fire(OFF)
+            assert d.state() == (6, 12, 1, 1, READY)
+    for fault in ("flush", "short"):
+        d = Bench(fw, sym, saved.copy())
+        d.fire(OFF)
+        d.fail = fault
+        assert d.fire(STILL) == 0 and d.state()[-1] == CHECK
+    d = Bench(fw, sym, {SLOTS[0]: b"unrelated"})
+    assert not d.invoke("roll_load", 6, 12)
+    assert d.card == {SLOTS[0]: b"unrelated"}
+    print(
+        "ARM journal: both rolls, 36 verified writes, resume after each frame, "
+        "rename, duplicate/wrong token, end lock, reset and recovery, 13 fault cases OK"
+    )
+    return {"frames": 36, "rolls": [12, 24], "faults": len(failures) + 2}
+
+
+if __name__ == "__main__":
+    from build_v9 import assemble
+
+    if not __debug__ or len(sys.argv) != 2:
+        raise SystemExit("Supply FILM v8.2 and compile the v9 overlay first.")
+    check(*assemble(sys.argv[1]))

@@ -320,6 +320,15 @@ def main():
         for loc in (addr["vignette_slot"] - B, TABLE + 20 * 4):
             undo[loc : loc + 4] = old[loc : loc + 4]
     assert undo == old
+    v82 = film_icon and args[:1] == ["--v82"]
+    if v82:
+        import build_v82
+
+        assert data == build_v82.base
+        data = build_v82.fw
+        args = args[1:]
+        output = output / "verified-v82"
+        output.mkdir(exist_ok=True)
     parent(data, addr)
     parent(data, addr, True)
     print("Capture, stock actions, allocation failure and teardown passed", flush=True)
@@ -369,6 +378,8 @@ def main():
         if film_icon
         else "R707-FILM-v8.1-EXPERIMENTAL.fwi"
     )
+    if v82:
+        target = build_v82.out
     if not target.exists():
         with target.open("xb") as f:
             f.write(data)

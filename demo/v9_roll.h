@@ -1,0 +1,14 @@
+#ifndef V9_ROLL_H
+#define V9_ROLL_H
+typedef struct {
+    unsigned recipe;
+    unsigned char frames, used, active, status;
+} Roll;
+enum { ROLL_EMPTY, ROLL_READY, ROLL_SAVING, ROLL_END, ROLL_CHECK };
+extern volatile Roll roll;
+int roll_open(void);
+int roll_load(unsigned recipe, unsigned frames);
+int roll_mode(int on);
+int roll_rewind(void);
+void analog_feedback(void);
+#endif
