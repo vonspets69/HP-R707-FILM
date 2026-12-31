@@ -63,18 +63,18 @@ def read_label(u, ptr):
     return name
 
 
-def menu(u):
+def menu(u, list_id=0x6E):
     # Start in the original HP list dispatch. Stop at its layout routine.
     u.reg_write(UC_ARM_REG_SP, STACK)
     u.reg_write(UC_ARM_REG_R4, BASE)
     u.reg_write(UC_ARM_REG_R5, 1)
     u.reg_write(UC_ARM_REG_R6, 0)
-    words(u, STACK + 4, 0x6E)
+    words(u, STACK + 4, list_id)
     # The preceding layout test may have translated the stop address.
     u.ctl_remove_cache(ORIGIN + 0x285644, ORIGIN + 0x285648)
     run(u, 0x2844A0, 0x285644)
     addresses = []
-    for i in range(18):
+    for i in range(29):
         addresses.append(
             int.from_bytes(u.mem_read(u.reg_read(UC_ARM_REG_R1) + 4 * i, 4), "little")
         )
@@ -84,7 +84,7 @@ def menu(u):
     return [read_label(u, p) for p in addresses[:-1]]
 
 
-def layout(u, native, expected, labels, packed):
+def layout(u, native, expected, labels, packed, *, list_id=0x6E, title=None):
     """Run HP measurement and row creation with simulated font and UI services."""
     from unicorn import UC_HOOK_CODE
     from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_R0, UC_ARM_REG_R9
@@ -98,16 +98,18 @@ def layout(u, native, expected, labels, packed):
     initial = native
     if packed:
         words(u, BASE + 0x20, 0x56)
+        if title is not None:
+            words(u, BASE + 0x74, title)
         words(u, OUT + 0x350, native)
         u.reg_write(UC_ARM_REG_R0, BASE)
         u.reg_write(UC_ARM_REG_R1, OUT)
         u.reg_write(UC_ARM_REG_SP, STACK)
         run(u, 0x259CB8, 0x2843A4)
-        assert u.reg_read(UC_ARM_REG_R1) == 0x6E
+        assert u.reg_read(UC_ARM_REG_R1) == list_id
         initial = u.reg_read(UC_ARM_REG_R3)
         assert initial == u.reg_read(UC_ARM_REG_R5) == expected
     u.reg_write(UC_ARM_REG_R9, initial)
-    menu(u)
+    menu(u, list_id)
     requests = []
     attached = []
 
@@ -162,7 +164,7 @@ def layout(u, native, expected, labels, packed):
     assert int.from_bytes(u.mem_read(BASE + 0x70, 2), "little") == 1
 
 
-def confirm(u, row, key=13):
+def confirm(u, row, key=13, *, film_title=None):
     """Enter the stock confirmation handler with synthetic child objects."""
     from unicorn import UC_HOOK_CODE
     from unicorn.arm_const import UC_ARM_REG_R0
@@ -172,7 +174,12 @@ def confirm(u, row, key=13):
     words(u, parent + 0x84, BASE)
     old = int.from_bytes(u.mem_read(BASE + 0x7C, 2), "little")
     help_row = int.from_bytes(u.mem_read(BASE + 0x7E, 2), "little")
-    assert old != row
+    if film_title is not None:
+        words(u, parent + 0x74, film_title)
+        help_row = -1
+    else:
+        words(u, parent + 0x74, 0)
+        assert old != row
     words(u, parent + 0xA4, old)
     words(u, parent + 0xB0, 0)
     words(u, event, key << 16)
@@ -192,6 +199,9 @@ def confirm(u, row, key=13):
             value = row
         elif off in (0x25B204, 0x286114):
             value = children + 256 * row
+        elif off == 0x25B220 and film_title is not None:
+            value = 0x47000
+            uc.mem_write(value, "Help...\0".encode("utf-16le"))
         elif off == 0x25B220:
             assert uc.reg_read(UC_ARM_REG_R0) == 0x45
             value = int.from_bytes(
@@ -233,7 +243,7 @@ def confirm(u, row, key=13):
     return u.reg_read(UC_ARM_REG_R2), int.from_bytes(u.mem_read(RAW_FLAG, 4), "little")
 
 
-def choose(u, row):
+def choose(u, row, *, title=None):
     # Enter the submenu's selection branch with a synthetic UI object.
     u.reg_write(UC_ARM_REG_SP, STACK)
     u.reg_write(UC_ARM_REG_R4, BASE)
@@ -241,6 +251,8 @@ def choose(u, row):
     u.reg_write(UC_ARM_REG_R7, OUT)
     words(u, BASE + 0x20, 0x56)
     words(u, BASE + 0xA4, row)
+    if title is not None:
+        words(u, BASE + 0x74, title)
     run(u, 0x25B288, 0x228888)
     assert u.reg_read(UC_ARM_REG_R1) == 0x38
     native = u.reg_read(UC_ARM_REG_R2)

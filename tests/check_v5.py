@@ -32,7 +32,7 @@ FW = Path("build/R707-FILM-OFFLINE-UNVERIFIED.fwi")
 CAST = (1136, -96, -16, -92, 1208, -92, 48, -170, 1146)
 
 
-def draw(u, path, matrix, sp, native=0):
+def draw(u, path, matrix, sp, native=0, config=OUT):
     # Start where each HP routine loads the matrix for its output.
     # Preserve the actual offsets between the local stack and saved frame.
     start, end, frame, base, mix, table = {
@@ -42,8 +42,8 @@ def draw(u, path, matrix, sp, native=0):
     }[path]
     u.mem_write(0x108000, b"\xed" * 4096)
     u.mem_write(sp - 512, b"\x75" * 1024)
-    words(u, PLAN, BASE, OUT)
-    words(u, OUT + 0x94C, native)
+    words(u, PLAN, BASE, config)
+    words(u, config + 0x94C, native)
     u.mem_write(BASE + 0x5B6, struct.pack("<9h", *matrix))
     u.mem_write(BASE + 0x7F8, struct.pack("<130H", *RAMP[:129], 123))
     u.mem_write(BASE + 0xA58, struct.pack("<3H", 4096, 4096, 4096))
@@ -58,12 +58,12 @@ def draw(u, path, matrix, sp, native=0):
         u.reg_write(UC_ARM_REG_R4, base)
         u.reg_write(UC_ARM_REG_R5, BASE)
         u.reg_write(UC_ARM_REG_R6, 1234)
-        words(u, sp + 0xB0, OUT)
+        words(u, sp + 0xB0, config)
         words(u, sp + 0x1C, base)
     else:
         u.reg_write(UC_ARM_REG_R5, base)
         u.reg_write(UC_ARM_REG_R6, BASE)
-        words(u, sp + 0xC4, OUT)
+        words(u, sp + 0xC4, config)
         # 0x21aab4 and 0x21aac4 complete two unrelated parameter stores.
         u.reg_write(UC_ARM_REG_R0, 0)
     saved_frame = bytes(u.mem_read(sp + frame - 48, 64))

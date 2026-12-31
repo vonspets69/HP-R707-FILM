@@ -1,5 +1,11 @@
 # R707 FILM
 
+## Kehitysversio ja tutkimus
+
+[Film v8.1](film-v8-fi.md) erottaa FILM settings -säädöt Color-valikosta. Ohjeessa kuvataan myös kamerakokeen vinjetointi- ja esikatseluhavainnot. Filmirullakuvake ja Vignette Off -teksti ovat vielä kääntämättä.
+
+[Precision AF, Low Light AF ja Smart Auto ISO](af-ae-fi.md) ovat kokeellisia ehdotuksia. Niiden emulaatiotestin voi ajaa tietokoneella v7:n tiedostolla ilman kameraa tai uutta koontia.
+
 ## Film v7
 
 [Film v7](film-v7.md) lisää **Capture → Color** -valikkoon kuusi profiilia. ASTIA/SOFT, CLASSIC Neg., REALA ACE, ETERNA BLEACH BYPASS, PRO Neg. Hi ja PRO Neg. Std täydentävät seitsemää aiempaa profiilia. Värit ovat omia tulkintoja. Valitse profiili OK-painikkeella. Nimi tallentuu kuvan EXIF-tietoihin. RAW + JPEG valitaan edelleen erikseen Image Quality -valikosta.

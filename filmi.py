@@ -48,7 +48,7 @@ def pair(raw, normal, out):
     im.save(out, quality=95, subsampling=0)
 
 
-def film(z, style):
+def recipe(style):
     # Three independent channel curves after an sRGB mixing matrix.
     # Derived profiles Velvia 100, Provia 100F and X-TRA 400 are CC BY-SA 4.0.
     # Source: spektrafilm by Andrea Volpato, https://github.com/andreavolpato/spektrafilm
@@ -159,7 +159,11 @@ def film(z, style):
             ],
         ),
     }
-    matrix, curves = modes[style]
+    return modes[style]
+
+
+def film(z, style):
+    matrix, curves = recipe(style)
     rgb = z @ np.array(matrix, "f").T
     for i, c in enumerate(curves):
         rgb[:, :, i] = np.interp(rgb[:, :, i] * 255, [0, 32, 64, 128, 192, 224, 255], c)

@@ -2,7 +2,11 @@
 
 A digital film experiment for the 2004 HP Photosmart R707. Extract an embedded sensor mosaic, develop a DNG and compare seven film looks with the camera JPEG.
 
-**[Film v7 adds six looks to Capture → Color](docs/film-v7.md).** The camera menu now offers 13 film looks alongside Full Color, Black & White and Sepia. V7 retains the [v6 startup image](docs/film-v6.md). ARM emulation covered all 240 changes between the 16 settings, EXIF names and both saved previews. Testing on the camera is pending.
+**[Film v8.1 development sources](docs/film-v8-fi.md)** separate Capture → FILM settings from Color. The [v8 effects](demo/v8.S), [v8.1 menus](demo/v81.S) and [desktop bracketing tool](bracket_v8.py) are available for development. Camera samples show issues with portrait vignetting and embedded previews. The optional film-roll icon and Vignette Off label are unbuilt. This source update includes no new firmware release.
+
+**[Autofocus and Auto ISO research](docs/af-ae-fi.md)** includes a [read-only ARM experiment](tests/probe_af_ae.py) for the existing v7 and v8.1 images. Precision AF, Low Light AF and Smart Auto ISO are proposals tested with synthetic inputs. They are not camera menu options.
+
+**[Film v7 adds six looks to Capture → Color](docs/film-v7.md).** The camera menu offers 13 film looks alongside Full Color, Black & White and Sepia. V7 retains the [v6 startup image](docs/film-v6.md). ARM emulation covered all 240 changes between the 16 settings, EXIF names and both saved previews.
 
 **[Film v5 passed a seven-shot test on one R707](docs/film-v5.md#camera-test).** Each JPEG, its 320 × 240 preview and its 160 × 120 EXIF thumbnail matched the selected look. Acros was monochrome at all three sizes. The owner reported no freezes during this series. Longer-term stability remains unverified.
 
