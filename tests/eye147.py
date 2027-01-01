@@ -1,0 +1,159 @@
+"""Compare linked eye overlays on generated 320x240 UYVY frames, without camera I/O."""
+import json
+from pathlib import Path
+import numpy as np
+from probe_af_ae import machine,SP,STACK,STOP,LR,PC,R,get,put
+from probe_storage_budget import IMAGES
+import build_v129 as b
+
+yy,xx=np.mgrid[:240,:320]
+def frame(points,seed=0,mode='eyes'):
+    data=np.full((240,320,2),128,dtype=np.uint8)
+    y=data[:,:,1]
+    y[:]=135
+    for x,v in points:
+        if mode=='dots':
+            y[v,x]=35
+            continue
+        if mode=='eyes':
+            y[(xx-x)**2+4*(yy-v)**2<63]=215
+        y[(xx-x)**2+(yy-v)**2<13]=54
+        y[v-1,x+1]=230
+    if seed:
+        noise=np.random.default_rng(seed).integers(-6,7,y.shape)
+        y[:]=(y.astype(int)+noise).clip(0,255)
+    return data.tobytes()
+
+def bench(fw,s):
+    IMAGES[b.digest(fw)]='eye comparison'
+    u=machine(fw)
+    for k in ('roll','af122','count','focus_locked','eye146','lanes144'):
+        u.mem_protect(s[k]&~4095,4096,7)
+    put(u,s['roll']+6,'BB',1,1)
+    put(u,s['af122'],'I',100)
+    buf=0x40000
+    u.mem_map(buf,0x26000)
+    seq=0
+    def run(raw,fmt=0):
+        nonlocal seq
+        seq+=4
+        u.mem_write(buf,raw)
+        u.reg_write(SP,STACK)
+        u.reg_write(LR,STOP)
+        for i,v in enumerate((buf,seq,fmt,0x59565955)):u.reg_write(R+i,v)
+        u.emu_start(s['detect146'],STOP,count=350000)
+        assert u.reg_read(PC)==STOP
+        z=get(u,s['eye146'],'I')
+        return ((z&65535)+12,(z>>16)+12) if z else None
+    def pair(points,mode='eyes'):
+        raw=frame(points,mode=mode)
+        assert run(raw,0x56595559) is None
+        assert run(raw) is None
+        return run(raw)
+    hits=[]
+    for tilt in (0,-4,4,-8,8,-12,12):
+        n=0
+        for phase in range(4):
+            x=120+phase
+            y=90+phase
+            pt=pair([(x,y),(x+60,y+tilt)])
+            n+=int(bool(pt and abs(pt[0]-x)<=3 and abs(pt[1]-y)<=3))
+        hits.append(n)
+    moving=0
+    run(frame([]))
+    for k in range(13):
+        x,y=92+4*k,90+2*k
+        pos=run(frame([(x,y),(x+60,y+8)],k+1))
+        if k and pos and abs(pos[0]-x)<=3 and abs(pos[1]-y)<=3:moving+=1
+    bad=[pair([], 'eyes'),pair([(140,90)]),pair([(140,90),(200,110)]),
+         pair([(140,90),(200,90)],'dots'),pair([(140,90),(200,90)],'discs'),
+         pair([(140,90),(164,90)]),pair([(140,90),(240,90)])]
+    return hits,moving,sum(bool(p) for p in bad)
+
+def focus_path(fw,s):
+    """Actual linked detector, S1 path, Focus.cpp, CCD setter and readback."""
+    from check_v129 import Camera,OFF,model,E
+    from lvprobe140 import decode
+    import struct
+    c=Camera(fw,s,{})
+    u=c.u
+    c.fire(OFF)
+    assert c.invoke('roll_load',5,1)
+    c.fire(0x10000020)
+    ctrl,focus,capture,ccd,rect=0x28000,0x24000,0x25000,0x26000,0x27000
+    put(u,model.ROOT+0x1b0,'I',ctrl)
+    put(u,ctrl+20,'I',0x28400)
+    put(u,ctrl+44,'I',0x28600)
+    put(u,focus+0x2cc,'I',capture)
+    put(u,capture+4,'I',E+0x170a28)
+    put(u,capture+0xc0,'I',ccd)
+    put(u,ccd+0x14,'I',E+0x17056c)
+    u.mem_protect(s['ccd_stats']&~4095,4096,7)
+    timer=0x8348db8
+    u.mem_protect(timer&~4095,4096,3)
+    put(u,timer,'I',500)
+    buf=0x40000
+    u.mem_map(buf,0x26000)
+    eyes=frame([(140,90),(200,98)])
+    for i,raw in enumerate([eyes,eyes,frame([]),eyes],1):
+        u.mem_write(buf,raw)
+        c.invoke('detect146',buf,4*i,0,0x59565955)
+        assert bool(get(u,s['eye146'],'I'))==(i in (2,4))
+    box=get(u,s['eye146'],'I')
+    assert box==128|(78<<16)
+    def window(source,expected,mode=2):
+        put(u,rect,'4H',*source)
+        u.reg_write(R+4,rect)
+        u.reg_write(R+5,focus)
+        u.reg_write(SP,STACK)
+        put(u,STACK+20,'I',mode)
+        u.emu_start(E+0x2edcc0,E+0x2edcf8,count=3000)
+        assert u.reg_read(PC)==E+0x2edcf8 and u.reg_read(SP)==STACK
+        for address in (rect,ccd+0xb0,capture+0x24):
+            got=struct.unpack('<4H',u.mem_read(address,8))
+            assert got==expected,(hex(address),got,expected)
+    base=(960,688,870,228)
+    window(base,base)
+    c.fire(0x28000001)
+    assert get(u,s['goal147'],'I')==box
+    window(base,(800,688,630,228))
+    assert get(u,capture+0x4c,'I')==688 and get(u,capture+0x50,'I')==38
+    for custom in [(800,688,870,228),(960,688,860,228),(976,656,870,228)]:
+        window(custom,custom)
+    put(u,timer,'I',621)
+    window(base,base)
+    for mode,age in [(0,61),(4,1),(3,1),(1,1)]:
+        c.fire(0x20000001)
+        put(u,s['eye146'],'I',box)
+        put(u,0x28600,'I',mode)
+        put(u,timer,'I',500+age)
+        c.fire(0x28000001)
+        assert not get(u,s['goal147'],'I')
+        window(base,base)
+    c.fire(0x20000001)
+    assert get(u,s['applied147'],'I')==1
+    put(u,0x28600,'I',0)
+    u.mem_protect(s['lvstat140']&~4095,4096,7)
+    put(u,s['lvstat140'],'I',16)
+    put(u,s['lvstat140']+48,'I',16)
+    c.start_capture()
+    c.jpeg()
+    c.fire(0x4000c000,model.TOKEN)
+    row=max((c.card[p][-512:] for p in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
+    log=decode(row)
+    assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,10,1),log
+    print('Blink, S1, HP AF and CCD readback 960,870 to 800,630, 688x38, fallbacks and journal OK')
+
+if __name__=='__main__':
+    old=Path('build/film-v14-6-speed')
+    if (old/'symbols.json').exists() and list(old.glob('*.fwi')):
+        fw=next(old.glob('*.fwi')).read_bytes()
+        assert b.digest(fw)=='a189ab0e56207efe923f60821588230bfd5b880d53458c0381ea4754664452c6'
+        print('v14.6',bench(fw,json.loads((old/'symbols.json').read_text())))
+    b.BUILD=Path('build/eye147-dev')
+    b.compile_arm(waitdiag=True)
+    fw,s=b.assemble('build/film-next/R707-FILM-v8.2-EXPERIMENTAL.fwi')
+    focus_path(fw,s)
+    result=bench(fw,s)
+    print('development',result)
+    assert result==([4]*7,12,0),result

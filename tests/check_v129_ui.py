@@ -569,7 +569,21 @@ def check(fw, sym):
         u.mem_write(UI,bytes([16])*(384*240))
         simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
         eye=save(u,"eye146.png")
-        put(u,sym["eye146"],"I",0)
+        clip=get(u,WIN+0x38,"I")
+        saved_clip=bytes(u.mem_read(clip,8))
+        stats=sym["eye_stats147"]+2
+        initial=get(u,stats,"B")
+        assert initial>0
+        for right,expected in [(167,16),(168,140)]:
+            put(u,clip,"4h",146,79,right,101)
+            u.mem_write(UI,bytes([16])*(384*240))
+            simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+            assert get(u,UI+80*358+147,"B")==expected
+        assert get(u,stats,"B")==initial+1
+        u.mem_write(clip,saved_clip)
+        call(u,sym["af_key122"]-E,0x28000001)
+        assert not get(u,sym["eye146"],"I")
+        print("Eye partial repaint bounds, draw count and S1 reset OK")
         assert eye.getpixel((147,80))==140 and eye.getpixel((157,90))==16
         before=bytes(u.mem_read(UI,384*240))
         call(u,sym['eye_box145']-E,DEV,WIN,297,216)

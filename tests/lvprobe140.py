@@ -5,17 +5,19 @@ from pathlib import Path
 def decode(b):
     if len(b)!=512 or b[:4]!=b'R9A2' or zlib.crc32(b[:508])!=struct.unpack_from('<I',b,508)[0]:
         raise ValueError('bad R94 journal')
-    if b[276:280] not in (b'LV40',b'LV43',b'LV44',b'LV45'):return None
+    if b[276:280] not in (b'LV40',b'LV43',b'LV44',b'LV45',b'LV46'):return None
     slot,mask,offset,align,span,pitch,flags,kind,wh,region,extra,n=struct.unpack_from('<12I',b,280)
     row=dict(frames=n,slot=slot,mask=mask,offset=offset,alignment=align,
         span=span,pitch=pitch,flags=flags,kind=kind,wh=(wh&65535,wh>>16),
         region=(region&65535,region>>16),extra=hex(extra))
-    if extra&0x80008000==0x80008000 and b[276:280] in (b'LV43',b'LV44',b'LV45') and span==153692:
-        if b[276:280] in (b'LV44',b'LV45'):
+    if extra&0x80008000==0x80008000 and b[276:280] in (b'LV43',b'LV44',b'LV45',b'LV46') and span==153692:
+        if b[276:280] in (b'LV44',b'LV45',b'LV46'):
             row.update(slot=slot&255,lane_candidate={1:'YUYV',2:'UYVY'} .get((slot>>8)&3))
-            if b[276:280]==b'LV45':
+            if b[276:280] in (b'LV45',b'LV46'):
                 row['chroma_candidate']={1:'YUYV',2:'UYVY'}.get((slot>>10)&3)
         row.update(even_detail=extra&32767,odd_detail=(extra>>16)&32767)
+    if b[276:280]==b'LV46':
+        row.update(mask=mask&255,eye_latched=(mask>>8)&255,focus_calls=(mask>>16)&255,eye_windows=mask>>24,eye_scans=b[365],eye_stable=b[366],eye_paints=b[367])
     return row
 
 def check(fw,sym):
@@ -54,6 +56,7 @@ def check(fw,sym):
     def save():
         c.u.mem_protect(stats&~4095,4096,7)
         c.u.mem_write(stats,bytes(u.mem_read(stats,52)))
+        c.u.mem_write(sym['eye_stats147'],bytes([255,12,4]))
         c.start_capture()
         c.jpeg()
         c.fire(0x4000c000,model.TOKEN)
@@ -70,12 +73,34 @@ def check(fw,sym):
             row=save()
             assert row==dict(frames=i+1,slot=i%3,mask=3 if i==1 else 7,
                 offset=0,alignment=0,span=153600,pitch=640,flags=7,kind=4,
-                wh=(320,240),region=(12,16),extra='0x0'),row
+                wh=(320,240),region=(12,16),extra='0x0',eye_latched=0,focus_calls=0,eye_windows=0,eye_scans=255,eye_stable=12,eye_paints=4),row
     simulate(u,{0x696c:show},lambda:start(u,0x1c31d8,0,buffers[0],1))
     assert seen==[0,1,2]*2 and get(u,stats,'I')==6
     put(u,stats,'I',7)
     assert save() is None
-    print('LV45: two HP rotations, unmapped buffers, no display, torn sample, journal CRC OK')
+    from probe_af_ae import SP,STACK,STOP,LR,PC
+    for name in ('roll','af122','focus_locked','count','eye_stats147'):
+        u.mem_protect(sym[name]&~4095,4096,7)
+    put(u,sym['roll']+6,'BB',1,1)
+    put(u,sym['af122'],'I',100)
+    buf=0x40000
+    for page in range(buf,buf+0x26000,4096):
+        if not any(a<=page<=b for a,b,_ in u.mem_regions()):u.mem_map(page,4096)
+    for n,(right,visible) in enumerate([(200,False),(200,True),(220,False),(220,True),(0,False)],1):
+        u.mem_write(buf,bytes([90,120,165,120])*38400)
+        for x in (140,right):
+            if not x:continue
+            for dx in (-6,6):put(u,buf+640*90+2*(x+dx)+1,'B',210)
+            for dx in (-1,0,1):put(u,buf+640*90+2*(x+dx)+1,'B',20)
+        u.reg_write(SP,STACK)
+        u.reg_write(LR,STOP)
+        for j,v in enumerate((buf,n*4,0,0x59565955)):u.reg_write(R+j,v)
+        u.emu_start(sym['detect146'],STOP,count=300000)
+        assert u.reg_read(PC)==STOP
+        assert get(u,sym['eye146'],'I')==((128|(78<<16)) if visible else 0)
+    assert bytes(u.mem_read(sym['eye_stats147'],3))==bytes([5,2,0])
+    print('Both eyes stable, changed right eye, reacquisition and missing eye OK')
+    print('LV46: two HP rotations, unmapped buffers, no display, torn sample, journal CRC OK')
 
 if __name__=='__main__':
     for name in sys.argv[1:]:

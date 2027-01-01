@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.6 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.6/R707-FILM-v14.6-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.6) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.7 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.7/R707-FILM-v14.7-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.7) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.6 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.7 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,14 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-a189ab0e56207efe923f60821588230bfd5b880d53458c0381ea4754664452c6
+eadd91c63c9a1b8bcca2c62d93bbd39275e8751779543b99cf486639781b1bc6
 ```
+
+## v14.7 Eye AF
+
+**Analog Mode On, Live View, Normal Focus, focus lock off.** Aim at a well-lit face near the centre with both eyes visible. Wait for a small white outline on the screen-left eye. Half-press to request focus there. The white outline disappears as HP takes over. Release and half-press again after the subject moves. A blink hides the outline immediately and allows reacquisition on the next matching scan.
+
+For the first test use optical wide angle, no digital zoom and a detailed background farther away. Place the face slightly off centre. Compare eye and background sharpness with Analog Mode Off at the same framing. The outline shows a candidate. The [AF window and logs](docs/live140.md) have been tested in ARM emulation. Real optical focus and sensor alignment still need verification.
 
 ## v14.6 SPEED
 

@@ -274,6 +274,8 @@ void sample_y(B *p,U w,U h){
 extern void hp_status(void*),hp_begin(void*,void*),hp_finish(void*);
 extern void hp_horizontal(void*,int,int,int,int,int),hp_vertical(void*,int,int,int,int,int);
 volatile U af122=100;
+extern volatile U eye146,last146,right147;
+extern volatile B eye_stats147[3];
 __attribute__((section(".speed"))) void af_key122(U code){
     extern volatile U af122;
     if(code==0x10000020||code==0x20000001)af122=100;
@@ -281,6 +283,8 @@ __attribute__((section(".speed"))) void af_key122(U code){
        shutter-hidden state, never a new AF lock, on asynchronous completion. */
     if(af122==102 && (code==0x20000002 || code==0x40002040 ||
        code==0x4000c000 || code==0x4000b000 || code==0x4000d000))af122=100;
+    if(code==0x28000001 || code==0x28000002 || code==0x10000020)
+        eye146=last146=right147=0;
     if(code==0x28000001)af122=101;
     if(code==0x28000002)af122=102;
 }
@@ -339,11 +343,21 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     short *r=*(short**)(w+0x38);
     if(((U*)w)[3]||((U*)w)[4]!=(357u|(239u<<16)))return;
     if(!dev||!r)return;
+    U box=eye146;
+    if(!roll.active || af122!=100 || focus_locked)box=0;
     if(r[0]>0||r[1]>0||r[2]<357||r[3]<239){
         /* Draw only when the clip includes the complete outline. */
         if(busy129()){
             if(r[0]<=127 && r[1]<=54 && r[2]>=230 && r[3]>=185){
                 hp_begin(dev,w);glass129(dev);hp_finish(dev);
+            }
+            return;
+        }
+        if(box){
+            int x=(((box&65535)+12)*358+160)/320,y=(box>>16)+12;
+            if(r[0]<=x-11 && r[1]<=y-11 && r[2]>=x+11 && r[3]>=y+11){
+                eye_box145(dev,w,box&65535,box>>16);
+                if(eye_stats147[2]<255)eye_stats147[2]++;
             }
             return;
         }
@@ -363,11 +377,11 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     }
     plot_hist(dev);
     }
-    extern volatile U eye146;
-    U box=eye146;
     if(busy129())glass129(dev);
-    else if(box && roll.active && af122==100 && !focus_locked)
+    else if(box){
         eye_box145(dev,0,box&65535,box>>16);
+        if(eye_stats147[2]<255)eye_stats147[2]++;
+    }
     else frame122(dev);
     hp_finish(dev);
 }

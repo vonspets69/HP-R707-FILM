@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='a189ab0e56207efe923f60821588230bfd5b880d53458c0381ea4754664452c6'
-IMAGES[digest(fw)]='14.6'
+assert digest(fw)=='eadd91c63c9a1b8bcca2c62d93bbd39275e8751779543b99cf486639781b1bc6'
+IMAGES[digest(fw)]='14.7'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -56,7 +56,21 @@ def show(d,on,*args):
 def handoff(n,present=1):
     global expected
     expected=k=n%3
-    simulate(u,{0x696c:show},lambda:start(u,0x1c31d8,present,buffers[k],1))
+    from probe_af_ae import SP,STACK,LR,STOP,PC
+    from unicorn import UC_HOOK_BLOCK
+    steps=[0]
+    def meter(cpu,pc,size,user):
+        steps[0]+=size//4
+    hook=u.hook_add(UC_HOOK_BLOCK,meter)
+    u.reg_write(SP,STACK)
+    u.reg_write(LR,STOP)
+    for i,arg in enumerate((present,buffers[k],1)):u.reg_write(R+i,arg)
+    try:
+        simulate(u,{0x696c:show},lambda:u.emu_start(E+0x1c31d8,STOP,count=120000))
+        assert u.reg_read(PC)==STOP and u.reg_read(SP)==STACK
+    finally:
+        u.hook_del(hook)
+    if n>=37:costs.append(steps[0])
     return u.reg_read(R)
 
 for n in range(6):
@@ -105,12 +119,14 @@ for name in ("roll","count","af122","focus_locked","eye146"):
     u.mem_protect(sym[name]&~4095,4096,7)
 put(u,sym["roll"]+6,"BB",1,1)
 put(u,sym["af122"],"I",100)
+from eye147 import frame as eye_frame
 for p in buffers:
-    u.mem_write(p,bytes([90,120,165,120])*38400)
-    for x in (140,200):put(u,p+90*640+x*2+1,"B",20)
+    u.mem_write(p,eye_frame([(140,90),(200,98)]))
+costs=[]
 for n in range(37,54):handoff(n)
 assert get(u,sym["eye146"],"I")==128|(78<<16)
 put(u,sym["af122"],"I",101)
 handoff(54)
 assert not get(u,sym["eye146"],"I")
+print("ARM callback instructions, block estimate",min(costs),max(costs))
 print("Live ARM paired centres, stable box, S1 reset OK")

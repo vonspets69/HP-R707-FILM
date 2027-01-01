@@ -821,6 +821,15 @@ fn thumb_end
    reject a snapshot interrupted by a producer. */
 .section .movie,"ax",%progbits
 .align 2
+/* HP Focus window, before the original mode-4 CCD setter. */
+fn focus147
+ push {r0-r3,ip,lr}
+ ldr r0,=hp_window147
+ cmp ip,r0
+ moveq r0,r2
+ bleq aim147
+ pop {r0-r3,ip,lr}
+ bx ip
 fn eye_a138
  ldr ip,=eye138
  b eye_save138
@@ -979,7 +988,7 @@ fn lv_copy140
  cmp r2,ip
  bxne lr
  str ip,[r0,#48]
- ldr r3,=0x3534564c
+ ldr r3,=0x3634564c
  str r3,[r0]
  bx lr
  .ltorg

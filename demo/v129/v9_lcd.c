@@ -177,12 +177,23 @@ REVIEW void unlock141(void){
     if(p && *p==4)hp_focus141(controller,0);
     focus_locked=held_s1=focused=0;
 }
+__attribute__((section(".eye147"),noinline)) static void latch147(U code){
+    extern volatile U eye146,seen147,goal147,latched147;
+    if(code==0x28000001){
+        U eye=eye146;
+        U *node=eye && live && ROOT?focus_node(SLOT(ROOT+0x1b0)):0;
+        goal147=node && !*node && !focus_locked && roll.status==ROLL_READY &&
+            *(volatile U*)0x08348db8u-seen147<=60?eye:0;
+        if(goal147)latched147++;
+    }else if(code==0x20000001 || code==PLAY || code==0x10000060)goal147=0;
+}
 REVIEW void instant141(U *e){
     U code=e[0];
     if(code==0x2000003b && lock_down){lock_down=0;e[0]=0;return;}
     if(!roll.active){focused=held_s1=focus_locked=0;return;}
     if(code==0x28000001 || code==0x28000002)sample_before(code==0x28000001?0:5);
     if(code==0x28000001){held_s1=1;focused=0;}
+    latch147(code);
     if(code==0x20000001){
         if(held_s1 && af122==0)focused=1;
         held_s1=0;

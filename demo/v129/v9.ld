@@ -66,7 +66,7 @@ SECTIONS {
  .lv (E + 0x56c58) : { *(.lv) *(.review*) }
  .nav (E + 0x5ade0) : { *(.nav) *(.navdata) }
  .extra (E + 0x142918) : { *(.extra) }
- .menu (E + 0x142C18) : { *(.banner) *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata* .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) }
+ .menu (E + 0x142C18) : { *(.banner) *(.eye147) *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata* .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) }
  .lcd (E + 0x25D374) : { *(.bank131) *v9_hooks.o(.sharp) *v9_lcd.o(.text* .rodata* .data* .bss*) }
  .roll (E + 0x28F7D4) : { *(.movie) *v9_roll.o(.text* .rodata* .data* .bss*) }
  /DISCARD/ : { *(.ARM.exidx* .ARM.extab* .comment .note*) }
@@ -127,6 +127,7 @@ preview_original = E + 0x4da58;
 tstart_back = E + 0x21ef74;
 tend_back = E + 0x21efa4;
 
+hp_window147 = E + 0x2dffd4;
 hp_focus138 = E + 0x2edf98;
 
 ccd_back0 = E + 0x2d8324;

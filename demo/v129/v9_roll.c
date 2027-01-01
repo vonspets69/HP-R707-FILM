@@ -93,35 +93,84 @@ static RAM volatile unsigned short worker145[4][4];
 static RAM U absent145;
 extern volatile U af122;
 extern U focus_locked;
-RAM volatile U eye146;
-static RAM U last146;
+RAM volatile U eye146,seen147,goal147;
+static RAM volatile U applied147,windows147;
+RAM volatile U latched147;
+#define NOW147 (*(volatile U *)0x08348db8u)
+/* HP Focus.cpp passes x,w,y,h in full sensor units. Move only the
+   centred normal AF rectangle. Preserve size, sampling mode and readback. */
+__attribute__((section(".fav"),noinline))
+void aim147(unsigned short *p){
+    windows147++;
+    U g=goal147;
+    if(!g || af122!=101 || !roll.active || focus_locked || NOW147-seen147>120)return;
+    U w=p[1],h=p[3];
+    if(w!=688 || !h || h>960 || p[0]!=960 || 2*p[2]+h-1966>4)return;
+    U x=1304+8*((g&65535)+12-160)-w/2;
+    U y=984+8*((g>>16)+12-120)-h/2;
+    if(x>2608-w || y>1968-h)return;
+    p[0]=x;p[2]=y;
+    applied147++;
+}
+RAM volatile U last146,right147;
+RAM volatile B eye_stats147[3]; /* scans, stable pairs, paint calls, saturate at 255 */
+/* Odd-byte luma only. Require a dark neighbourhood and brighter
+   flanks inside the eye than outside. Reject isolated dark pixels. */
+static SPEED U column147(const volatile B *q){
+    U peak=0;
+    for(U y=34;y<=206;y+=4){
+        const volatile B *v=q+y*640;
+        int c=*v,l=v[-12],r=v[12];
+        if(l-c<20 || r-c<20)continue;
+        int a=v[-3840],b=v[3840];
+        if(a-c<16 || b-c<16 || l+r-v[-20]-v[20]<24)continue;
+        int core=v[-2]+v[2]+v[-640]+v[640];
+        if(core+64>=l+r+a+b || core>4*c+330)continue;
+        U score=(l<r?l:r)+(a<b?a:b)-2*c;
+        if(score>(peak>>8))peak=(score<<8)|y;
+    }
+    return peak;
+}
+static inline int near147(U a,U b){
+    return eye_mag((int)(a&65535)-(int)(b&65535))<=8 &&
+           eye_mag((int)(a>>16)-(int)(b>>16))<=8;
+}
 /* Sparse paired dark centres. Screen hint only, no pixel or pointer retained. */
 static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
     if(!roll.active || roll.status!=ROLL_READY || count || af122!=100 ||
        focus_locked || fmt==YUYV || alt==YUYV){
-        eye146=last146=0;return;
+        eye146=last146=right147=0;return;
     }
     if(id&3)return;
-    U best=0,box=0;
-    for(U y=34;y<=206;y+=4){
-        U prev=0,score=0;
-        for(U x=36;x<=284;x+=4){
-            const volatile B *q=p+y*640+2*x+1;
-            int c=*q,l=q[-12]-c,r=q[12]-c;
-            if(l<20 || r<20)continue;
-            int a=q[-3200]-c,b=q[3200]-c;
-            if(a<16 || b<16)continue;
-            U s=l+r+a+b-eye_mag(l-r)-eye_mag(a-b);
-            if(prev && x-prev>=32 && x-prev<=88 && s+score>best && s<score*3 && score<s*3){
-                best=s+score;box=prev-12+((y-12)<<16);
+    if(eye_stats147[0]<255)eye_stats147[0]++;
+    /* Last 22 columns, each holding only a peak score and its row.
+       A lag of 8..22 samples gives a horizontal span of 32..88 pixels. */
+    U peaks[32],best=0,box=0,right=0;
+    for(U i=0;i<63;i++){
+        U x=36+i*4,peak=column147(p+2*x+1);
+        peaks[i&31]=peak;
+        if(!peak)continue;
+        U y=peak&255,score=peak>>8;
+        for(U d=8;d<=22 && d<=i;d++){
+            U other=peaks[(i-d)&31];
+            U row=other&255,s=other>>8;
+            U tilt=eye_mag((int)y-(int)row);
+            if(!s || tilt>12 || tilt*5>4*d || s>=score*3 || score>=s*3)continue;
+            U weight=(score<s?score:s)*4-tilt*4;
+            if(weight>best){
+                best=weight;right=x+(y<<16);box=x-4*d-12+((row-12)<<16);
             }
-            if(s>score || x-prev>88){prev=x;score=s;}
         }
     }
-    U old=last146;
-    eye146=box && old && eye_mag((int)(box&65535)-(int)(old&65535))<=8 &&
-           eye_mag((int)(box>>16)-(int)(old>>16))<=8?box:0;
-    last146=box;
+    U old=last146,r=right147;
+    /* Hide on a blink. A single missed scan retains only the search reference. */
+    if(!box && eye146){eye146=0;return;}
+    eye146=box && old && near147(right,r) && near147(box,old)?box:0;
+    last146=box;right147=right;
+    if(eye146){
+        seen147=NOW147;
+        if(eye_stats147[1]<255)eye_stats147[1]++;
+    }
 }
 /* Optional ENRAW switch. Retain the first check and every successful
    open. Skip a repeat miss only in the same Analog Fast Save session. */
@@ -149,7 +198,7 @@ U measure143(U *s,const U *d){
     if(s[1]>2 || s[2]!=7 || s[3] || s[4] || s[5]!=153692 ||
        s[6]!=640 || s[7]!=256 || s[8]!=1 || s[9]!=0x00f00140 ||
        s[10] || a<0x10000 || a>0xfffda000 || a!=d[-2] || (a&31)){
-        eye146=last146=0;
+        eye146=last146=right147=0;
         if(s[2]==7){lane143(&lanes144,0,3,0);lane143(&colour145,0,3,0);}
         return 0;
     }
@@ -693,8 +742,10 @@ static int store(U seq, int create, int proof, const volatile Roll *next) {
     p->state = *next;
     p->profile=film;
     p->spare[0]=(ring121+proof)&31;
+    for(U k=0;k<3;k++)p->spare[1+k]=eye_stats147[k];
     extern void lv_copy140(U*);
     lv_copy140(&p->reserved[1]);
+    p->reserved[3]|=((latched147&255)<<8)|((windows147&255)<<16)|(applied147<<24);
     extern void ccd_copy(U*);
     ccd_copy(&p->reserved[14]);
     p->reserved[0]=0x38335945; /* EY38 */

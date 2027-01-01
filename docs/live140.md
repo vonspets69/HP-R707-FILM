@@ -76,3 +76,27 @@ Camera v14.0 R94 sequences 391 and 392 reported all three slots, span 153692, 32
 ## v14.6 Live View trial
 
 The linked detector assumes odd luma on inconclusive frames based on v14.5 chroma evidence. A contradictory lane vote suppresses it. Every fourth valid presentation scans 63 by 44 points on a 320 by 240 grid, seeking two dark centres on one row 32 to 88 pixels apart. Two observations within eight pixels enable a white outline on full HP status repaints. It can miss tilted faces, false-trigger on texture or lag until repaint. S1 and focus lock take priority. No frame pointer survives the callback. HP lens control is unchanged. The separate offline eye140 classifier is not linked into the camera image.
+
+## Development after v14.6
+
+R94 snapshots 3888 and 3936 both voted UYVY by chroma. Neither had conclusive lane detail. They report no detector or paint counts. LV46 uses spare bytes 365 to 367 for scans, stable pairs and eye overlay draw calls. Each saturates at 255 per boot. A draw call does not confirm physical visibility. Both centres must stay within eight pixels between scans. Partial status repaints must contain the entire outline. S1 clears the last candidate immediately.
+
+Use a short session after restart. Start with a blank wall, take a shot, then centre level eyes in good light for two seconds and shoot again. Compare the two latest R94 records with tests/lvprobe140.py. A stable count without a paint increment suggests checking HP status invalidation. The lens still follows HP.
+
+### Tilt and motion, Eye AF development only
+
+Run python tests/eye147.py from the project root using the existing test environment. This builds an ARM overlay in build/eye147-dev and runs the linked detector in memory. It does not write an updater or access the camera. The v14.6 comparison needs the original local release and symbols.
+
+The scan keeps one strong candidate per sampled column. Match at 32 to 88 pixels horizontal separation with vertical difference at most 12 pixels and at most one fifth of the horizontal separation. Bright inner flanks and a dark neighbourhood reduce responses to dots. Only the screen-left target is outlined. Multiple faces, competing patterns, reflected light and real sensor noise remain unvalidated.
+
+The generated fixtures use a 60 pixel separation, four sampling phases and seven vertical offsets. The moving pair shifts 4 pixels horizontally and 2 vertically per scan with small added noise. After tuning on these fixtures v14.6 and development respectively matched 6 and 28 of 28 static pairs, followed 0 and 12 of 12 motion steps after acquisition, and showed 2 and 0 false boxes in seven negative cases. These are regression checks, not estimates of accuracy on people.
+
+### v14.7 experimental focus window
+
+S1 takes a stable candidate up to 60 camera ticks old in Analog Live View with the normal HP selector, ready state and no lock. A missing pair clears the displayed candidate immediately. One missed scan retains the search reference. Two misses require a new acquisition.
+
+At 0x2edcd8 the original mode 4 call must resolve to 0x2dffd4. With AF searching and the last observation within 120 ticks, the experiment moves only a centred 688-wide rectangle with height 1 to 960. It projects the screen-left eye about (160,120) at eight sensor units per pixel about (1304,984). Projection is provisional and has no digital zoom compensation. A window outside 2608 x 1968 falls back to HP. The original size, CCD readout and motor control stay with HP. The new path requests regional AF at half-press. It cannot guarantee iris-level precision or continuously refocus while held.
+
+The ARM test sends a synthetic pair through the linked detector and S1, then executes HP Focus, the setter at 0x2d80c8 and the getter at 0x2d82bc with a centred 688 by 228 fixture. The origin moves from (960,870) to (800,630), and output remains 688 by 38. Camera v14.6 reported this output size. The input fixture and sensor alignment still need physical verification.
+
+LV46 stores three additional per-boot counters modulo 256 above the low mask byte. eye_latched counts eligible half-presses, focus_calls counts entries through the verified HP function, and eye_windows counts submitted window changes before readback. These counters do not prove optical focus. Compare short tests and inspect sharpness. No changes to shutter scheduling.
