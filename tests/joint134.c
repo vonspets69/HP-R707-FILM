@@ -50,11 +50,12 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
  }
  if(!s->locked)return pre133(&s->af,im,now,1,result);
  int x=s->xy[0],y=s->xy[1];
- /* Predict only over one normal sample interval. Retry the last
+ /* Bridge one missed frame with at most eight pixels of prediction. Retry the last
     measured location on a reversal. Never focus from prediction alone. */
  U gap=now-s->tracked;
- int predicted=gap>=48 && gap<=72 && (s->dx||s->dy);
- if(predicted){s->xy[0]+=s->dx;s->xy[1]+=s->dy;}
+ int steps=s->miss==1 && gap>=96 && gap<=120?2:(gap>=48 && gap<=72);
+ int predicted=steps && (s->dx||s->dy);
+ if(predicted){s->xy[0]+=steps*s->dx;s->xy[1]+=steps*s->dy;}
  int found=gap<=144 && eye131(im,s->ref,s->xy,&s->sharp);
  if(!found && predicted){
   s->xy[0]=x;s->xy[1]=y;
@@ -66,7 +67,7 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
  if(!found && gap<=144 && !s->af.active && !s->af.verify){
   if(!s->miss){
    s->miss=1;s->af.stable=0;s->af.n=0;s->af.last=now;
-   s->dx=s->dy=s->sharp=0;
+   s->sharp=0;
    return 0;
   }
   int alt[2]={x+s->other_x,y+s->other_y};

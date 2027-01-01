@@ -71,7 +71,7 @@ __attribute__((noinline)) static void print129(U *e){
 }
 
 /* Requested finder state, not a sensor or power measurement. */
-U finder131(void){return blank129?3:live?1:2;}
+__attribute__((section(".extra"))) U finder131(void){return blank129?3:live?1:2;}
 U exposure,painted;
 extern U hp_time(void);
 extern U hp_ticks(U);
@@ -92,10 +92,12 @@ __attribute__((section(".speed"),noinline)) static void publish(void){
         display_off=2;
     }
 }
-void analog_feedback(void){if(!blank129 && !live){pending=1;publish();}}
+__attribute__((section(".speed"))) void analog_feedback(void){if(!blank129 && !live){pending=1;publish();}}
 void analog_dark(void){if(!display_off)display_off=1;publish();}
 extern void dial132(void);
 static void live_dial(U*);
+static U dial_start;
+__attribute__((section(".nav"),noinline)) static void remember_film(void){dial_start=roll.recipe;}
 __attribute__((section(".movie"))) void movie132(U *e){
     U down=e[0]==0x2800002e;
     e[0]=0;
@@ -112,8 +114,21 @@ __attribute__((section(".movie"))) void movie132(U *e){
         e[1]=e[2]=e[3]=0;
     }else analog_feedback();
 }
+__attribute__((noinline)) static void restart_live(U *e){
+        /* Restart HP preview only after a changed film. Queue the original
+           LIVE first so a full queue leaves the finder running. */
+        if(until132 && dial_start!=roll.recipe &&
+           roll.status==ROLL_READY && ROOT &&
+           !hp_post(ROOT+0x144,e,0)){
+            e[0]=OFF;blank129=1;
+        }
+        until132=0;
+}
 void analog_ui_event(U *e){
-    if(e[0]==LIVE && live && peek132 && show){live_dial(e);return;}
+    if(e[0]==LIVE && live){
+        if(peek132 && show){live_dial(e);return;}
+        restart_live(e);
+    }
     if(e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]==0x28000001 || e[0]==0x28000002){
         until132=0;
         if(peek132){peek132=0;blank129=!live;}
@@ -232,7 +247,7 @@ __attribute__((section(".banner"))) void end_dial(U *e){
     e[0]=0;
 }
 /* Actual numeric segments match the approved 120 px high layout. */
-static const B masks[]={63,6,91,79,102,109,125,7,127,111};
+static const B masks[] __attribute__((section(".navdata")))={63,6,91,79,102,109,125,7,127,111};
 static void digit(void *dev,int x,U n,int scale){
     U bits=masks[n];
     int width=scale==1?52:scale==2?26:13;
@@ -272,7 +287,7 @@ __attribute__((section(".nav"),noinline)) static void label(B *w,const H *s,shor
    of the size and frequency of live overlay dirty rectangles. */
 __attribute__((section(".banner"),noinline)) static void live_dial(U *e){
     e[0]=STATUS;e[1]=LIVE;e[2]=0;e[3]=MAGIC;
-    if(!peek132)peek132=1;
+    if(!peek132){remember_film();peek132=1;}
     show=++epoch;
 }
 __attribute__((section(".speed"))) void analog_paint(B *w){

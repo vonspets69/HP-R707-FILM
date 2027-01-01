@@ -143,3 +143,14 @@ for direction in (-1,1):
   target=(x,90,1) if n<2 else (x+70,90+direction*10,1)
   assert state()[:3]==target,(n,state(),target)
 print('Moving subject with changing scale and tilt, confirmed handoff OK')
+
+for direction in (-1,1):
+ reset()
+ for i0 in range(4):
+  assert not step(140+direction*6*i0)
+ assert state()[2]
+ last=state()[:3]
+ assert not step(0) and state()[:3]==last and not state()[3]
+ x=140+direction*30
+ assert not step(x) and state()[:3]==(x,90,1),state()
+print('One missed moving frame recovered in both directions OK')

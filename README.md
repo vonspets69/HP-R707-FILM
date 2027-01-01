@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.5 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.5/R707-FILM-v13.5-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.5) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.6 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.6/R707-FILM-v13.6-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.6) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.5 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.6 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,12 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-7f50dd05b0bf5617108d0f9a57d6b6b07ca9093b979d7dab4b7e770895579b91
+a7ead4edd4d452f3f842937d7c7a06458cab77593f00ea8dc351afb0fb4f676e
 ```
+
+## v13.6 SPEED
+
+With Live Preview on, changing film via Movie in Live View now requests an HP OFF/LIVE cycle when the selection window expires. Checking the name alone leaves the finder running. The transition and 13 distinct preview descriptors passed ARM emulation. Check Acros to Velvia on the camera to confirm actual colour changes. The preview approximates the JPEG. Eye tracking remains an offline test.
 
 ## v13.5 SPEED
 

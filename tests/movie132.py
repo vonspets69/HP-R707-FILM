@@ -46,6 +46,25 @@ def check(fw,sym):
         assert c.fire(live)==status and get(c.u,model.EVENT+4,"I")==live
         assert c.state()[0]&255==f and get(c.u,model.CURRENT,'I')==c.state()[0]
         assert get(c.u,sym['until132'],'I')==c.clock+480
+    # A full rotation ends on the original film, no restart needed.
+    def close_live():
+        c.clock+=480
+        c.event=(timeout,get(c.u,sym['show'],'I'),2,0x4639524c)
+        c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+        return c.fire(live)
+    assert close_live()==live
+    for target in [6,5]:
+        assert tap()==status
+        for _ in range(13):
+            c.clock+=50
+            assert tap()==timeout and c.fire(live)==status
+            if c.state()[0]&255==target:break
+        assert c.state()[0]&255==target
+        assert close_live()==OFF
+        assert c.queued.pop()==(live,0,0,0)
+        assert c.fire(live)==live and c.invoke('finder131')==1
+        assert get(c.u,model.CURRENT,'I')&255==target
+    print('Acros to Velvia and back via OFF/LIVE OK')
     c.fire(0x10000060)
     tap();assert c.state()[0]&255==5
     c.fire(OFF)
