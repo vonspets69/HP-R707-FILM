@@ -1,6 +1,14 @@
 # R707 FILM
 
-## Kehitysversio ja tutkimus
+## [FILM v12.1 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.1)
+
+Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode päälle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid näyttää 3×3-ruudukon. Päiväysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveellä.
+
+Kortin R121LOG.BIN säilyttää viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log121.py) tarkistaa tietueiden CRC-arvot.
+
+## Aiempien versioiden tutkimus
 
 [Film v8.1](film-v8-fi.md) erottaa FILM settings -säädöt Color-valikosta. Ohjeessa kuvataan myös kamerakokeen vinjetointi- ja esikatseluhavainnot. Filmirullakuvake ja Vignette Off -teksti ovat vielä kääntämättä.
 
@@ -9,8 +17,6 @@
 ## Film v7
 
 [Film v7](film-v7.md) lisää **Capture → Color** -valikkoon kuusi profiilia. ASTIA/SOFT, CLASSIC Neg., REALA ACE, ETERNA BLEACH BYPASS, PRO Neg. Hi ja PRO Neg. Std täydentävät seitsemää aiempaa profiilia. Värit ovat omia tulkintoja. Valitse profiili OK-painikkeella. Nimi tallentuu kuvan EXIF-tietoihin. RAW + JPEG valitaan edelleen erikseen Image Quality -valikosta.
-
-[Film v7:n kokeiluversion lataus](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v7) on tarkoitettu vain R707-mallille. Päivitys voi tehdä kamerasta käynnistyskelvottoman. Palautusta keskeytyneen päivityksen jälkeen ei ole varmistettu.
 
 V7 säilyttää [v6:n käynnistyskuvan](film-v6.md). Emulaatiotestit läpäistiin. Pitkien nimien näkyminen, valikon vieritys ja vakaus kamerassa ovat vielä varmistamatta.
 

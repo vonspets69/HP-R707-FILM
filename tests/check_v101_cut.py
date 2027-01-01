@@ -105,13 +105,14 @@ def keys(u):
     print("Dock button 26 reaches PCConnect with USB, no print job in 8 cable states")
 
 
-def menus(u, fw):
+def menus(u, fw, analog_first=False):
     def exercise():
         # Provide empty tabs to check header navigation only.
         u.mem_write(0x22000, bytes(0x100))
         put(u, WIN + 0x108, "5I", 0x22000, 0x22040, 0x22080, 0x220C0, 0)
         put(u, WIN + 0xFC, "3i", 0, -1, 0)
-        for key, order in ((0x261, (1, 2, 3, 0)), (0x260, (3, 2, 1, 0))):
+        orders = ((0x261,(1,3,2,0)),(0x260,(2,3,1,0))) if analog_first else ((0x261,(1,2,3,0)),(0x260,(3,2,1,0)))
+        for key, order in orders:
             for expected in order:
                 put(u, EVENT, "HH", 0x20, key)
                 put(u, EVENT + 16, "I", CONFIG)
@@ -198,7 +199,7 @@ def menus(u, fw):
     )
 
 
-def check(fw):
+def check(fw, analog_first=False):
     if not __debug__:
         raise RuntimeError("Run with assertions enabled")
     digest = sha256(fw).hexdigest()
@@ -213,7 +214,7 @@ def check(fw):
         dispatch(u)
         keys(u)
         startup(u)
-        menus(u, fw)
+        menus(u, fw, analog_first)
     finally:
         IMAGES.pop(digest, None)
 

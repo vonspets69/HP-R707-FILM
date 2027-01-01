@@ -20,7 +20,7 @@ in Full Color for film looks. Check the saved JPEG and its embedded previews.
 
 ## Experimental update for the R707 only
 
-[Film v7 release and firmware download](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v7)
+Historical notes. This firmware download has been retired.
 
 The downloaded `tahiPP1t.fwi` contains the custom startup picture and modified
 HP 2.00.24 firmware. It is an unofficial build. The v5 device test does not

@@ -8,7 +8,7 @@ on kuvattu erikseen.
 
 [Koe](../tests/probe_af_ae.py) lukee olemassa olevan tiedoston ja ajaa valittuja
 ARM-rutiineja Unicornissa. Se tarvitsee Pythonin ja Unicornin (testattu 2.1.4).
-Syötteeksi käy [Film v7 -julkaisun](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v7)
+Syötteeksi käy paikallinen Film v7 -version
 `tahiPP1t.fwi` tai paikallinen v8.1-tiedosto. Tarkastetut tarkennus- ja
 valotusrutiinit ovat molemmissa samat. Koe tarkistaa tiedoston SHA-256:n.
 Pidä tiedosto tietokoneella erillään kameran kortista. Esimerkiksi v7:n
