@@ -21,13 +21,14 @@ j,i=np.mgrid[:240,:320]
 def reset():
  global t
  t=0;u.mem_write(0x12000,bytes(512))
-def step(x=140,contrast=100,mode=1,result=0,center=False,dt=48):
+def step(x=140,contrast=100,mode=1,result=0,center=False,dt=48,hide=0):
  global t
  t+=dt
  a=np.full((240,320),135,dtype='int32')
  if center:a+=((i//3+j//3)%2*2-1)*contrast//2
  elif x:
   for cx in (x,x+60):
+   if cx==hide:continue
    a[(i-cx)**2+4*(j-90)**2<63]+=80*contrast//100
    a[(i-cx)**2+(j-90)**2<13]=135-81*contrast//100
    a[89,cx+1]=230
@@ -93,3 +94,29 @@ assert step(166,dt=145)==0 and not state()[2]
 assert not step(166) and not state()[2]
 assert not step(166) and state()[2]
 print('Predictive 9 px steps, reversal, stale frame and fresh pair reacquisition OK')
+
+reset()
+assert not any(step(140) for _ in range(6))
+assert not step(0) and state()[3]==0
+assert not step(142) and state()[:3]==(142,90,1)
+for _ in range(2):
+ assert not step(142,hide=142) and state()[0]==142
+assert not step(142,hide=142) and state()[:3]==(202,90,1)
+assert not state()[5] and not state()[14]
+assert not any(step(142) for _ in range(4))
+assert state()[0]==202
+assert not step(0) and not step(0) and not state()[2]
+reset()
+assert not any(step(100) for _ in range(5))
+assert state()[0]==160
+assert not any(step(100,hide=160) for _ in range(3))
+assert state()[:3]==(100,90,1)
+print('Blink, confirmed switch both directions, no oscillation and total loss OK')
+# One alternate-eye hit must never steal a returning primary.
+reset()
+assert not any(step(140) for _ in range(6))
+assert not step(140,hide=140) and not step(140,hide=140)
+assert not step(141) and state()[:3]==(141,90,1)
+assert not step(141,hide=141)
+assert not step(mode=0,dt=0) and not state()[2]
+print('Primary returns before handoff and shutter overrides blink OK')

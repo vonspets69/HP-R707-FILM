@@ -11,13 +11,13 @@ typedef struct {
  B ref[256];
  int candidate[4],pending;
  U seen,tracked;
- int dx,dy;
+ signed char dx,dy,other_x,other_y,miss;
 } Joint;
 _Static_assert(sizeof(Joint)<=512,"tracking state");
 static int predict(int d){return d>4?4:d< -4?-4:d;}
 int joint134(Joint *s,const B *im,U now,U mode,U result){
  if(!mode || !im){
-  s->pending=0;
+  s->pending=s->miss=0;
   s->locked=0;
   return pre133(&s->af,0,now,0,0);
  }
@@ -39,6 +39,9 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
    if(!valid)return 0;
    int j=mag(pair[0]-160)<=mag(pair[2]-160)?0:2;
    s->xy[0]=pair[j];s->xy[1]=pair[j+1];
+   s->other_x=pair[2-j]-pair[j];
+   s->other_y=pair[3-j]-pair[j+1];
+   s->miss=0;
    for(int k=0;k<256;k++)
     s->ref[k]=im[(s->xy[1]-8+(k>>4))*640+2*(s->xy[0]-8+(k&15))+1];
    pre133(&s->af,0,now,0,0);
@@ -57,11 +60,36 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
   s->xy[0]=x;s->xy[1]=y;
   found=eye131(im,s->ref,s->xy,&s->sharp);
  }
+ /* A single missed sample is never a new AF request. After two
+    misses require two fresh matches at the other eye's expected
+    position. Reset sharpness history across any switch. */
+ if(!found && gap<=144 && !s->af.active && !s->af.verify){
+  if(!s->miss){
+   s->miss=1;s->af.stable=0;s->af.n=0;s->af.last=now;
+   s->dx=s->dy=s->sharp=0;
+   return 0;
+  }
+  int alt[2]={x+s->other_x,y+s->other_y};
+  if(eye131(im,s->ref,alt,&s->sharp)){
+   if(s->miss==1){
+    s->candidate[0]=alt[0];s->candidate[1]=alt[1];
+    s->miss=2;s->af.last=now;
+    return 0;
+   }
+   if(mag(alt[0]-s->candidate[0])<=4 && mag(alt[1]-s->candidate[1])<=4){
+    s->xy[0]=alt[0];s->xy[1]=alt[1];
+    s->other_x=-s->other_x;s->other_y=-s->other_y;
+    s->tracked=now;s->miss=0;
+    pre133(&s->af,0,now,0,0);
+    return 0;
+   }
+  }
+ }
  if(!found){
-  s->locked=0;
+  s->miss=0;s->locked=0;
   return pre133(&s->af,0,now,0,0);
  }
- s->tracked=now;
+ s->miss=0;s->tracked=now;
  s->dx=predict(s->xy[0]-x);s->dy=predict(s->xy[1]-y);
  /* Do not hunt during fast movement across the frame. */
  if(!s->af.active && !s->af.verify && (mag(s->xy[0]-x)>3 || mag(s->xy[1]-y)>3)){
