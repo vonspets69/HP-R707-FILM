@@ -118,16 +118,17 @@ void aim147(unsigned short *p){
 }
 RAM volatile U last146,right147;
 RAM volatile B eye_stats147[3]; /* scans, stable pairs, paint calls, saturate at 255 */
-/* Score dark eye bands using brow, cheek and forehead contrast. */
+/* Rows 34..206 leave headroom for the forehead sample 32 rows above. */
 __attribute__((section(".fav"),noinline))
 static U band148(const volatile B *v,int c){
-    int cheek=v[10240],f=v[-36],r=v[36],a=v[-6400],b=v[-10240];
-    if(r<f)f=r;
-    if(b<a)a=b;
-    if(cheek<=130 || cheek-a<=40 || f<=120 || f-c<=65 ||
-       v[-16640]<=145 || v[1920]>=cheek-30)return 0;
-    int score=4*(cheek<f?cheek:f)-v[-8]-v[8]-v[1920]-2*c+cheek-a+v[-4480];
-    return score>=300?score:0;
+    /* Use the dark lid above bright cheeks. A shadow at the temple
+       need not be lighter than the iris on both sides of the head. */
+    int l=v[8944],r=v[8976],up=v[-5120],below=v[1920];
+    int cheek=l<r?l:r;
+    int brow=v[-14080];
+    if(v[-20480]<135 || brow>cheek-35 || cheek<145 || cheek-c<85 || up-c<28 || below>=cheek-25)return 0;
+    int score=4*cheek-brow+up-v[-8]-v[8]-below-2*c;
+    return score>=335?score:0;
 }
 /* Odd-byte luma only. Require a dark neighbourhood and brighter
    flanks inside the eye than outside. Reject isolated dark pixels. */
@@ -162,15 +163,15 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
     }
     if(id&3)return;
     if(eye_stats147[0]<255)eye_stats147[0]++;
-    /* Last 22 columns, each holding only a peak score and its row.
-       A lag of 8..22 samples gives a horizontal span of 32..88 pixels. */
+    /* Last 31 columns, each holding only a peak score and its row.
+       A lag of 8..31 samples gives a horizontal span of 32..124 pixels. */
     U peaks[32],best=0,box=0,right=0;
     for(U i=0;i<63;i++){
         U x=36+i*4,peak=column147(p+2*x+1);
         peaks[i&31]=peak;
         if(!peak)continue;
         U y=peak&255,score=peak>>8;
-        for(U d=8;d<=22 && d<=i;d++){
+        for(U d=8;d<=31 && d<=i;d++){
             U other=peaks[(i-d)&31];
             U row=other&255,s=other>>8;
             U tilt=eye_mag((int)y-(int)row);
@@ -217,7 +218,9 @@ SPEED void worker_mark145(U owner,U k){
 static EXT144 void outline149(volatile U *dst,U fmt,U alt){
     U state=af122;
     U box=(state==101 || !state) && roll.active && !focus_locked?goal147:eye146;
-    if(alt!=UYVY || fmt==YUYV)return;
+    /* ACROS can have constant chroma. Either six-vote lane check
+       suffices for display. A conflicting YUYV vote vetoes drawing. */
+    if((alt|fmt)!=UYVY)return;
     U x=box&65535,y=box>>16;
     if(!box || (x&1) || x>296 || y>216)return;
     if(eye_stats147[2]<255)eye_stats147[2]++;

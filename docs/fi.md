@@ -1,6 +1,6 @@
 # R707 FILM
 
-## [FILM v15.0 Eye AF TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.0)
+## [FILM v15.1 Eye AF TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.1)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
@@ -18,9 +18,15 @@ Valitse kirjekuoresta filmi ja aseta Analog Mode päälle.
 | **Print takana alhaalla** | Live View → laskuri → pimeä näyttö → Live View. Analog Mode Off ohittaa laskurin. |
 | **Play** | Avaa kuvien katselu. |
 
-## v15.0 Eye AF
+## v15.1 Eye AF
 
 **Analog Mode On, Live View, Normal Focus, tarkennuslukko auki.** Sommittele hyvin valaistut kasvot hieman keskikohdan sivuun niin, että molemmat silmät näkyvät. Katso ennen puolipainallusta, ilmestyvätkö valkoiset kulmat kuvan vasemman silmän ympärille. Tarkista silmän terävyys suurentamalla kuvaa. Käytä oikeita kasvoja ja kauempana olevaa taustaa.
+
+ACROS voi piirtää kehyksen kirkkaustiedon perusteella. Ristiriitainen tavujärjestys estää piirron. Silmien etäisyys voi olla 32-124 pikseliä.
+
+Disk Drive -tilassa suoran USB-yhteyden tunniste on G151. Telakassa tai virhetilanteessa se on A001. Automaattinen avaus vaatii erillisen Windows-sovelluksen, joka kokoaa kuvaluettelon muistiin. Molemmat kytkennät on vielä testattava kameralla.
+
+## v15.0 Eye AF
 
 Valkoinen silmäkehys säilyy puolipainalluksen ja onnistuneen tarkennuksen aikana. Tunnistus sallii enintään 250 ms katkon viimeisestä havainnosta. Kuvaloki tallentaa tarkennusalueen siirtojen juoksevan laskurin (modulo 128) kuvan alussa. Tarkista silmän terävyys kuvasta.
 

@@ -1109,3 +1109,40 @@ fn ccd_copy
  str r3,[r0,#40]
  bx lr
  .ltorg
+
+/* Read HP's Docked switch in the normal drive setup task, never from
+ * a SCSI request. Treat errors/unknown values as an ordinary drive.
+ * Keep the original media list call, arguments and caller's return. */
+.section .usb151a,"ax"
+.balign 4
+fn usb151
+ push {r0,r1,lr}
+ sub sp,sp,#4
+ mov r0,#23
+ mov r1,sp
+ str r0,[sp]
+ bl hp_key151
+ b usb151check
+.section .review151,"ax"
+.balign 4
+usb151check:
+ cmp r0,#0
+ ldreq r0,[sp]
+ cmpeq r0,#0
+ ldr r1,=rev151
+ b usb151set
+ .ltorg
+.section .usb151b,"ax"
+.balign 4
+usb151set:
+ ldr r0,[r1,#4]
+ ldreq r0,[r1,#8]
+ str r0,[r1]
+ add sp,sp,#4
+ pop {r0,r1,lr}
+ b hp_list151
+.section .usb151data,"aw"
+.balign 4
+.global rev151
+rev151:
+ .ascii "A001A001G151"

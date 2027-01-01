@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v15.0 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.0/R707-FILM-v15.0-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.0) · [Suomeksi](docs/fi.md)
+**[Download FILM v15.1 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.1/R707-FILM-v15.1-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.1) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.0 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,12 +31,18 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-df852ceee944f190aedab714eba07e6a6ec725526f349adc511ffa3661449fec
+33a8068727725433548859e8fc2f3a702534dd1a14e7308cf4b84f2b1585007f
 ```
 
-## v15.0 Eye AF
+## v15.1 Eye AF
 
 **Analog Mode On, Live View, Normal Focus, focus lock off.** Aim at a well-lit face slightly off centre with both eyes visible. Watch for white corners around the screen-left eye before half-pressing. Check sharpness on a real subject with a distant background. A white box indicates a candidate.
+
+ACROS can draw the eye box from a consistent luminance order when chroma is neutral. Conflicting orders suppress the box. Eye spacing now covers 32 to 124 preview pixels. Verify eye sharpness on a real subject.
+
+In Disk Drive mode the camera reports USB storage revision G151 on a successful undocked switch reading. Dock or unknown keeps A001. The separate Windows helper builds a temporary gallery index in memory. Firmware alone cannot launch the browser. Physical cable and dock tests pending.
+
+## v15.0 Eye AF
 
 The white eye corners now follow the selected candidate during half-press and AF success. A missing pair is tolerated for up to 250 ms from the last sighting. The shot log samples the cumulative AF window shift count modulo 128 at capture start. Neither a box nor a shift confirms sharpness.
 

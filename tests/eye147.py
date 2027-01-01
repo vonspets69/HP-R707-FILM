@@ -59,6 +59,9 @@ def bench(fw,s):
             pt=pair([(x,y),(x+60,y+tilt)])
             n+=int(bool(pt and abs(pt[0]-x)<=3 and abs(pt[1]-y)<=3))
         hits.append(n)
+    for span in (92,100,112,124):
+        pt=pair([(120,90),(120+span,94)])
+        assert pt and abs(pt[0]-120)<=3, (span,pt)
     moving=0
     run(frame([]))
     for k in range(13):
@@ -67,7 +70,7 @@ def bench(fw,s):
         if k and pos and abs(pos[0]-x)<=3 and abs(pos[1]-y)<=3:moving+=1
     bad=[pair([], 'eyes'),pair([(140,90)]),pair([(140,90),(200,110)]),
          pair([(140,90),(200,90)],'dots'),pair([(140,90),(200,90)],'discs'),
-         pair([(140,90),(164,90)]),pair([(140,90),(240,90)])]
+         pair([(140,90),(164,90)]),pair([(140,90),(268,90)])]
     return hits,moving,sum(bool(p) for p in bad)
 
 def focus_path(fw,s):
@@ -101,6 +104,19 @@ def focus_path(fw,s):
         assert bool(get(u,s['eye146'],'I'))==(i>=2)
     box=get(u,s['eye146'],'I')
     assert box==128|(78<<16)
+    # ACROS may have no chroma vote. Reject conflicting or absent votes.
+    uy,yu=0x59565955,0x56595559
+    for fmt,alt,draw in [(uy,0,True),(0,uy,True),(uy,uy,True),
+                         (yu,uy,False),(uy,yu,False),(0,0,False),(yu,0,False)]:
+        u.mem_write(buf,eyes+b'END!')
+        c.invoke('outline149',buf,fmt,alt)
+        actual=bytes(u.mem_read(buf,len(eyes)+4))
+        assert actual[-4:]==b'END!'
+        if draw:
+            assert actual[78*640+256:78*640+260]==bytes([128,235])*2
+        else:
+            assert actual[:-4]==eyes
+    print('ACROS luma-only corners, conflicting votes and bounds OK')
     def window(source,expected,mode=2):
         put(u,rect,'4H',*source)
         u.reg_write(R+4,rect)
