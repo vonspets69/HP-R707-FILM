@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='a7574bc83f677504fd0ad3330681a4d5edec147a574cd0422433b5bfda9cd01d'
-IMAGES[digest(fw)]='14.9'
+assert digest(fw)=='df852ceee944f190aedab714eba07e6a6ec725526f349adc511ffa3661449fec'
+IMAGES[digest(fw)]='15.0'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -149,7 +149,21 @@ if 'outline149' in sym:
         handoff(n)
         if n>=69:
             assert bytes(u.mem_read(p,153604))==bytes(expected_pixels)+b'END!'
-    for n,g in enumerate(('locked','inactive','unknown'),74):
+    n=74
+    put(u,sym['goal147'],'I',128|(78<<16))
+    put(u,sym['eye146'],'I',0)
+    for state,locked,visible in [(101,0,True),(0,0,True),(101,1,False),(102,0,False)]:
+        put(u,sym['af122'],'I',state)
+        put(u,sym['focus_locked'],'I',locked)
+        p=buffers[n%3]
+        u.mem_write(p,bytes(raw))
+        handoff(n)
+        assert bytes(u.mem_read(p,153600))==bytes(expected_pixels if visible else raw)
+        n+=1
+    put(u,sym['goal147'],'I',0)
+    put(u,sym['af122'],'I',100)
+    print('Latched eye on S1 and success, suppressed on lock and failure OK')
+    for n,g in enumerate(('locked','inactive','unknown'),n):
         put(u,sym['focus_locked'],'I',int(g=='locked'))
         put(u,sym['roll']+6,'B',int(g!='inactive'))
         p=buffers[n%3]

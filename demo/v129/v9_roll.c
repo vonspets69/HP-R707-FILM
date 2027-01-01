@@ -184,8 +184,9 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
         }
     }
     U old=last146,r=right147;
-    /* Hide on a blink. A single missed scan retains only the search reference. */
-    if(!box && eye146){eye146=0;return;}
+    /* Bridge a short missing pair without refreshing the S1 deadline.
+       An inconsistent pair or invalid display mode still cancels it. */
+    if(!box && eye146 && NOW147-seen147<=60)return;
     eye146=box && old && near147(right,r) && near147(box,old)?box:0;
     last146=box;right147=right;
     if(eye146){
@@ -214,7 +215,8 @@ SPEED void worker_mark145(U owner,U k){
 /* Display handoff only. The caller has validated the descriptor and
    sampled the unmodified slot. Never keep its address across calls. */
 static EXT144 void outline149(volatile U *dst,U fmt,U alt){
-    U box=eye146;
+    U state=af122;
+    U box=(state==101 || !state) && roll.active && !focus_locked?goal147:eye146;
     if(alt!=UYVY || fmt==YUYV)return;
     U x=box&65535,y=box>>16;
     if(!box || (x&1) || x>296 || y>216)return;
@@ -329,7 +331,7 @@ static SPEED void setup125(volatile Shot *s){
     p[0]=half125;p[1]=af_tick125;half125=af_tick125=0;
     extern U focus_locked;
     p[2]=roll.recipe;p[3]=0x4500u|(opt[2]<<1)|((focus_locked!=0)<<4)|(!opt[4]);p[4]=previous_commit;
-    p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=film.fx[7]&255;
+    p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=(film.fx[7]&255)|0x8000|((applied147&127)<<8);
     if((roll.recipe&255)==5)p[7]|=0x41000000u|((nav[11]&3u)<<16);
 }
 static void promote145(void);

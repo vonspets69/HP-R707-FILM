@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.9 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.9/R707-FILM-v14.9-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.9) · [Suomeksi](docs/fi.md)
+**[Download FILM v15.0 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.0/R707-FILM-v15.0-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.0) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.9 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.0 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,14 +31,14 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-a7574bc83f677504fd0ad3330681a4d5edec147a574cd0422433b5bfda9cd01d
+df852ceee944f190aedab714eba07e6a6ec725526f349adc511ffa3661449fec
 ```
 
-## v14.9 Eye AF
+## v15.0 Eye AF
 
 **Analog Mode On, Live View, Normal Focus, focus lock off.** Aim at a well-lit face slightly off centre with both eyes visible. Watch for white corners around the screen-left eye before half-pressing. Check sharpness on a real subject with a distant background. A white box indicates a candidate.
 
-The camera can now draw the corners directly on a recognized UYVY preview frame. The focus code accepts the centred 678-pixel request seen in v14.8 and accounts for HP rounding it to 688 pixels. Physical display and focus accuracy still need a camera test. See [Eye AF diagnostics](docs/live140.md).
+The white eye corners now follow the selected candidate during half-press and AF success. A missing pair is tolerated for up to 250 ms from the last sighting. The shot log samples the cumulative AF window shift count modulo 128 at capture start. Neither a box nor a shift confirms sharpness.
 
 ## v14.8 Eye AF
 

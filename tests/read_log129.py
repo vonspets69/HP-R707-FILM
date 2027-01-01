@@ -63,6 +63,8 @@ def records(raw):
                 row['registered_to_'+label+'_ms']=ms(dt-1) if dt else None
                 ph[k]&=65535
             ph=tuple(ph)
+        if ph[7]&0x8000 and ph[3]&0xff00==0x4500:
+            row['eye_windows_at_start_mod128']=(ph[7]>>8)&127
         row.update(half_to_af_ms=elapsed(ph[1],ph[0]),film_word=ph[2],fast_save=bool(ph[3]&1),
             prior_commit_log_ms=ms(ph[4]),chrome=ph[5]&255,halation=ph[6]&255,flags=ph[7]&255,acros_filter=("Standard","Yellow","Red","Green")[(ph[7]>>16)&3] if ph[7]>>24==65 else None,
             press_to_pipeline_ms=elapsed(ph[8],w[6]),retinex_ms=elapsed(ph[10],ph[9]),

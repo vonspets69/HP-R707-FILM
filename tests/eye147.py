@@ -98,7 +98,7 @@ def focus_path(fw,s):
     for i,raw in enumerate([eyes,eyes,frame([]),eyes],1):
         u.mem_write(buf,raw)
         c.invoke('detect146',buf,4*i,0,0x59565955)
-        assert bool(get(u,s['eye146'],'I'))==(i in (2,4))
+        assert bool(get(u,s['eye146'],'I'))==(i>=2)
     box=get(u,s['eye146'],'I')
     assert box==128|(78<<16)
     def window(source,expected,mode=2):
@@ -147,6 +147,9 @@ def focus_path(fw,s):
     c.jpeg()
     c.fire(0x4000c000,model.TOKEN)
     row=max((c.card[p][-512:] for p in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
+    from read_log129 import records
+    shot=records(c.card[rb'B:\R129LOG.BIN'])[-1]
+    assert shot['eye_windows_at_start_mod128']==2
     log=decode(row)
     if 'trace148' in s:
         assert (log['last_goal'],log['hp_input'],log['af_state'],log['age_ticks'])==((140,90),base,101,121),log
