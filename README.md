@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.1/R707-FILM-v13.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.1) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.2 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.2/R707-FILM-v13.2-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.2) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-3fad8e20ac7cab91afb5ade0acfdfae5841725c5f515b4d63989a49260237384
+a9a8cef2ca077c043299f63d7cdcad444141c6d3f462b2566309ff4c0ea5d106
 ```
+
+## v13.2 counter and film button
+
+A camera freeze on the first shot from the v13.1 counter was reported. This experimental mitigation suppresses counter re-entry during shutter exit and saves, and removes the periodic save refresh. The cause and fix remain unconfirmed on hardware.
+
+In Analog Mode, tap the top Movie button while ready to cycle through 13 films. Live View shows the name on full redraw for two seconds. The counter shows the current film and the blank view briefly opens the counter. While saving, film changes are blocked.
 
 ## v13.1 three outstanding shots
 

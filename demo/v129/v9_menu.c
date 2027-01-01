@@ -168,6 +168,12 @@ static void adj(U i,int d){
     }
     setfilm(r);
 }
+void dial132(void){
+    draft=roll.recipe;
+    adj(FILM,1);
+    if(film.name[0] && (draft&255)==5)draft&=~0xffff00u;
+    CURRENT[0]=roll.recipe=draft;
+}
 extern int resume_recipe(U);
 void toggle_mode(void){
     failed=roll_error=0;
@@ -311,6 +317,7 @@ __attribute__((section(".speed"))) void live_paint(B *w){
         hp_horizontal(dev,0,357,80,140,1);
         hp_horizontal(dev,0,357,159,140,1);
     }
+    extern void film_banner(B*);film_banner(w);
     plot_hist(dev);
     if(busy129())glass129(dev);else frame122(dev);
     hp_finish(dev);

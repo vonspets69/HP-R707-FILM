@@ -2,6 +2,8 @@
 ENTRY(mk_tab)
 hp_signal121 = 0x07ffd67c + 0x348400;
 E = 0x07ffd67c;
+movie_continue = E + 0x2924b0;
+movie_drop = E + 0x1b96a8;
 film_icons = 0x0804a964;
 hp_alloc = E + 0x2ed90;
 hp_row = E + 0x26004c;
@@ -49,9 +51,9 @@ SECTIONS {
  .speed (E + 0x14c + 0x495c0) : { *(.speed) *(.flight) *(.sq125) }
  .nav (E + 0x5ade0) : { *(.nav) *(.navdata) }
  .extra (E + 0x142918) : { *(.extra) }
- .menu (E + 0x142C18) : { *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata* .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) }
+ .menu (E + 0x142C18) : { *(.banner) *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata* .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) }
  .lcd (E + 0x25D374) : { *(.bank131) *v9_hooks.o(.sharp) *v9_lcd.o(.text* .rodata* .data* .bss*) }
- .roll (E + 0x28F7D4) : { *v9_roll.o(.text* .rodata* .data* .bss*) }
+ .roll (E + 0x28F7D4) : { *(.movie) *v9_roll.o(.text* .rodata* .data* .bss*) }
  /DISCARD/ : { *(.ARM.exidx* .ARM.extab* .comment .note*) }
 }
 ASSERT(SIZEOF(.menu) <= 7312, "Menu too large")

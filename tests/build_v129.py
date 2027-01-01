@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v13-1-speed")
+BUILD = Path("build/film-v13-2-counter")
 BOUNDS = {
     ".speed":(0x495c0,0x4cdf0),
     ".nav":(0x5ade0,0x5b3d0),
@@ -22,6 +22,7 @@ BOUNDS = {
     ".roll": (0x28F7D4, 0x291224),
 }
 HOOKS = {
+    0x2924a8:(0xe355002e,"movie_filter"),
     0x21ef54:(0xe5990000,"preview_start"),
     0x21ef70:(0xe5941000,"thumb_start"),
     0x21efa0:(0xe28d0008,"thumb_end"),

@@ -704,6 +704,8 @@ static SPEED void complete120(U app,U code){
  * key callback or FileManager lock. Never swallow a key-up or HP error. */
 SPEED void roll_dequeue(U app, U *event) {
     FN(0x1bd420, void, U, U *)(app, event);
+    extern void movie132(U*);
+    if((event[0]&~0x08000000u)==0x2000002e){movie132(event);return;}
     int native=follow(app,event);
     U code = event[0];
     if (!opened && (code == 0x10000010 || code == 0x10000020)) roll_open();
@@ -862,6 +864,6 @@ SPEED int stock_af128(const U *p){
     return 0;
 }
 
-SPEED int busy129(void){
+int busy129(void){
     return roll.active && roll.status==ROLL_SAVING && !available127();
 }

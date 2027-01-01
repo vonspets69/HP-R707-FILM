@@ -1,8 +1,12 @@
 # R707 FILM
 
-## [FILM v13.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.1)
+## [FILM v13.2 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.2)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v13.1 jumittui laskurin‰kym‰ss‰ ensimm‰isell‰ laukaisulla. v13.2 est‰‰ laskurin avaamisen uudelleen laukaisusta poistumisen ja tallennuksen aikana. Korjaus on kokeellinen.
+
+Analog Modessa kameran p‰‰ll‰ oleva videonappi vaihtaa seuraavaan filmiin kuvausvalmiina. Filmin nimi n‰kyy Live View -n‰kym‰n uudelleenpiirrossa ja laskurissa. Pime‰ss‰ tilassa laskuri avautuu hetkeksi.
 
 v13.1 seuraa enint‰‰n kolmea keskener‰ist‰ yksitt‰iskuvaa. Kamera ratkaisee, milloin uusi laukaisu onnistuu. R129LOG.BIN kirjaa valitun n‰yttˆtilan ja alle 250 ms sis‰ll‰ yhdistetyt jonopainallukset. Niihin voi kuulua aitoja nopeita painalluksia. Kolmen kuvan nopeus on viel‰ mitattava kameralla. Eye AF on erillinen ARM-koe.
 

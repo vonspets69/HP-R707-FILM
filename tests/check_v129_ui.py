@@ -486,10 +486,18 @@ def check(fw, sym):
         assert get(u,sym["show"],"I")
         put(u,sym["roll"]+7,"B",2)
         c.invoke("analog_timed")
-        assert words(u,0x28000,"4I")==(0x40002001,get(u,sym["show"],"I"),1,0x4639524C)
-        assert get(u,0x28080,"I")==c.clock+50,get(u,0x28080,"I")
+        assert bytes(u.mem_read(0x28000,160))==before
         put(u,sym["roll"]+7,"B",READY)
-        print("Persistent finder counter, refresh only while saving OK")
+        put(u,sym["peek132"],"I",1)
+        c.invoke("analog_timed")
+        assert words(u,0x28000,"4I")==(0x40002001,get(u,sym["show"],"I"),2,0x4639524C)
+        put(u,sym["peek132"],"I",0)
+        print("No counter timer during save, dark preview timeout OK")
+        put(u,sym["until132"],"I",c.clock+480)
+        u.mem_write(UI,bytes([16])*(384*240))
+        simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+        assert save(u,"dial.png").crop((0,26,358,52)).histogram()[140]>100
+        c.clock+=481
         assert get(u,E+0x15ed10,"I")==sym["live_paint"]
         for i in [0,1,2,3,4]:
             put(u,sym["opt"],"BB",i,1)

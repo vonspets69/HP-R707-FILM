@@ -9,6 +9,15 @@
 .endm
 /* Only Auto in HP Live View and Status mode descriptions.
  * Keep all five lookup arguments intact for ordinary Auto. */
+fn movie_filter
+ cmp r5,#46
+ bne movie_continue
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ beq movie_drop
+ b movie_continue
+ .ltorg
 fn mode_text
  ldr ip,=roll
  ldrb ip,[ip,#6]

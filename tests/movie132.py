@@ -1,0 +1,91 @@
+from check_v129 import Camera, model, OFF, get, E
+from probe_analog_ui import prepare, ROOT, PRESS, RELEASE, put, start, machine, simulate, ok
+from build_v129 import BUILD,digest
+from probe_storage_budget import IMAGES
+import struct
+def check(fw,sym):
+    ptr=struct.unpack_from('<I',fw,0x145908-8*4)[0]-E
+    assert fw[ptr:ptr+17]==b'Movie Shutter Btn'
+    u=machine(fw);prepare(u)
+    events=[]
+    def post(a,b,*args):
+        events.append(get(u,b,"I"))
+        return 0
+    def keys():
+        put(u, ROOT+0x1fc,"B",1)
+        put(u, ROOT+0x1b4,"I",0x21000)
+        for active in (0,1):
+            u.mem_protect(sym['roll']&~4095,4096,7)
+            put(u,sym['roll']+6,'B',active)
+            for k in (41,43,44,46):
+                events.clear()
+                for v in (1,0):start(u,0x1b93ec,k,v)
+                assert events==([PRESS+k,RELEASE+k] if active and k==46 else []),events
+    simulate(u,{0x1c5edc:post,0x1c607c:post,0x1c5e00:post,0x1b92a4:ok},keys)
+    c=Camera(fw,sym,{})
+    c.fire(OFF)
+    assert c.invoke('roll_load',5,1)
+    c.fire(0x10000020)
+    def tap():
+        r=c.fire(PRESS+46)
+        assert not c.fire(PRESS+46)
+        assert not c.fire(RELEASE+46)
+        return r
+    for f in [6,3,4,7,8,9,10,11,12,13,14,15,5]:
+        assert tap()==0
+        assert c.state()[0]&255==f and get(c.u,model.CURRENT,'I')==c.state()[0]
+        assert get(c.u,sym['until132'],'I')==c.clock+480
+    c.fire(0x10000060)
+    tap();assert c.state()[0]&255==5
+    c.fire(OFF)
+    c.event=c.queued.pop()
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    assert tap()==0x40002001 and c.state()[0]&255==6
+    c.fire(OFF)
+    c.event=c.queued.pop()
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    c.fire(PRESS+54);c.fire(RELEASE+54);c.fire(OFF)
+    assert c.invoke('finder131')==3
+    tap()
+    assert c.state()[0]&255==3
+    c.event=c.queued.pop()
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    c.event=(0x40002001,get(c.u,sym['show'],'I'),2,0x4639524c)
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    c.fire(OFF)
+    assert c.invoke('finder131')==3
+    c.start_capture()
+    tap();assert c.state()[0]&255==3
+    print('Movie key 46, 13 film wrap, bounce, menu, saving and dark return OK')
+    for first in (PRESS+1,PRESS+2):
+        c=Camera(fw,sym,{})
+        c.fire(OFF)
+        assert c.invoke('roll_load',5,1)
+        c.fire(OFF)
+        c.event=c.queued.pop()
+        c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+        assert c.fire(first)==PRESS+1
+        if first==PRESS+2: assert c.queued.pop()[0]==PRESS+2
+        # Native status exit replays OFF then S1 before the full press.
+        c.fire(OFF)
+        c.invoke("analog_dark")
+        assert not c.queued
+        assert c.fire(PRESS+1)==PRESS+1
+        c.start_capture()
+        c.fire(RELEASE+1)
+        c.fire(0x40002040)
+        c.fire(OFF)
+        c.invoke('analog_dark')
+        assert not c.queued
+        c.jpeg()
+        c.fire(0x4000c000,model.TOKEN)
+        assert [x[0] for x in c.queued].count(0x100000bf)==1,c.queued
+        assert c.state()[2:]==(1,1,1)
+    print("Counter exit on first S1 or direct S2, save without STATUS, one counter on completion OK")
+if __name__=='__main__':
+    from elftools.elf.elffile import ELFFile
+    with (BUILD/'v9.elf').open('rb') as h:
+        sym={s.name:s['st_value'] for s in ELFFile(h).get_section_by_name('.symtab').iter_symbols() if s.name and not s.name.startswith('$')}
+    fw=next(BUILD.glob('*.fwi')).read_bytes()
+    IMAGES[digest(fw)]='13.2'
+    check(fw,sym)

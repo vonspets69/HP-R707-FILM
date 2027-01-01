@@ -30,6 +30,7 @@ extern U quick_request;
 static U live,shooting;
 static U epoch,show,pending,display_off,share,blink;
 static U blank129, finder129, print_down129;
+static U held132,peek132,until132,leaving132;
 #define PRINT_DOWN 0x28000036u
 #define PRINT_UP 0x20000036u
 #define DISPLAY_DOWN 0x28000007u
@@ -73,7 +74,7 @@ U finder131(void){return blank129?3:live?1:2;}
 U exposure,painted;
 extern U hp_time(void);
 extern U hp_ticks(U);
-int review_timer(U *table,const U *e,U duration){
+__attribute__((section(".extra"))) int review_timer(U *table,const U *e,U duration){
     if(roll.active){
         if((*(volatile U*)0x834aa88 & 0xf0)==0x10)
             duration=duration==1000?10:40;
@@ -82,7 +83,7 @@ int review_timer(U *table,const U *e,U duration){
     return hp_timer(table,e,duration);
 }
 __attribute__((section(".speed"),noinline)) static void publish(void){
-    if (blank129 || live || !pending || display_off!=1 || !roll.active || !ROOT) return;
+    if (leaving132 || roll.status==ROLL_SAVING || blank129 || live || !pending || display_off!=1 || !roll.active || !ROOT) return;
 
     U event[]={STATUS,OFF,0,MAGIC};
     if(!hp_post(ROOT+0x144,event,0)){
@@ -92,7 +93,30 @@ __attribute__((section(".speed"),noinline)) static void publish(void){
 }
 void analog_feedback(void){if(!blank129 && !live){pending=1;publish();}}
 void analog_dark(void){if(!display_off)display_off=1;publish();}
+extern void dial132(void);
+__attribute__((section(".movie"))) void movie132(U *e){
+    U down=e[0]==0x2800002e;
+    e[0]=0;
+    U repeat=held132;
+    held132=down;
+    if(!down || repeat || !finder129 || !roll.active || roll.status!=ROLL_READY)return;
+    dial132();
+    if(live){until132=hp_time()+480;return;}
+    if(blank129){blank129=0;peek132=display_off=1;}
+    if(show){
+        e[0]=TIMEOUT;
+        e[1]=e[2]=e[3]=0;
+    }else analog_feedback();
+}
 void analog_ui_event(U *e){
+    if(peek132 && (e[0]==LIVE || e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]==0x28000001 || e[0]==0x28000002)){
+        peek132=0;blank129=1;
+    }
+    /* HP STATUS exits through OFF and requeues S1. Keep that OFF
+       from immediately pushing another STATUS in front of the shutter. */
+    if(show && (e[0]==0x28000001 || e[0]==0x28000002))leaving132=1;
+    if(e[0]==0x20000001 || e[0]==0x20000002 || e[0]==LIVE ||
+       e[0]==PLAY || e[0]==0x10000060)leaving132=0;
     print129(e);
     U code=e[0];
     extern void af_key122(U);af_key122(code);
@@ -118,7 +142,7 @@ void analog_ui_event(U *e){
         return;
     }
     if(code==STATUS && e[3]==MAGIC){
-        if(blank129 || live || !roll.active || display_off!=2) {e[0]=0;return;}
+        if(leaving132 || roll.status==ROLL_SAVING || blank129 || live || !roll.active || display_off!=2) {e[0]=0;return;}
         pending=0;
         show=++epoch;
         display_off=0;
@@ -142,8 +166,8 @@ void analog_ui_event(U *e){
         analog_feedback();
     }
     if(code==TIMEOUT && e[3]==MAGIC && e[2]){
-        blink^=1;
-        pending=1;
+        if(e[2]==2 && peek132){blank129=1;peek132=show=pending=0;return;}
+        e[0]=0;return;
     }
     /* A short Share tap from the dark shooting screen checks the roll.
      * Replay the original press/release pair for a hold. */
@@ -177,20 +201,15 @@ void analog_ui_event(U *e){
      * through the same S1 exit, preserving its S2 in the HP queue. */
     if(code==0x28000002 && show && roll.status==ROLL_READY && ROOT){
         show=0;
-        hp_post(ROOT+0x144,e,25);
-        e[0]=0x28000001;
+        if(!hp_post(ROOT+0x144,e,0))e[0]=0x28000001;
     }
 }
 __attribute__((section(".speed"))) void analog_timed(void){
-    if(!show || !roll.active || !ROOT) return;
-    /* Keep the idle finder visible. A timed refresh is only needed during
-       saving. HP still owns its power management and all key events. */
-    if(live || roll.status!=ROLL_SAVING)return;
-    U event[]={TIMEOUT,show,1,MAGIC};
+    if(!show || !peek132 || !ROOT || roll.status!=ROLL_READY)return;
+    U event[]={TIMEOUT,show,2,MAGIC};
     U *timers=*(U**)(ROOT+0x218);
-    if(timers && hp_timer(timers,event,500)) return;
-    event[2]=0;
-    hp_post(ROOT+0x144,event,25);
+    if(timers && hp_timer(timers,event,1800))return;
+    hp_post(ROOT+0x144,event,0);
 }
 /* Actual numeric segments match the approved 120 px high layout. */
 static const B masks[]={63,6,91,79,102,109,125,7,127,111};
@@ -216,7 +235,7 @@ static void number(void *dev,int center,U n){
     int x=center-((int)(k*62-10)>>(shift+1));
     while(k){digit(dev,x,digits[--k],scale);x+=62>>shift;}
 }
-static void label(B *w,const H *s,short y){
+__attribute__((section(".nav"),noinline)) static void label(B *w,const H *s,short y){
     U child[21];
     Rect r={0,y,357,y+25};
     for(U i=0;i<21;i++)child[i]=0;
@@ -228,6 +247,11 @@ static void label(B *w,const H *s,short y){
     hp_text(child);
     child[10]=0;
     hp_drop_label(child,0);
+}
+__attribute__((section(".banner"))) void film_banner(B *w){
+    U id=roll.recipe&255;
+    if(until132 && (int)(until132-hp_time())>0 && id>=3 && id<=15)
+        label(w,((const H**)0x809ccb4)[id],26);
 }
 __attribute__((section(".speed"))) void analog_paint(B *w){
     void *dev=SLOT(0x8365b58);
