@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v13.6 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.6)
+## [FILM v13.7 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.7)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v13.7 n‰ytt‰‰ vasemmalla HP:n kuvam‰‰r‰n ja oikealla arvioidun kokonaism‰‰r‰n valitulla laadulla. OK avaa laskurista kuvausvalikon. Laskurin oma piirto ei en‰‰ tyhjenn‰ ruutua tallennuksen aikana. HP voi silti piilottaa sen kuvatessa. Kameratesti on kesken.
 
 v13.6 pyyt‰‰ kameraa k‰ynnist‰m‰‰n esikatselun uudelleen videonapilla tehdyn filminvaihdon j‰lkeen. Valitse Live Preview On ja vaihda Acrosista Velviaan. Tarkista kahden sekunnin kuluttua, palaavatko v‰rit. Kameratesti on kesken.
 

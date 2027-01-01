@@ -407,14 +407,25 @@ def check(fw, sym):
     b.invoke(0x1BCF64, ROOT, EVENT)
     assert get(u, sym["show"], "I") and b.state()[2] == 0
 
+    def capacity(used,left):
+        put(u,ROOT+0x1a4,"I",0x29800)
+        put(u,0x29834,"I",used)
+        put(u,0x29888,"I",left)
     def first_frame():
+        capacity(0,100)
         put(u, WIN + 0x3C, "I", 0x815F77C)
         call(u, sym["analog_paint"] - E, WIN)
         first = save(u, "first.png")
         put(u, sym["roll"] + 7, "B", 2)
         call(u, sym["analog_paint"] - E, WIN)
         busy = save(u, "saving.png")
-        assert set(busy.getdata())=={16}
+        assert busy.tobytes()==first.tobytes()
+        put(u, sym["roll"] + 7, "B", READY)
+        for flag,fmt in [("leaving132","I"),("waiting","B")]:
+            put(u,sym[flag],fmt,1)
+            call(u,sym["analog_paint"]-E,WIN)
+            assert save(u,flag+".png").tobytes()==first.tobytes()
+            put(u,sym[flag],fmt,0)
         assert get(u,sym["painted"],"I")==0
         put(u, sym["roll"] + 7, "B", READY)
         assert first.crop((0, 79, 358, 199)).histogram()[140] > 1500
@@ -454,6 +465,7 @@ def check(fw, sym):
 
     def screen():
         graphics()
+        capacity(1,99)
         put(u, WIN + 0x3C, "I", 0x815F77C)
         n = len(extra)
         assert get(u, 0x815F77C + 0x1C, "I") == sym["analog_paint"]
@@ -475,6 +487,21 @@ def check(fw, sym):
         print(
             "After verified JPEG and restart, 01 / 100 rendered on HP LCD plane and label memory released"
         )
+        def render(used,left):
+            capacity(used,left)
+            call(u,sym["analog_paint"]-E,WIN)
+            return bytes(u.mem_read(UI,358*240))
+        card=render(34,159)
+        save(u,"card34.png")
+        def halves(buf):
+            return tuple(b"".join(buf[y*358+x:y*358+x+150] for y in range(70,206)) for x in (4,201))
+        a,both=halves(card)
+        b,same=halves(render(35,158))
+        assert a!=b and both==same
+        c1,larger=halves(render(34,309))
+        assert c1==a and larger!=both
+        assert halves(render(34,0))[0]==a
+        capacity(1,99)
         put(u, ROOT + 0x218, "I", 0x28000)
         before=bytes(u.mem_read(0x28000,160))
         c.invoke("analog_timed")

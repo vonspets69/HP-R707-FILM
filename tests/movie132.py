@@ -99,7 +99,7 @@ def check(fw,sym):
     c.start_capture()
     tap();assert c.state()[0]&255==3
     print('Movie key 46, 13 film wrap, bounce, menu, saving and dark return OK')
-    for first in (PRESS+1,PRESS+2):
+    for first,held in [(PRESS+1,False),(PRESS+2,False),(PRESS+1,True),(PRESS+2,True)]:
         c=Camera(fw,sym,{})
         c.fire(OFF)
         assert c.invoke('roll_load',5,1)
@@ -113,16 +113,36 @@ def check(fw,sym):
         c.invoke("analog_dark")
         assert not c.queued
         assert c.fire(PRESS+1)==PRESS+1
-        c.start_capture()
-        c.fire(RELEASE+1)
+        if held:
+            assert c.fire(model.PRESS)==model.PRESS
+            c.fire(model.SKIP)
+            c.fire(model.STILL)
+        else:
+            c.start_capture()
+            c.fire(RELEASE+1)
         c.fire(0x40002040)
         c.fire(OFF)
         c.invoke('analog_dark')
         assert not c.queued
         c.jpeg()
         c.fire(0x4000c000,model.TOKEN)
+        if held:
+            assert all(x[0]!=status for x in c.queued)
+            c.fire(RELEASE+2)
+            c.fire(RELEASE+1)
         assert [x[0] for x in c.queued].count(0x100000bf)==1,c.queued
         assert c.state()[2:]==(1,1,1)
+    c=Camera(fw,sym,{})
+    c.fire(OFF)
+    assert c.invoke('roll_load',5,1)
+    c.fire(OFF)
+    c.event=c.queued.pop()
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    assert c.fire(PRESS+8)==0x10000060
+    assert tuple(struct.unpack('<4I',c.u.mem_read(model.EVENT,16)))==(0x10000060,176,OFF,0)
+    assert not c.queued
+    c.fire(OFF)
+    assert len(c.queued)==1 and c.queued[0][0]==status
     # Pending S2 must be the only new request when a writer completes.
     c=Camera(fw,sym,{})
     c.fire(OFF)

@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v13-6-live")
+BUILD = Path("build/film-v13-7-card")
 BOUNDS = {
     ".speed":(0x495c0,0x4cdf0),
     ".nav":(0x5ade0,0x5b3d0),

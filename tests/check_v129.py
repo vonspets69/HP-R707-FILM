@@ -201,7 +201,7 @@ def check(fw, sym):
             c.reboot()
             c.fire(OFF)
         assert get(c.u, sym["roll"] + 8, "I") == n, (n, c.state())
-        assert get(c.u, sym["remaining"], "I") == 100
+        assert get(c.u, sym["roll"]+12, "I") == 1254
     assert c.invoke("roll_mode", 0) and c.invoke("roll_mode", 1)
     c.start_capture()
     c.invoke("toggle_mode")
@@ -225,7 +225,7 @@ def check(fw, sym):
     first,last,closing=struct.unpack_from("<3I",rec,188)
     assert first and last-first==7*len(calls) and closing>=last,(first,last,closing)
     print("Measured FileManager writes, first/last, close and JPEG bytes OK")
-    print("257 shots, 4 restarts, free space estimate, no pre-shot SD calls OK")
+    print("257 shots, 4 restarts, JPEG average, no pre-shot SD calls OK")
 
 
 if __name__ == "__main__":

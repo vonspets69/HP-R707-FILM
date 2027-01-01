@@ -510,23 +510,12 @@ static int persist(int proof, const volatile Roll *next) {
     return store(head + 1, 0, proof, next);
 }
 
-U remaining=~0u;
-static __attribute__((noinline)) void estimate(void){
-    U bytes=0, size=roll.mean, count=0;
-    remaining=~0u;
-    if(!size || FN(0x1d21ac,int,U,U*,U)(FRONT.bound,&bytes,0)) return;
-    for(int i=31;i>=0;i--){
-        if((bytes>>i)>=size){bytes-=size<<i;count|=1u<<i;}
-    }
-    remaining=count;
-}
 static __attribute__((noinline)) int commit(void){
     roll.mean=roll.mean?((3*roll.mean+FRONT.jpg.size))>>2:FRONT.jpg.size;
     roll.shots++;
     roll.used=(B)roll.shots;
     Roll saved=roll;
     saved.status=ROLL_READY;
-    if((waiting||count>1) && remaining && remaining!=~0u)remaining--;else estimate();
     if(!persist(1,&saved))return 0;
     if(count==1)roll.status=ROLL_READY;
     return 1;
@@ -562,7 +551,6 @@ SPEED int roll_open(void) {
     for(U k=0;k<8;k++)FRONT.tick[k]=p->timing[k];
     film.name[15]=0;
     if (roll.active) CURRENT = roll.recipe;
-    estimate();
     return 1;
 }
 int roll_load(U recipe, U frames) {
@@ -581,7 +569,6 @@ int roll_load(U recipe, U frames) {
     Roll next = {recipe,frames,0,1,ROLL_READY};
     if (!persist(0,&next)) goto cancel;
     roll=next;
-    remaining=~0u;
     CURRENT = recipe;
     return 1;
 cancel:

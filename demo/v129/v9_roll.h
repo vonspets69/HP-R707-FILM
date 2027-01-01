@@ -10,7 +10,6 @@ typedef struct {
     unsigned shots, mean;
 } Roll;
 enum { ROLL_EMPTY, ROLL_READY, ROLL_SAVING, ROLL_END, ROLL_CHECK };
-extern unsigned remaining;
 extern volatile Roll roll;
 extern unsigned char roll_error;
 

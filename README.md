@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.6 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.6/R707-FILM-v13.6-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.6) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.7 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.7/R707-FILM-v13.7-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.7) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.6 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.7 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-a7ead4edd4d452f3f842937d7c7a06458cab77593f00ea8dc351afb0fb4f676e
+b8f43f3942afafb8fe868aa644ccbd20088d61c4f30c5b0a81aab03be1ac63e6
 ```
+
+## v13.7 SPEED
+
+The counter now shows HP's current media count / estimated total at the selected quality. The total is the current count plus HP's estimate of additional stills. The camera may include other playback items. The estimate can change after deletion or a quality change. OK on the counter requests the shooting menu. A late repaint no longer clears the counter during capture. HP can still hide it while shooting. No extra counter window is queued during saving.
+
+The v13.6 test recorded 18 JPEGs. The fastest triple had 2.533 and 2.033 second gaps. No four consecutive shots met the three-second target. Eye tracking remains a separate experiment.
 
 ## v13.6 SPEED
 

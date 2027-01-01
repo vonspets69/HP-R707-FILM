@@ -125,18 +125,25 @@ __attribute__((noinline)) static void restart_live(U *e){
         until132=0;
 }
 void analog_ui_event(U *e){
+    /* HP STATUS eats OK. Use the same menu payload as dark OK. */
+    if(e[0]==0x28000008 && show && !peek132){
+        e[0]=0x10000060;e[1]=0xb0;e[2]=OFF;e[3]=0;
+    }
     if(e[0]==LIVE && live){
         if(peek132 && show){live_dial(e);return;}
         restart_live(e);
     }
-    if(e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]==0x28000001 || e[0]==0x28000002){
+    if(e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]-0x28000001u<2){
         until132=0;
         if(peek132){peek132=0;blank129=!live;}
     }
     /* HP STATUS exits through OFF and requeues S1. Keep that OFF
        from immediately pushing another STATUS in front of the shutter. */
-    if(show && (e[0]==0x28000001 || e[0]==0x28000002))leaving132=1;
-    if(e[0]==0x20000001 || e[0]==0x20000002 || e[0]==LIVE ||
+    if(show && (e[0]-0x28000001u<2))leaving132=1;
+    if(e[0]-0x20000001u<2){
+        leaving132=0;
+        publish();
+    }else if(e[0]==LIVE ||
        e[0]==PLAY || e[0]==0x10000060)leaving132=0;
     print129(e);
     U code=e[0];
@@ -159,7 +166,7 @@ void analog_ui_event(U *e){
            from playback, Setup or a capture. Queue only one status window. */
         if(!roll.active || blank129){pending=display_off=share=0;return;}
         /* Save the return destination without posting STATUS mid-series. */
-        if(leaving132 || waiting || roll.status==ROLL_SAVING){display_off=1;pending=0;return;}
+        if(leaving132 || waiting || roll.status==ROLL_SAVING){display_off=1;return;}
         if(display_off!=2){display_off=1;pending=1;}
         publish();
         return;
@@ -217,7 +224,7 @@ void analog_ui_event(U *e){
         if(code==PLAY) pending=share=0;
         if(code==0x10000060 || code==0x100000f2 || code==0x100000f3) pending=0;
     }
-    if(code==0x28000001 || code==0x28000002) display_off=pending=0;
+    if(code-0x28000001u<2) display_off=pending=0;
     /* HP STATUS replays S1 but ignores a direct S2. Route a full press
      * through the same S1 exit, preserving its S2 in the HP queue. */
     if(code==0x28000002 && show && roll.status==ROLL_READY && ROOT){
@@ -250,9 +257,9 @@ __attribute__((section(".banner"))) void end_dial(U *e){
 static const B masks[] __attribute__((section(".navdata")))={63,6,91,79,102,109,125,7,127,111};
 static void digit(void *dev,int x,U n,int scale){
     U bits=masks[n];
-    int width=scale==1?52:scale==2?26:13;
-    int height=scale==1?60:scale==2?30:15;
-    int t=scale==1?9:scale==2?5:3;
+    int width=52>>scale;
+    int height=60>>scale;
+    int t=1+(8>>scale);
     int y=139-height;
     for(int i=0;i<3;i++)
         if(bits&(i==0?1:i==1?64:8)) hp_horizontal(dev,x+2,x+width-3,y+i*height-t/2,140,t);
@@ -266,9 +273,9 @@ static void number(void *dev,int center,U n){
     U digits[10],k=0;
     do {digits[k++]=n-10*(U)(((unsigned long long)n*0xcccccccd)>>35);n=(U)(((unsigned long long)n*0xcccccccd)>>35);} while(n);
     if(k==1) digits[k++]=0;
-    int shift=k<=2?0:k<=(center==62||center==296?4:5)?1:2,scale=1<<shift;
+    int shift=k<=2?0:k<=5?1:2;
     int x=center-((int)(k*62-10)>>(shift+1));
-    while(k){digit(dev,x,digits[--k],scale);x+=62>>shift;}
+    while(k){digit(dev,x,digits[--k],shift);x+=62>>shift;}
 }
 __attribute__((section(".nav"),noinline)) static void label(B *w,const H *s,short y){
     U child[21];
@@ -299,19 +306,25 @@ __attribute__((section(".speed"))) void analog_paint(B *w){
     /* Reject partial or occluded windows rather than painting over a modal. */
     Rect *v=*(Rect**)(w+0x38);
     if(!v || v->x>0 || v->y>0 || v->r<357 || v->b<239) return;
+    /* Leave the last painted counter intact while HP owns capture. */
+    if(leaving132 || waiting || roll.status==ROLL_SAVING)return;
     hp_invalidate(dev,r);
     hp_begin(dev,w);
     hp_horizontal(dev,0,357,0,16,240);
-    /* A late counter repaint only clears the old window. */
-    if(leaving132 || waiting || roll.status==ROLL_SAVING){hp_finish(dev);return;}
     label(w,(const H*)u"FUJIFILM Analog Mode",1);
     U id=roll.recipe&255;
     if(id>=3 && id<=15) label(w,((const H**)0x809ccb4)[id],26);
     if(roll.status==ROLL_CHECK) label(w,(const H*)u"CHECK ROLL",112);
     else {
-        number(dev,80,roll.shots);
-        if(remaining==~0u) hp_horizontal(dev,257,295,136,140,6);
-        else number(dev,276,remaining);
+        /* HP 0x1c2290 updates the playback count and quality-based
+           still capacity together. Never call FileManager from paint. */
+        const B *info=ROOT?SLOT(ROOT+0x1a4):0;
+        if(info){
+            U used=*(const volatile U*)(info+0x34);
+            U left=*(const volatile U*)(info+0x88);
+            number(dev,80,used);
+            number(dev,276,used+left);
+        }
         for(int i=0;i<104;i++) hp_horizontal(dev,188-i/5,195-i/5,87+i,140,1);
     }
     plot_hist(dev);
