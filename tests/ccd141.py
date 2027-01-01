@@ -5,8 +5,8 @@ from probe_analog_ui import *
 from probe_af_ae import R,SP,STOP,STACK,run
 import struct
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='4f75bb98aa7dd39c01b3ced4bfd70b62a2a739db41aeed4f0f473323d6e63155'
-IMAGES[digest(fw)]='14.1'
+assert digest(fw)=='9678e275bc7e8cf3de48bfcfe9a97361bcfa84e1a43fa3f8eda96d577523cdaf'
+IMAGES[digest(fw)]='14.2'
 u=machine(fw)
 prepare(u)
 probe=E+0x56d58
@@ -70,3 +70,21 @@ def flash():
     assert calls==[1,0] and get(u,0x24580,'I')==0
 simulate(u,{0x2cc6b4:driver,0x2cca78:lambda *_:0,0x2cca54:lambda *_:0},flash)
 print('Power-on flash Off and subsequent Auto selection OK')
+
+# Replay HP startup with Auto left over from the previous session.
+u.reg_write(R+2,ROOT)
+u.reg_write(R,0x24500)
+u.reg_write(R+4,0x26000)
+u.reg_write(SP,STACK)
+calls.clear()
+simulate(u,{0x2cc6b4:driver,0x2cca78:lambda *_:0,0x2cca54:lambda *_:0},flash)
+for addr in (0x1844c,0x1cdc0):
+    u.reg_write(R+4,0x24500)
+    put(u,0x24500+0x32c,'I',0)
+    put(u,STACK+28,'I',0)
+    run(u,E+addr,E+addr+12)
+    assert get(u,0x24500+0x32c,'I')==1
+    u.reg_write(R,ROOT)
+    run(u,E+0x1be7e4,E+0x1be804)
+    assert u.reg_read(R+1)==1
+print('Repeat flash Off and both USB startup paths to HP drive enumeration OK')

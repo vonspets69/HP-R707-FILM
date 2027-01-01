@@ -13,6 +13,8 @@ class Camera(Bench):
     def reboot(self):
         self.sym=dict(self.sym,jpg=self.sym["flights"],token=self.sym["flights"],final=self.sym["flights"])
         super().reboot()
+        if 'diag' in self.sym:
+            self.u.mem_protect(self.sym['diag']&~4095,8192,7)
         self.u.mem_protect(0x8048000,0x3000,7)
         for k in ("flights","bank","waiting","apply_sd","nav","remember_cursor","queued", "draft", "digital", "failed", "film", "quick_request","shooting","opt","bins"):
             self.u.mem_protect(self.sym[k] & ~4095, 4096, 7)
@@ -26,7 +28,7 @@ class Camera(Bench):
 
     def file_open(self, path, mode, *args):
         name = self.cstr(path)
-        if name==rb"B:\R129LOG.BIN":
+        if name in (rb"B:\R129LOG.BIN",rb"B:\R141WAIT.BIN"):
             if self.fail=="telemetry":return -1
             if mode==0x101:self.card.setdefault(name,b"")
             if name not in self.card:return -1
@@ -43,6 +45,12 @@ class Camera(Bench):
         return super().file_open(path, mode, *args)
 
     def write(self, buf, count):
+        if self.stream[0]==rb"B:\R141WAIT.BIN":
+            assert count==1024
+            path=self.stream[0]
+            raw=bytes(self.u.mem_read(buf,count))
+            self.card[path]=self.card[path][:self.pos]+raw+self.card[path][self.pos+count:]
+            return count
         if self.stream[0]==rb"B:\R129LOG.BIN":
             import zlib,struct
             path=self.stream[0]

@@ -1,3 +1,13 @@
+# v14.2 WAITDIAG
+
+R94 records 401 and 402 report 320 x 240, pitch 640, span 153692,
+flags 256, kind 1 and zero offset. Record 402 shows 101 to 107 crop
+queries between S1 and S2. The full descriptor count stayed at one.
+These counts do not establish which pixels the sensor supplied.
+The offline ARM test at 0x596a0 checks descriptor changes, alignment,
+length and offset before reading synthetic UYVY. The actual encoding
+remains unknown. Only passive measurements ship.
+
 # R707 Live View handoff on v14.1
 
 Run `python tests/live140.py` from the repository with local

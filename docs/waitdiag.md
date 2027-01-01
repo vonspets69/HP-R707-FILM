@@ -52,7 +52,7 @@ Unicorn and PYTHONPATH as the firmware tests.
     python tests/test_waitdiag.py
 
 The test compiles a separate ARM overlay in build/test-waitdiag and assembles
-it in memory. No updater is generated. The default release build is unaffected.
+it in memory. No updater is generated. The v14.2 release explicitly enables WAITDIAG and retains the R141WAIT.BIN filename.
 The firmware holds four R129 sectors, up to 48 JPEG waits and 14 input/queue
 observations. The per-shot R94 recovery journal remains enabled. R129 and the
 diagnostic page are flushed only after the pipeline drains and no S2 is pending.

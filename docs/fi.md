@@ -1,8 +1,26 @@
 # R707 FILM
 
-## [FILM v14.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.1)
+## [FILM v14.2 WAITDIAG TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.2)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+## Nappikomennot kuvauksessa
+
+Valitse kirjekuoresta filmi ja aseta Analog Mode päälle.
+
+| Nappi | Toiminto |
+| --- | --- |
+| **Share / kirjekuori** | Avaa Fujifilm-valikko. |
+| **REC kameran päällä** | Näytä nykyinen filmi. Vaihda seuraavaan painamalla uudelleen kahden sekunnin sisällä. Näyttö palautuu kahden sekunnin kuluttua viimeisestä painalluksesta. |
+| **Laukaisin** | Puolipainallus tarkentaa, pohjaan painaminen ottaa kuvan. |
+| **Mode kameran päällä** | Normaalitarkennuksessa lukitse onnistunut tarkennus. Live View näyttää lukon. Toinen painallus vapauttaa lukituksen. |
+| **Display takana ylhäällä** | Kytke kuvan automaattinen näyttö eli Auto Play päälle tai pois. |
+| **Print takana alhaalla** | Live View → laskuri → pimeä näyttö → Live View. Analog Mode Off ohittaa laskurin. |
+| **Play** | Avaa kuvien katselu. |
+
+USB käynnistyy Disk Drive -tilassa ja salama Off-tilassa. Ota neljä kuvaa noin sekunnin painallusvälein ja odota korttivalon sammumista. [WAITDIAG-ohje](waitdiag.md) kertoo, miten kaksi lokia luetaan yhdessä.
+
+## Aiemmat versiot
 
 v14.1 käynnistyy salama pois päältä. Valitse Analog Mode ja normaali automaattitarkennus. Tarkenna laukaisimen puolipainalluksella. Kun tarkennus onnistuu, paina Mode. Live View näyttää lukon. Toinen Mode-painallus vapauttaa tarkennuksen.
 

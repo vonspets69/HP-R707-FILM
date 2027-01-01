@@ -3,7 +3,7 @@
 #include "joint134.c"
 typedef struct {
  const B *pixels;
- U bytes,width,height,pitch,format,stamp,now,id,idle;
+ U bytes,width,height,pitch,format,stamp,now,id,idle,flags,kind,offset;
 } Input;
 typedef struct {Joint tracker; U last,sequence,valid;} Session;
 typedef struct {U x,y,w,h;} Area;
@@ -11,6 +11,8 @@ int eye140(Session *s,const Input *f,Area *out){
  Joint *t=&s->tracker;
  if(!f || !f->idle || !f->pixels || f->width!=320 || f->height!=240 ||
     f->pitch!=640 || f->format!=0x59565955 || f->bytes<153600 ||
+    f->bytes>153692 || f->flags!=256 || f->kind!=1 || f->offset ||
+    ((U)f->pixels&3) ||
     (U)f->pixels>0xfffda800u || f->now-f->stamp>48){
     s->valid=0;
     joint134(t,0,0,0,0);

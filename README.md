@@ -4,9 +4,25 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.1/R707-FILM-v14.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.1) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.2 WAITDIAG TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.2/R707-FILM-v14.2-WAITDIAG-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.2) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+
+## Camera buttons
+
+Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**. Use these shortcuts in shooting mode when the camera is ready.
+
+| Button | Action |
+| --- | --- |
+| **Share / envelope** | Open the full Fujifilm menu, including Film, Acros filters and Recipe. |
+| **Top REC** | Tap once to show the current film. Tap again within **2 seconds** to advance. Each tap restarts the timer. Wait to return to the finder. |
+| **Shutter** | Half-press to focus. Press fully to take a picture. |
+| **Top Mode** | In Normal Focus, half-press until focus succeeds, then press Mode to lock the distance. Look for the padlock in Live View. Press Mode again to unlock. |
+| **Rear Display** (upper right) | Toggle Auto Play, the automatic review of the shot just taken. |
+| **Rear Print** (lower right) | Cycle **Live View → counter → dark screen → Live View**. With Analog Mode Off, the counter is skipped. |
+| **Play** | Open playback manually, even with Auto Play off. |
+
+**Mode now controls focus lock.** The older v14.0 hold-to-focus instructions below apply only to that release.
 
 ## Install
 
@@ -15,8 +31,20 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-4f75bb98aa7dd39c01b3ced4bfd70b62a2a739db41aeed4f0f473323d6e63155
+9678e275bc7e8cf3de48bfcfe9a97361bcfa84e1a43fa3f8eda96d577523cdaf
 ```
+
+## v14.2 WAITDIAG
+
+USB starts in **Disk Drive** and flash starts **Off** on each boot. You can change both during the session.
+
+For a timing test, turn off flash, take four shots about a second apart and wait for the card light to go out. [WAITDIAG](docs/waitdiag.md) pairs JPEG waits and shutter queue events after the series. Keep both files together.
+
+```powershell
+python tests/read_log129.py --series D:/R129LOG.BIN --wait D:/R141WAIT.BIN
+```
+
+Eye AF remains an [offline experiment](docs/live140.md). HP controls focus.
 
 ## v14.1 SPEED
 

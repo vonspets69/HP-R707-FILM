@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='4f75bb98aa7dd39c01b3ced4bfd70b62a2a739db41aeed4f0f473323d6e63155'
-IMAGES[digest(fw)]='14.1'
+assert digest(fw)=='9678e275bc7e8cf3de48bfcfe9a97361bcfa84e1a43fa3f8eda96d577523cdaf'
+IMAGES[digest(fw)]='14.2'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -28,7 +28,7 @@ for p in buffers[1:]:
     eye.u.mem_map(p,0x26000)
 seen=[]
 def show(d,on,*args):
-    k=len(seen)%3
+    k=expected
     assert on==1 and d==objs[k]+0x14
     ptr=get(u,d+4,'I')
     assert ptr==buffers[k]
@@ -36,12 +36,14 @@ def show(d,on,*args):
     width,height=struct.unpack('<HH',u.mem_read(d+20,4))
     # Separate ARM machine with synthetic UYVY. Never retain a live pointer.
     rect=eye.frame(100+len(seen),payload=ptr,width=width,height=height,
+                   flags=get(u,d+16,"H"),kind=get(u,d+18,"B"),offset=ptr-get(u,d-8,"I"),
                    pitch=get(u,d+12,'I'),size=get(u,d-4,'I')-ptr)
     seen.append(rect)
     return 0
 
 def handoff(n,present=1):
-    k=n%3
+    global expected
+    expected=k=n%3
     simulate(u,{0x696c:show},lambda:start(u,0x1c31d8,present,buffers[k],1))
     return u.reg_read(R)
 
@@ -60,3 +62,11 @@ assert seen[-3:]==[None,None,(128,78,24,24)]
 handoff(9,0)
 assert len(seen)==9 and get(u,E+0x56d58-52,"I")==9
 print('HP triple rotation x2, skipped display and synthetic ARM Eye AF OK')
+
+put(u,source+18,'B',2)
+handoff(10)
+put(u,source+18,'B',1)
+handoff(11)
+handoff(12)
+assert seen[-3:]==[None,None,(128,78,24,24)]
+print('Changed HP descriptor kind resets tracking OK')

@@ -11,6 +11,7 @@ if not __debug__:
     raise RuntimeError("Enable assertions")
 source = sys.argv[1]
 fw, sym = assemble(source)
+assert 'diag' in sym
 base = load_base(source)
 assert (fw, sym) == assemble(source)
 IMAGES[digest(fw)] = "12.9"
@@ -182,7 +183,7 @@ with Image.open("demo/v129/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v14.1-SPEED-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v14.2-WAITDIAG-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

@@ -1,14 +1,14 @@
-'Verify a RAM-only Eye AF candidate at the reclaimed v14.1 application address.'
+'Verify a RAM-only Eye AF candidate at the reclaimed v14.2 application address.'
 from build_v129 import BUILD,digest
 from probe_af_ae import *
 from elftools.elf.elffile import ELFFile
 import os,subprocess
 import numpy as np
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-sha='4f75bb98aa7dd39c01b3ced4bfd70b62a2a739db41aeed4f0f473323d6e63155'
+sha='9678e275bc7e8cf3de48bfcfe9a97361bcfa84e1a43fa3f8eda96d577523cdaf'
 assert digest(fw)==sha
-IMAGES[sha]='14.1'
-base=E+0x58558
+IMAGES[sha]='14.2'
+base=E+0x596a0
 end=E+0x5ade0
 env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))
 obj=BUILD/'eye140.o'
@@ -44,9 +44,9 @@ def frame(n,x=140,hide=False,old=(0,0,320,240),payload=0x40000,**changes):
   y[(i-cx)**2+(j-90)**2<13]=54
   y[89,cx+1]=230
  u.mem_write(payload,a.tobytes())
- args=dict(ptr=payload,size=153600,width=320,height=240,pitch=640,fmt=0x59565955,stamp=n*48,now=n*48,id=n,idle=1)
+ args=dict(ptr=payload,size=153600,width=320,height=240,pitch=640,fmt=0x59565955,stamp=n*48,now=n*48,id=n,idle=1,flags=256,kind=1,offset=0)
  args.update(changes)
- put(u,RESULT,'10I',*args.values())
+ put(u,RESULT,'13I',*args.values())
  put(u,LENS,'4I',*old)
  u.reg_write(SP,STACK);u.reg_write(LR,STOP)
  for k,v in enumerate([state,RESULT,LENS]):u.reg_write(R+k,v)
@@ -68,8 +68,9 @@ assert frame(7,144,True)==(192,78,24,24)
 assert not frame(8,idle=0)
 assert not frame(9) and frame(10)
 assert not frame(14) and frame(15)
-for bad in [dict(pitch=320),dict(size=153599),dict(fmt=0),dict(width=640),dict(height=480),dict(now=10000),dict(idle=0)]:
+for bad in [dict(pitch=320),dict(size=153599),dict(fmt=0),dict(width=640),dict(height=480),dict(now=10000),dict(idle=0),dict(flags=0),dict(kind=2),dict(offset=4),dict(size=153693)]:
  assert not frame(16,ptr=0xdead0000,**bad)
+assert not frame(17,ptr=0xdead0001)
 assert not frame(17,ptr=0xffff0000)
 assert not frame(18,ptr=0)
 assert not frame(19,stamp=0xffffffe0,now=0xffffffe1)

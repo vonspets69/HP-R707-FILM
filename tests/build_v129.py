@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v14-1-lock")
+BUILD = Path("build/film-v14-2-waitdiag")
 BOUNDS = {
     ".lv":(0x56c58,0x5ade0),
     ".speed":(0x495c0,0x4cdf0),
@@ -269,6 +269,10 @@ def assemble(path):
     patch(0x1aca0-0x14c,0xe1a02001,0xe3a02001)
     assert struct.unpack_from('<I',fw,0x1abe0-0x14c)[0]==0xe3a01000
     # Boot only. HP mode 1 disables the strobe. Keep button 17 native.
+    # USB configuration at settings+0x32c. Nonzero selects HP drive
+    # enumeration (1be804) and USB class 1. Leave Setup edits intact.
+    patch(0x1844c-0x14c,0xe59d001c,0xe3a00001)
+    patch(0x1cdc0-0x14c,0xe5992000,0xe3a02001)
     patch(0x176620,0xe1d018b0,0xe3a01001)
     patch(0x261400,0xeaf7aed1,0xe5945020)
     patch(0x260c44,0xe3a00044,0xe3a00040)
@@ -352,7 +356,7 @@ def assemble(path):
 if __name__ == "__main__":
     if len(sys.argv) != 2:
         raise SystemExit("Supply the original FILM v8.2 FWI path")
-    compile_arm()
+    compile_arm(waitdiag=True)
     fw, sym = assemble(sys.argv[1])
     (BUILD / "symbols.json").write_text(json.dumps(sym, indent=2))
     print("RAM overlay assembled in memory:", digest(fw))
