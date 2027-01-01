@@ -1,12 +1,12 @@
 # HP R707 FILM · Fujifilm Edition
 
-![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v121/fuji.png)
+![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v124/fuji.png)
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.1 TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.1/R707-FILM-v12.1-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.1) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.4 TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.4/R707-FILM-v12.4-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.4) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,15 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-dcee8df107f44f2f1c0a6d8e22bd2aee278b15a824eef24ed5add4ce97bde5d9
+6ac83ecd14e2751c52832819bcfd633495a49b61011627c7ce24e7b6d0865675
 ```
+
+## Changes since v12.1
+
+- Display Brightness defaults to High and Camera Sounds to Low. Existing saved choices take precedence.
+- Analog Mode shows a centered AF frame and suppresses the original HP brackets. Setup wraps from the final row to the first on Down.
+- A second shutter press can be accepted earlier. Camera tests on v12.3 confirmed overlapping requests, but did not demonstrate concurrent exposures or faster JPEG processing.
+- The log reader flags incomplete or overlapping producer traces. Exclude these from phase comparisons.
 
 ## Shoot in Analog Mode
 
@@ -29,11 +36,11 @@ Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, th
 
 The firmware works without an external recipe bank. To create the optional eight-recipe bank, run `python tests/films118.py` from a checkout in a directory without an existing `FILMS.BIN`. Place the generated file at the card root.
 
-## JPEG timing in v12.1
+## JPEG timing in v12.4
 
-`R121LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 24 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
+`R124LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 22 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
 
-Read the log with `python tests/read_log121.py path/to/R121LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v121/) · [Build script](tests/build_v121.py) · [Release tests](tests/release_v121.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
+Read the log with `python tests/read_log124.py path/to/R124LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v124/) · [Build script](tests/build_v124.py) · [Release tests](tests/release_v124.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
 
 ## Desktop RAW tools
 

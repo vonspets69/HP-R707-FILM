@@ -1,12 +1,14 @@
 # R707 FILM
 
-## [FILM v12.1 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.1)
+## [FILM v12.4 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.4)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
 Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode päälle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid näyttää 3×3-ruudukon. Päiväysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveellä.
 
-Kortin R121LOG.BIN säilyttää viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log121.py) tarkistaa tietueiden CRC-arvot.
+N�yt�n kirkkauden oletus on High ja ��nenvoimakkuuden Low. Tallennetut valinnat s�ilyv�t. Analog Modessa on uusi AF-kehys. Setup-valikon viimeiselt� rivilt� p��see alas-painikkeella alkuun.
+
+Kortin R124LOG.BIN säilyttää viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log124.py) tarkistaa tietueiden CRC-arvot.
 
 ## Aiempien versioiden tutkimus
 
