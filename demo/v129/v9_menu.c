@@ -300,11 +300,10 @@ void lock_icon(void *dev){
 }
 __attribute__((section(".reviewmenu"),noinline))
 void eye_box145(void *dev,B *win,U x,U y){
-    /* Emulator entry for a validated 24x24 tracker ROI. No live caller
-       until camera order, crop transform and detector budget are known. */
-    if(!dev || !win || x>296 || y>216)return;
+    /* Null window means the status painter already owns the drawing context. */
+    if(!dev || x>296 || y>216)return;
     int cx=((x+12)*358+160)/320,cy=y+12;
-    hp_begin(dev,win);
+    if(win)hp_begin(dev,win);
     for(int k=0;k<4;k++){
         int dx=k&1?1:-1,dy=k&2?1:-1;
         int a=cx+dx*10,b=cy+dy*10;
@@ -313,7 +312,7 @@ void eye_box145(void *dev,B *win,U x,U y){
         hp_horizontal(dev,a-(dx>0?5:0),a+(dx>0?0:5),b,140,1);
         hp_vertical(dev,b-(dy>0?5:0),b+(dy>0?0:5),a,140,1);
     }
-    hp_finish(dev);
+    if(win)hp_finish(dev);
 }
 __attribute__((section(".reviewmenu"),noinline))
 void frame122(void *dev){
@@ -364,7 +363,12 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     }
     plot_hist(dev);
     }
-    if(busy129())glass129(dev);else frame122(dev);
+    extern volatile U eye146;
+    U box=eye146;
+    if(busy129())glass129(dev);
+    else if(box && roll.active && af122==100 && !focus_locked)
+        eye_box145(dev,0,box&65535,box>>16);
+    else frame122(dev);
     hp_finish(dev);
 }
 void plot_hist(void *dev){

@@ -52,6 +52,7 @@ curve_back141 = E + 0x9f06c;
 matrix_back141 = E + 0x9ef9c;
 hp_d144 = E + 0x2fb8f0;
 hp_e144 = E + 0x1c5e00;
+hp_lut_end = E + 0x20dad0;
 hp_a145 = E + 0x201c40;
 hp_b145 = E + 0x21eeac;
 hp_c145 = E + 0x1cfcfc;

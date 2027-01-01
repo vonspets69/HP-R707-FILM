@@ -82,6 +82,23 @@ if __name__=='__main__':
     assert edge['reason']=='HP_input_to_UI' and edge['end']-edge['start']==9,edge
     assert edge['shot_s2_tick']==records(c.card[LOG])[0]['timing_ticks'][0]
     print('HP input edge paired at UI dequeue OK')
+    c=Bench(fw,s,{})
+    c.fire(model.OFF)
+    assert c.invoke('roll_load',6,1)
+    c.start_capture()
+    c.u.mem_protect(timer&~4095,4096,3)
+    for i in range(40):
+        put(c.u,timer,'I',c.clock+i)
+        c.invoke('wd_input_edge')
+        c.invoke('wd_dequeue',c.clock+i+1)
+        if i<32:c.invoke('wd_part',s['flights']+148+16*(i%12),c.clock+i)
+    c.jpeg()
+    assert WAIT not in c.card
+    c.fire(0x4000c000,model.TOKEN)
+    events=list(wait_records(c.card[WAIT]))
+    assert len(events)==72 and not any(e['dropped'] for e in events)
+    assert [e['start'] for e in events[32:]]==list(range(events[32]['start'],events[32]['start']+40))
+    print('Two CRC pages with 40 S2 edges and 32 JPEG waits OK')
     trace129.Camera=Bench
     trace129.check(fw,s)
     speed129.Camera=Bench

@@ -114,3 +114,9 @@ the release tick with the replayed field on the target shot. The input event
 uses its UI arrival as key. Multiple input edges before one UI event remain
 ambiguous. Match a batch with the same card and last_sequence before comparing
 ticks. Absence of an input event does not rule out an earlier hardware delay.
+
+## v14.6
+
+The RAM batch holds 48 JPEG waits and 48 input or queue records. The latter are shared, so one tap may use several entries. The raw edge ring holds 16 between UI drains. Above 62 total events a batch uses two independently checksummed pages sharing last_sequence. At ring capacity the first page uses the slot 16 positions opposite the final page. Check for overwrites and lost counts before interpreting missing presses. Five image rows fit before idle flush.
+
+The optional HP LUT loop at 0x20dab4 now loads the base once and processes four halfwords per iteration. The release test compares against HP including tails and guards. For 1024 values the ARM count falls from 7170 to 5382. Execution of this conditional path and elapsed camera time need measurement.

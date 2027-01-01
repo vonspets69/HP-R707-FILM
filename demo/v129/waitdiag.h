@@ -5,6 +5,7 @@
 typedef struct {U key,start,end,tag;} Interval;
 typedef struct {U magic,hz,n,lost;Interval v[62];U last_seq,last_tick,reserved,checksum;} WaitPage;
 _Static_assert(sizeof(WaitPage)==1024,"two sectors");
+static WD_DATA Interval requests146[48];
 static WD_DATA struct {
     WaitPage page;
     U rows[5][128],pos[5],used;
@@ -25,8 +26,8 @@ static WD void wd_dequeue(U now){
     if(delta>16){diag.page.lost+=delta-16;wd_read=n-16;}
     while(wd_read!=n){
         U t=wd_input[wd_read++&15];
-        if(diag.requests==14){diag.page.lost++;continue;}
-        Interval *p=&diag.page.v[48+diag.requests++];
+        if(diag.requests==48){diag.page.lost++;continue;}
+        Interval *p=&requests146[diag.requests++];
         p->key=now;p->start=t;p->end=delta==1?now:0;p->tag=delta==1?6:7;
     }
 }
@@ -49,15 +50,15 @@ static WD volatile Interval *wd_part(volatile Part *part,U tick){
 }
 static WD void wd_end(U why,U now){
     if(!diag.active)return;
-    Interval *p=&diag.page.v[diag.active];
+    Interval *p=&requests146[diag.active-48];
     p->end=now;p->tag=why;
     diag.active=0;
 }
 static WD void wd_begin(U now){
     wd_end(5,now);
-    if(diag.requests>=14){diag.page.lost++;return;}
+    if(diag.requests>=48){diag.page.lost++;return;}
     diag.active=48+diag.requests++;
-    Interval *p=&diag.page.v[diag.active];
+    Interval *p=&requests146[diag.active-48];
     p->key=CAP.tick[1];p->start=now;p->end=0;p->tag=2;
 }
 static WD void wd_save(volatile U *w){
@@ -86,10 +87,16 @@ static WD void wd_flush(void){
     for(U j=0;j<diag.used;j++)wd_write("B:\\R129LOG.BIN",diag.rows[j],512,diag.pos[j]);
     WaitPage *p=&diag.page;
     p->magic=0x34314457;p->lost+=diag.overflow;
-    p->n=diag.jpeg+diag.requests;
+    U slot=diag.pos[diag.used-1];
+    p->n=diag.jpeg;
     for(U j=0;j<diag.requests;j++){
-        volatile U *to=(volatile U*)&p->v[diag.jpeg+j];
-        volatile U *from=(volatile U*)&p->v[48+j];
+        if(p->n==62){
+            p->checksum=crc(0,p,1020);
+            wd_write("B:\\R141WAIT.BIN",p,1024,(slot+16)&31);
+            p->n=p->lost=0;
+        }
+        volatile U *to=(volatile U*)&p->v[p->n++];
+        volatile U *from=(volatile U*)&requests146[j];
         for(U k=0;k<4;k++)to[k]=from[k];
     }
     p->checksum=crc(0,p,1020);

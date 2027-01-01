@@ -16,7 +16,7 @@ def check(fw,sym):
  series(fw,sym,4,False,True)
 
 def fifo145(fw,sym):
- # Inject four distinct complete taps while HP is busy, plus one overflow.
+ # Inject eight distinct complete taps while HP is busy, plus one overflow.
  # Preserve the oldest tap, including if its replay is already posted.
  for action in ('drain','cancel','expire'):
   c=Camera(fw,sym,{})
@@ -24,11 +24,11 @@ def fifo145(fw,sym):
   assert c.invoke('roll_load',6,1)
   c.start_capture()
   first=c.clock+30
-  for i in range(5):
+  for i in range(9):
    c.clock+=30
    assert c.fire(model.PRESS)==0
    c.fire(model.RELEASE)
-  assert get(c.u,sym['tails145'],'I')==3
+  assert get(c.u,sym['tails145'],'I')==7
   assert [get(c.u,sym['later145']+4*i,'I') for i in range(3)]==[first+30,first+60,first+90]
   if action=='cancel':
    c.fire(0x10000060)
@@ -37,8 +37,8 @@ def fifo145(fw,sym):
   if action=='expire':
    c.clock=first+481
    c.fire(model.RELEASE)
-   assert get(c.u,sym['tails145'],'I')==2
-   c.clock+=100
+   assert get(c.u,sym['tails145'],'I')==6
+   c.clock+=220
    c.fire(model.RELEASE)
    assert not get(c.u,sym['waiting'],'B') and not get(c.u,sym['tails145'],'I')
    continue
@@ -52,7 +52,7 @@ def fifo145(fw,sym):
    assert c.fire(model.STILL)==model.STILL
    c.fire(model.RELEASE)
    c.invoke(0x198090,model.GEN+(n+1)*0x4000,E+0x1C3674)
-   assert get(c.u,sym['tails145'],'I')==2-n
+   assert get(c.u,sym['tails145'],'I')==6-n
    c.clock+=120
   c.fire(0x40002040)
   assert not c.queued and get(c.u,sym['count'],'I')==4
@@ -170,8 +170,9 @@ def series(fw,sym,depth,queued=False,fifth=False):
   ctx=dict(vars(model),interleave=interleave)
   exec(code.replace("u.mem_write(BLOCK, BODY)","interleave(self)\n    u.mem_write(BLOCK, BODY)"),ctx)
   ctx['jpeg'](c)
+  assert c.queued.pop(0)[:2]==(0x4000c000,TOKEN)
   c.fire(0x4000c000,TOKEN)
-  assert not any(e[0]==0x46393139 for e in c.queued)
+  assert any(e[0]==0x46393139 for e in c.queued)==fifth
   code=code.replace("self.invoke(0x198090, GEN, E + 0x1C3674)","pass").replace("u.mem_write(GEN, bytes(0x10000))","pass")
   def promote(self):
    assert self.queued.pop(0)[0]==0x46393139
@@ -185,12 +186,10 @@ def series(fw,sym,depth,queued=False,fifth=False):
    if view!='live':
     self.fire(OFF);self.invoke('analog_dark')
    assert get(self.u,sym['count'],'I')==4
-  ctx.update(promote=promote)
+  if fifth:promote(c)  # first verified commit, before second writer opens
   for j in range(1,depth+fifth):
    ctx.update(GEN=model.GEN+(j%4)*0x4000,TOKEN=TOKEN+j*0x100)
    source=code
-   if fifth and j==1:
-    source=code.replace("u.mem_write(BLOCK, BODY)","self.fire(0x20000002)\n    promote(self)\n    u.mem_write(BLOCK, BODY)")
    exec(source,ctx)
    ctx['jpeg'](c)
    c.fire(0x4000c000,TOKEN+j*0x100)

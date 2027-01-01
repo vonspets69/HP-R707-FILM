@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v14-5-speed")
+BUILD = Path("build/film-v14-6-speed")
 BOUNDS = {
     ".lv":(0x56c58,0x5ade0),
     ".speed":(0x495c0,0x4cdf0),
@@ -327,6 +327,10 @@ def assemble(path):
         0xe0c420b2,0xe0c430b2,0xe2511001,0x1afffff9,0xea000003,0xe1a00000)
 
     assert fw[0x201b70:0x201b7c]==b"B:\\ENRAW.XYZ"
+    # Keep HP's literal load, entry guard, halfword order and exit flags.
+    assert struct.unpack_from('<7I',fw,0x20dab4)==(0xe1d020b0,0xe59fc388,0xe1a02082,0xe19c20b2,0xe0c020b2,0xe1500003,0x3afffff8)
+    patch(0x20dab4,0xe1d020b0,0xe1a00000)
+    patch(0x20dabc,0xe1a02082,0xea000000|(((sym['lut146']-E-0x20dabc-8)//4)&0xffffff))
     for site,target,key in [(0x2018f4,0x33464,"raw145"),
         (0x217db4,0x201c40,"worker_a145"),(0x217e74,0x21eeac,"worker_b145"),
         (0x217eb8,0x1cfcfc,"worker_c145"),(0x217f5c,0x56138,"worker_d145"),

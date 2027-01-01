@@ -72,3 +72,7 @@ sequence leaves the record unmarked. Counters are per boot.
 Run `python tests/lvprobe140.py D:/R94FILMA.DAT D:/R94FILMB.DAT`.
 
 Camera v14.0 R94 sequences 391 and 392 reported all three slots, span 153692, 320 x 240 and stride 640. CCD calls changed from 98/3/5/1 to 104/5/7/1. This counts queries, not frames. CP14 at byte 504 identifies two groups at 464 and 484, each with four counters and one tick for the most recent S1 and S2. Compare only within one boot and account for overlapping saves.
+
+## v14.6 Live View trial
+
+The linked detector assumes odd luma on inconclusive frames based on v14.5 chroma evidence. A contradictory lane vote suppresses it. Every fourth valid presentation scans 63 by 44 points on a 320 by 240 grid, seeking two dark centres on one row 32 to 88 pixels apart. Two observations within eight pixels enable a white outline on full HP status repaints. It can miss tilted faces, false-trigger on texture or lag until repaint. S1 and focus lock take priority. No frame pointer survives the callback. HP lens control is unchanged. The separate offline eye140 classifier is not linked into the camera image.

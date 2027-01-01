@@ -88,9 +88,41 @@ extern U finder131(void);
 static inline int eye_mag(int v){return v<0?-v:v;}
 #include "alt145.h"
 static RAM LaneCheck lanes144,colour145;
-static RAM U later145[3],tails145;
+static RAM U later145[7],tails145,freed146;
 static RAM volatile unsigned short worker145[4][4];
 static RAM U absent145;
+extern volatile U af122;
+extern U focus_locked;
+RAM volatile U eye146;
+static RAM U last146;
+/* Sparse paired dark centres. Screen hint only, no pixel or pointer retained. */
+static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
+    if(!roll.active || roll.status!=ROLL_READY || count || af122!=100 ||
+       focus_locked || fmt==YUYV || alt==YUYV){
+        eye146=last146=0;return;
+    }
+    if(id&3)return;
+    U best=0,box=0;
+    for(U y=34;y<=206;y+=4){
+        U prev=0,score=0;
+        for(U x=36;x<=284;x+=4){
+            const volatile B *q=p+y*640+2*x+1;
+            int c=*q,l=q[-12]-c,r=q[12]-c;
+            if(l<20 || r<20)continue;
+            int a=q[-3200]-c,b=q[3200]-c;
+            if(a<16 || b<16)continue;
+            U s=l+r+a+b-eye_mag(l-r)-eye_mag(a-b);
+            if(prev && x-prev>=32 && x-prev<=88 && s+score>best && s<score*3 && score<s*3){
+                best=s+score;box=prev-12+((y-12)<<16);
+            }
+            if(s>score || x-prev>88){prev=x;score=s;}
+        }
+    }
+    U old=last146;
+    eye146=box && old && eye_mag((int)(box&65535)-(int)(old&65535))<=8 &&
+           eye_mag((int)(box>>16)-(int)(old>>16))<=8?box:0;
+    last146=box;
+}
 /* Optional ENRAW switch. Retain the first check and every successful
    open. Skip a repeat miss only in the same Analog Fast Save session. */
 SPEED Stream *raw145(const char *path,const char *mode){
@@ -117,6 +149,7 @@ U measure143(U *s,const U *d){
     if(s[1]>2 || s[2]!=7 || s[3] || s[4] || s[5]!=153692 ||
        s[6]!=640 || s[7]!=256 || s[8]!=1 || s[9]!=0x00f00140 ||
        s[10] || a<0x10000 || a>0xfffda000 || a!=d[-2] || (a&31)){
+        eye146=last146=0;
         if(s[2]==7){lane143(&lanes144,0,3,0);lane143(&colour145,0,3,0);}
         return 0;
     }
@@ -130,6 +163,7 @@ U measure143(U *s,const U *d){
     U packed=0x80008000u|(odd<<16)|even;
     U fmt=lane143(&lanes144,s[0],s[1],packed);
     U alt=alternation145(&colour145,s[0],s[1],p);
+    detect146(p,s[0],fmt,alt);
     s[1]|=(fmt==YUYV?1u:fmt==UYVY?2u:0u)<<8;
     s[1]|=(alt==YUYV?1u:alt==UYVY?2u:0u)<<10;
     return packed;
@@ -240,6 +274,7 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
         CAP.perf.overlap=!CAP.closed;
         CAP.tick[3]=exposure;CAP.tick[4]=painted;
     }else writing=ix;
+    freed146=0;
     capturing=ix;
     count++;
     exposure=painted=0;
@@ -256,8 +291,8 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
 /* Four outstanding photos at most. Only HP supplies actual buffers. */
 static SPEED int available127(void){
     /* Admit at most one more ordinary still. Never manufacture an HP
-       buffer. Require a live first writer and distinct second owner. */
-    if(count>=2 && (!FRONT.token || FRONT.closed || FRONT.error ||
+       buffer. A verified full-ring commit also frees one slot before the next open. */
+    if(count>=2 && ((!FRONT.token && !(count==3 && freed146 && FRONT.owner)) || FRONT.closed || FRONT.error ||
        FRONT.owner==CAP.owner || hp_time()-CAP.tick[2]<120))return 0;
     if(count==3){
         volatile Shot *middle=&flights[(oldest+1)&3];
@@ -274,7 +309,8 @@ static SPEED int fresh127(void){
 static EXT144 void promote145(void){
     while(!waiting && tails145){
         U tap=later145[0];
-        later145[0]=later145[1];later145[1]=later145[2];tails145--;
+        tails145--;
+        for(U j=0;j<tails145;j++)later145[j]=later145[j+1];
         CAP.perf.queued=tap;
 #ifdef WAITDIAG
         wd_begin(tap);
@@ -362,7 +398,7 @@ static EXT144 int follow(U app,U *e){
             /* 14-bit offset from this reservation. 0 first, 1 direct,
                2 pending, 3 rejected. No extra storage I/O on press. */
             U dt=now-CAP.tick[1];
-            U reason=!armed?3:waiting?(tails145<3?2:3):available127()?1:2;
+            U reason=!armed?3:waiting?(tails145<7?2:3):available127()?1:2;
             if(i<32)CAP.trace.taps[i]=(dt>=16383?16383:dt)|(reason<<14);
             if(i<255)CAP.trace.requested++;
 
@@ -370,7 +406,7 @@ static EXT144 int follow(U app,U *e){
         if(count && armed && roll.status==ROLL_SAVING){
             CAP.perf.requested=now;
             if(waiting){
-                if(tails145<3)later145[tails145++]=now;
+                if(tails145<7)later145[tails145++]=now;
                 armed=0;
                 return 0;
             }
@@ -891,6 +927,7 @@ static SPEED void complete120(U app,U code){
     log121();
     ring121=(ring121+1)&31;
     FRONT.owner=FRONT.token=0;
+    freed146=count==4;
     if(--count){
         previous_commit=hp_time()-FRONT.tick[7];
         oldest=(oldest+1)&3;

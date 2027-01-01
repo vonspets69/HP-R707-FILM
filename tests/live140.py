@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='c7b3e1e90ef5994314a0eeb03c552ab103b05fe89431f162c572033555559688'
-IMAGES[digest(fw)]='14.5'
+assert digest(fw)=='a189ab0e56207efe923f60821588230bfd5b880d53458c0381ea4754664452c6'
+IMAGES[digest(fw)]='14.6'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -100,3 +100,17 @@ for first,pat,expected_order in [(25,[90,120,165,120],2),(31,[120,90,120,165],1)
         handoff(n)
         assert get(u,sym['lvstat140']+4,'I')>>10==(expected_order if n==first+5 else 0)
 print('LV45 chroma votes on three real callback slots, both byte orders OK')
+
+for name in ("roll","count","af122","focus_locked","eye146"):
+    u.mem_protect(sym[name]&~4095,4096,7)
+put(u,sym["roll"]+6,"BB",1,1)
+put(u,sym["af122"],"I",100)
+for p in buffers:
+    u.mem_write(p,bytes([90,120,165,120])*38400)
+    for x in (140,200):put(u,p+90*640+x*2+1,"B",20)
+for n in range(37,54):handoff(n)
+assert get(u,sym["eye146"],"I")==128|(78<<16)
+put(u,sym["af122"],"I",101)
+handoff(54)
+assert not get(u,sym["eye146"],"I")
+print("Live ARM paired centres, stable box, S1 reset OK")

@@ -55,6 +55,29 @@ import struct
 assert u.reg_read(PC)==E+0x219a10
 assert bytes(u.mem_read(0x108b78,392))==b"XXXX"+struct.pack("<192H",*src)+b"XXXX"
 print("DM310 quantizer transfer exact, bounds OK")
+def lut_run(image):
+    cpu=machine(image)
+    cpu.mem_map(0x108000,4096)
+    table=get(cpu,E+0x20de48,'I')
+    assert table==0x8136fd8
+    cpu.mem_write(table,struct.pack("<256H",*(k*191 for k in range(256))))
+    result=[]
+    steps=[]
+    cpu.hook_add(UC_HOOK_CODE,lambda cpu,pc,*args:steps.append(pc))
+    for n in [0,1,2,3,4,5,7,8,19,1024]:
+        steps.clear()
+        buf=0x108004
+        cpu.mem_write(buf-4,b"TEST"+struct.pack("<%dH"%n,*(i%256 for i in range(n)))+b"TAIL")
+        cpu.reg_write(R,buf)
+        cpu.reg_write(R+3,buf+2*n)
+        cpu.emu_start(E+0x20daac,E+0x20dad0,count=9000)
+        assert cpu.reg_read(PC)==E+0x20dad0
+        result.append((cpu.mem_read(buf-4,2*n+8),[cpu.reg_read(R+j) for j in (0,2,3,12)]))
+    return result,len(steps)
+old,a=lut_run(base)
+new,b=lut_run(fw)
+assert new==old and b<a
+print("Image LUT exact, guards, tails, instructions for 1024 values",a,b)
 def nv(cpu,addr,*args):
     if addr==E+0x1c420:
         if value is not None:put(cpu,cpu.reg_read(R+2),"H",value)
@@ -183,7 +206,7 @@ with Image.open("demo/v129/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v14.5-SPEED-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v14.6-SPEED-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

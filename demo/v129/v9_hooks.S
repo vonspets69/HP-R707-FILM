@@ -886,6 +886,30 @@ worker145 a145,0,hp_a145
 worker145 b145,1,hp_b145
 worker145 c145,2,hp_c145
 worker145 d145,3,hp_d145
+.pushsection .speed,"ax"
+fn lut146
+1:
+ sub r2,r3,r0
+ cmp r2,#8
+ blo 2f
+ .rept 4
+ ldrh r2,[r0]
+ add r2,ip,r2,lsl #1
+ ldrh r2,[r2]
+ strh r2,[r0],#2
+ .endr
+ cmp r0,r3
+ blo 1b
+ b hp_lut_end
+2:
+ ldrh r2,[r0]
+ add r2,ip,r2,lsl #1
+ ldrh r2,[r2]
+ strh r2,[r0],#2
+ cmp r0,r3
+ blo 2b
+ b hp_lut_end
+.popsection
 
 /* Sample the two possible luma lanes while HP holds this slot.
    No pointer survives the synchronous handoff. */

@@ -45,3 +45,15 @@ int eye140(Session *s,const Input *f,Area *out){
 }
 
 #include "../demo/v129/alt145.h"
+
+/* Offline bridge from the synchronous LV45 slot word to the tracker.
+   Caller must pass the word for this exact buffer, never a saved DAT
+   word for a new frame. Disagreement or stale data clears the lock. */
+int eye145(Session *s,const Input *f,Area *out,U slotword){
+ U a=(slotword>>8)&3,b=(slotword>>10)&3;
+ if(!f || (slotword&255)>2 || slotword>>12 || !b || b==3 || (a && a!=b))
+    return eye140(s,0,out);
+ Input live=*f;
+ live.format=b==2?UYVY:YUYV;
+ return eye140(s,&live,out);
+}

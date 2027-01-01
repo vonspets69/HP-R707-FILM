@@ -5,9 +5,9 @@ from elftools.elf.elffile import ELFFile
 import os,subprocess
 import numpy as np
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-sha='c7b3e1e90ef5994314a0eeb03c552ab103b05fe89431f162c572033555559688'
+sha='a189ab0e56207efe923f60821588230bfd5b880d53458c0381ea4754664452c6'
 assert digest(fw)==sha
-IMAGES[sha]='14.5'
+IMAGES[sha]='14.6'
 base=0x2000000
 end=base+8192
 env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))
@@ -17,6 +17,7 @@ subprocess.run(['zig','cc','-target','arm-freestanding-eabi','-mcpu=arm9tdmi','-
 subprocess.run(['zig','ld.lld','-Ttext='+hex(base),'-e','eye140',str(obj),'-o',str(elf)],env=env,check=True)
 with elf.open('rb') as h:
  e=ELFFile(h)
+ bridge=e.get_section_by_name(".symtab").get_symbol_by_name("eye145")[0]["st_value"]
  alt=e.get_section_by_name(".symtab").get_symbol_by_name("alternation145")[0]["st_value"]
  lane=e.get_section_by_name('.symtab').get_symbol_by_name('lane143')[0]['st_value']
  entry=e.header['e_entry']
@@ -38,7 +39,7 @@ def hp(cpu,pc,*args):
 for a in [0x2ee210,0x2b08f4,0x2b07b0,0x2b0990]:
  u.hook_add(UC_HOOK_CODE,hp,begin=E+a,end=E+a)
 j,i=np.mgrid[:240,:320]
-def frame(n,x=140,hide=False,old=(0,0,320,240),payload=0x40000,**changes):
+def frame(n,x=140,hide=False,old=(0,0,320,240),payload=0x40000,slotword=None,raw=None,**changes):
  a=np.full((240,320,2),128,dtype='uint8')
  y=a[:,:,int(changes.get("fmt")!=0x56595559)];y[:]=135
  for cx in (x,x+60):
@@ -46,14 +47,16 @@ def frame(n,x=140,hide=False,old=(0,0,320,240),payload=0x40000,**changes):
   y[(i-cx)**2+4*(j-90)**2<63]=215
   y[(i-cx)**2+(j-90)**2<13]=54
   y[89,cx+1]=230
- u.mem_write(payload,a.tobytes())
+ if raw is not None:assert len(raw)==153600
+ u.mem_write(payload,a.tobytes() if raw is None else raw)
  args=dict(ptr=payload,size=153600,width=320,height=240,pitch=640,fmt=0x59565955,stamp=n*48,now=n*48,id=n,idle=1,flags=256,kind=1,offset=0)
  args.update(changes)
  put(u,RESULT,'13I',*args.values())
  put(u,LENS,'4I',*old)
  u.reg_write(SP,STACK);u.reg_write(LR,STOP)
  for k,v in enumerate([state,RESULT,LENS]):u.reg_write(R+k,v)
- u.emu_start(entry,STOP,count=12000000)
+ if slotword is not None:u.reg_write(R+3,slotword)
+ u.emu_start(entry if slotword is None else bridge,STOP,count=12000000)
  assert u.reg_read(PC)==STOP
  rect=struct.unpack('<4I',u.mem_read(LENS,16))
  if not u.reg_read(R):
@@ -135,3 +138,16 @@ for pattern,expected in [(bytes([90,120,165,120]),0x59565955),
                           (bytes([128]*4),0),(bytes([20,20,190,190]),0)]:
  assert check_order(pattern*38400)==expected
 print('LV44 ambiguous frames, alternating chroma and rejection tests OK')
+
+# v14.5 records 432/433 are the same presentation 3859. Chroma-only UYVY.
+assert not frame(3859,slotword=0x801)
+assert not frame(3859,slotword=0x801)
+assert frame(3860,slotword=0x802)==(128,78,24,24)
+for k,word in enumerate((0x900,0,0x803,0xc00,0x1800),3861):
+ assert not frame(k,slotword=word,ptr=0xdead0000)
+assert not frame(3866,slotword=0x800)
+assert frame(3867,slotword=0xa01)==(128,78,24,24)
+assert not frame(3868,slotword=0x402,fmt=0x56595559)
+assert frame(3869,slotword=0x400,fmt=0x56595559)==(128,78,24,24)
+assert not frame(3870,idle=0)  # End simulated session before independent Live View tests.
+print("LV45 byte order to tracker, duplicate and conflict rejection OK")

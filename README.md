@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.5 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.5/R707-FILM-v14.5-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.5) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.6 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.6/R707-FILM-v14.6-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.6) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.5 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.6 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,16 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-c7b3e1e90ef5994314a0eeb03c552ab103b05fe89431f162c572033555559688
+a189ab0e56207efe923f60821588230bfd5b880d53458c0381ea4754664452c6
 ```
+
+## v14.6 SPEED
+
+**Eye frame trial**. Turn Analog Mode and Live View on. Centre a well-lit, front-facing face with both eyes level, release the shutter button and hold still. A small white frame can appear on the left eye as seen on screen. It is an experimental visual cue. HP still chooses the focus point. False positives and missed detections are possible.
+
+Up to eight taps can wait behind four outstanding shots. **Keep aiming for two seconds after the last press.** Play or Menu cancels pending requests. Expired taps and requests declined by HP can be lost. A fifth request can now go out immediately after a verified first commit, before the next file opens.
+
+Test five full presses one second apart in bright light with AF Fast, Fast Save On, flash Off and Auto Play Off. Wait for the card light to go out, lock focus with Mode and repeat. Keep the scene and film unchanged. Sub-second shutter response and 1.5 s spacing are hardware test targets.
 
 ## v14.5 SPEED
 
