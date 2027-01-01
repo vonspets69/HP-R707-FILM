@@ -195,11 +195,8 @@ __attribute__((section(".nav"))) void finish_toggle(void){if(queued) toggle_mode
 extern U hp_next_mode(U*),hp_prev_mode(U*);
 static U step(U *head,U reverse){
     U id=*(U*)head[5];
-    if(roll.status==ROLL_SAVING) return id;
-    if(roll.active){
-        toggle_mode();
-        if(roll.active || reverse) return id;
-    }else if(id==reverse){
+    if(roll.active || roll.status==ROLL_SAVING) return id;
+    if(id==reverse){
         if(reverse) hp_prev_mode(head);
         toggle_mode();
         return 0;

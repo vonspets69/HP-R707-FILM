@@ -4,7 +4,7 @@ The buffer layout and coordinate transform still require camera measurements.
 import joint134 as eye
 from probe_af_ae import *
 from build_v129 import BUILD,digest
-fw=next(BUILD.glob('*.fwi')).read_bytes()
+fw=next((BUILD.parent/'film-v13-8-eye').glob('*.fwi')).read_bytes()
 assert digest(fw)=='466a2b7adda913ea66daccde2f361ff757f8f16dcb3eaedad1cd5cd401b72451'
 IMAGES[digest(fw)]='13.8'
 u=machine(fw)

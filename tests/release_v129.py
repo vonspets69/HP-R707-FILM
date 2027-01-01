@@ -15,7 +15,30 @@ base = load_base(source)
 assert (fw, sym) == assemble(source)
 IMAGES[digest(fw)] = "12.9"
 IMAGES[digest(base)] = "8.2"
-assert decoder(fw, True) == decoder(base, True)
+from build_v129 import play139
+assert decoder(fw, True)==play139()!=decoder(base, True)
+assert not any(fw[0x56c58:0x5ade0])
+from io import BytesIO
+from xml.etree import ElementTree
+from PIL import Image
+import struct
+assert fw[0x348a10:0x3c3438]==base[0x348a10:0x3c3438]
+assert fw[0x3f9810:]==base[0x3f9810:]
+pos=0x3c3438
+entries={}
+for _ in range(2):
+    name,size=struct.unpack_from(">20sI",fw,pos)
+    pos+=24
+    entries[name.rstrip(b"\0").decode()]=fw[pos:pos+size]
+    pos+=size
+assert not any(fw[pos:0x3f9810])
+slides=ElementTree.fromstring(entries["demo.xml"])
+assert len(slides)==1 and slides[0].attrib["jpg"]=="01intro.img"
+with Image.open(BytesIO(entries["01intro.img"])) as title:
+    assert title.size==(320,240) and title.mode=="RGB"
+    assert title.convert("L").point(lambda x:255 if x>127 else 0).getbbox()==(55,106,267,134)
+    assert all(lo<5 and hi>250 for lo,hi in title.getextrema())
+print("Play and demo titles, original resource boundaries OK",hex(pos))
 import zlib
 assert decoder(fw,False)==zlib.decompress(fw[0x481bc:0x4cdf0])
 from probe_af_ae import machine, start, put, get, E, R, LR, PC, OBJ, RESULT, UC_HOOK_CODE
@@ -158,7 +181,7 @@ with Image.open("demo/v129/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v13.8-SPEED-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v13.9-SPEED-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v13-8-eye")
+BUILD = Path("build/film-v13-9-plain")
 BOUNDS = {
     ".speed":(0x495c0,0x4cdf0),
     ".nav":(0x5ade0,0x5b3d0),
@@ -62,6 +62,48 @@ HOOKS = {
     0x1964E8: (0xEA000295, "status_timeout"),
     0x1BF7D0: (0xEB000000 | (((0x2F1C - 0x1BF7D8) // 4) & 0xFFFFFF), "guard_timer"),
 }
+
+
+def play139():
+    """Neutral UYVY, white PLAY on black. No font dependencies."""
+    text=[(30,17,17,30,16,16,16),(16,16,16,16,16,16,31),
+          (14,17,17,31,17,17,17),(17,17,10,4,4,4,4)]
+    frame=bytearray([128,16])*76800
+    for j,glyph in enumerate(text):
+        for row,pattern in enumerate(glyph):
+            for col in range(5):
+                if pattern&(16>>col):
+                    for y in range(106+4*row,110+4*row):
+                        i=2*(320*y+108+j*28+col*4)+1
+                        frame[i:i+8:2]=bytes([235])*4
+    return bytes(frame)
+
+
+def replace_demo139(fw):
+    """Replace the 15 demo photographs with one baseline JPEG title.
+    Keep the TahitiPP D record and all following offsets unchanged."""
+    from io import BytesIO
+    from PIL import Image
+    first,end=0x3c3438,0x3f9810
+    assert fw[first:first+8]==b"demo.xml" and fw[first:end].count(b"\xff\xd8\xff")==15
+    def entry(name,body):
+        return struct.pack(">20sI",name,len(body))+body
+    xml=b'<show>\r\n<slide jpg="01intro.img" wav="" volume="0" ms="2500" />\r\n</show>\r\n'
+    letters=[(30,17,17,30,20,18,17),(31,1,2,4,8,8,8),(14,17,17,17,17,17,14),
+             (31,1,2,4,8,8,8),(0,)*7,(31,16,16,30,16,16,16),(31,4,4,4,4,4,31),
+             (16,16,16,16,16,16,31),(17,27,21,21,17,17,17)]
+    title=Image.new("RGB",(320,240))
+    for j,glyph in enumerate(letters):
+        for y,bits in enumerate(glyph):
+            for x in range(5):
+                if bits&(16>>x):
+                    a,b=55+24*j+x*4,106+y*4
+                    title.paste((255,255,255),(a,b,a+4,b+4))
+    jpg=BytesIO()
+    title.save(jpg,"JPEG",quality=80,subsampling=2,dpi=(300,300))
+    data=entry(b"demo.xml",xml)+entry(b"01intro.img",jpg.getvalue())
+    assert len(data)<6144
+    fw[first:end]=data.ljust(end-first,b"\0")
 
 
 def digest(b):
@@ -149,18 +191,16 @@ def apply_arm(fw):
     # 0x142518..0x142918 is the paired record/read buffer. The last
     # 512 bytes of the retired sound slot end before the retained CLICK.
 
-    # Repack the second HP image losslessly. Preserve its original input
-    # length and use only aligned trailing bytes after the zlib end marker.
+    # HP's fixed-size zlib input also covers the existing navigation code.
+    # Keep a complete stream at its original address and clear the old art.
     import zlib
-    import zopfli.zlib
-
     start, stop = 0x56A58, 0x5B4AF
-    raw = zlib.decompress(fw[start:stop])
-    packed = zopfli.zlib.compress(raw, numiterations=25)
-    end = start + len(packed)
-    assert len(raw) == 153600 and end <= stop
-    fw[start:end] = packed
-    assert end<=0x5ade0
+    assert len(zlib.decompress(fw[start:stop]))==153600
+    raw=play139()
+    packed=zlib.compress(raw,9)
+    end=start+len(packed)
+    assert end<=0x56c58
+    fw[start:stop]=packed.ljust(stop-start,b"\0")
     fw[0x5ade0:0x5b3d0]=nav_image
     ranges.append([0x5b3d0, stop & ~3])
     install(fw, sym, ranges)
@@ -284,10 +324,12 @@ def assemble(path):
 
         assert struct.unpack_from("<I", fw, off)[0] == bl(target)
         struct.pack_into("<I", fw, off, bl(sym[name] - E))
+    replace_demo139(fw)
     assert (
         len(fw) == len(raw)
         and fw[:0x2838] == raw[:0x2838]
-        and fw[0x348A10:] == raw[0x348A10:]
+        and fw[0x348A10:0x3c3438] == raw[0x348A10:0x3c3438]
+        and fw[0x3f9810:] == raw[0x3f9810:]
     )
     return bytes(fw), sym
 

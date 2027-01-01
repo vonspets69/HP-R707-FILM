@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.8 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.8/R707-FILM-v13.8-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.8) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.9 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9/R707-FILM-v13.9-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.8 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,12 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-466a2b7adda913ea66daccde2f361ff757f8f16dcb3eaedad1cd5cd401b72451
+e665e01547db0377b110359ce38093e120cee7fe01ac161cd9c075cbd7e11b6d
 ```
+
+## v13.9 SPEED
+
+The top MODE key is ignored while Fujifilm Analog Mode is on. Use the menu to switch it off. Movie still selects film. The large playback graphic and all 15 HP demo pictures have been replaced with white text on black. The original boot artwork and small icons remain. The fixed-size bundle now has 17,016 more unused bytes in the application and 216,968 more in the separate demo resource. AF measurements from v13.8 remain enabled. Eye detection is still experimental and offline.
 
 ## v13.8 SPEED � AF diagnostics
 

@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v13.8 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.8)
+## [FILM v13.9 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v13.9 ohittaa MODE-painikkeen Fujifilm Analog Modessa. Tilan saa pois valikosta. Play-taustan ja HP:n 15 esittelykuvan tilalla on valkoinen teksti mustalla pohjalla. Videonapilla voi edelleen vaihtaa filmi‰. AF-mittaus on mukana. Kamera ei viel‰ tunnista silmi‰.
 
 v13.8 on tarkennuksen mittausversio. HP:n oma tarkennus toimii kuten ennen. Kamera ei viel‰ tunnista silmi‰. Kytke Analog Mode ja Live View. Ota yksi kuva ja odota tallennuksen loppuun. Paina laukaisin puoliv‰liin ja vapauta kolmesti. Ota toinen kuva. Odota tallennuksen valmistumista ennen USB-yhteytt‰. Mittaukset ovat tiedostoissa R94FILMA.DAT ja R94FILMB.DAT.
 

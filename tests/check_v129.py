@@ -76,14 +76,20 @@ def check(fw, sym):
 
         for pc in (0x1C4AD4, 0x1C4BD4):
             u.hook_add(UC_HOOK_CODE, advance, None, E + pc, E + pc)
-        for key, expected, active in [
-            (0x1745C0, 0, 1),
-            (0x1745C0, 1, 0),
-            (0x174604, 0, 1),
-            (0x174604, 0, 0),
-            (0x1745C0, 0, 1),
-        ]:
-            assert c.invoke(key, head) == expected and c.state()[3] == active
+        import struct
+        offset=struct.unpack_from("<I",fw,0x14591c)[0]-E
+        assert fw[offset:offset+16]==b"Camera Mode Btn\0"
+        for key in (0x2800003b,0x2000003b):
+            assert c.fire(key)==key
+        assert c.invoke(0x1745C0,head)==0 and c.state()[3]
+        before=c.state()
+        for key in (0x2800003b,0x2800003b,0x2000003b):
+            assert not c.fire(key)
+        for key in (0x1745C0,0x174604):
+            assert c.invoke(key,head)==0 and c.state()==before
+        assert c.invoke("roll_mode",0)
+        put(u,node,"I",1)
+        assert c.invoke(0x174604,head)==0 and c.state()[3]
 
     direct()
     favorites=rb"B:\FAV6.TXT"
