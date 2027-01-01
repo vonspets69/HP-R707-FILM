@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='98cac4d677aebdb8b9d6fc2f49aa322d04772b3e75d932bc467f0db7d02be352'
-IMAGES[digest(fw)]='14.8'
+assert digest(fw)=='a7574bc83f677504fd0ad3330681a4d5edec147a574cd0422433b5bfda9cd01d'
+IMAGES[digest(fw)]='14.9'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -130,3 +130,31 @@ handoff(54)
 assert not get(u,sym["eye146"],"I")
 print("ARM callback instructions, block estimate",min(costs),max(costs))
 print("Live ARM paired centres, stable box, S1 reset OK")
+
+# Feed fresh display slots without posting any HP status paint.
+if 'outline149' in sym:
+    put(u,sym["af122"],"I",100)
+    raw=bytearray(eye_frame([(140,90),(200,98)]))
+    raw[0::4]=bytes([90])*38400
+    raw[2::4]=bytes([165])*38400
+    expected_pixels=bytearray(raw)
+    for y in range(24):
+        for x in range(24):
+            if (min(y,23-y)<2 and min(x,23-x)<8) or (min(x,23-x)<2 and min(y,23-y)<8):
+                idx=(78+y)*640+(128+x)*2
+                expected_pixels[idx:idx+2]=bytes([128,235])
+    for n in range(55,74):
+        p=buffers[n%3]
+        u.mem_write(p,bytes(raw)+b'END!')
+        handoff(n)
+        if n>=69:
+            assert bytes(u.mem_read(p,153604))==bytes(expected_pixels)+b'END!'
+    for n,g in enumerate(('locked','inactive','unknown'),74):
+        put(u,sym['focus_locked'],'I',int(g=='locked'))
+        put(u,sym['roll']+6,'B',int(g!='inactive'))
+        p=buffers[n%3]
+        original=bytes(raw) if g!='unknown' else eye_frame([(140,90),(200,98)])
+        u.mem_write(p,original)
+        handoff(n)
+        assert bytes(u.mem_read(p,153600))==original
+    print('White UYVY corners on fresh HP slots without repaint, missing format and lock fallback OK')

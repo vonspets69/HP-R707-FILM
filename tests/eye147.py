@@ -118,6 +118,13 @@ def focus_path(fw,s):
     assert get(u,s['goal147'],'I')==box
     window(base,(800,688,630,228))
     assert get(u,capture+0x4c,'I')==688 and get(u,capture+0x50,'I')==38
+    # Measured HP request before 16-pixel alignment. Read back through HP.
+    put(u,s['goal147'],'I',140|(106<<16))
+    put(u,timer,'I',535)
+    window((966,678,870,228),(896,688,854,228))
+    assert get(u,capture+0x4c,'I')==688 and get(u,capture+0x50,'I')==38
+    print('Camera sample (152,118), age 35: 966/678 to 896/688, y=854 OK')
+    put(u,s['goal147'],'I',box)
     for custom in [(800,688,870,228),(960,688,860,228),(976,656,870,228)]:
         window(custom,custom)
     put(u,timer,'I',621)
@@ -131,7 +138,7 @@ def focus_path(fw,s):
         assert not get(u,s['goal147'],'I')
         window(base,base)
     c.fire(0x20000001)
-    assert get(u,s['applied147'],'I')==1
+    assert get(u,s['applied147'],'I')==2
     put(u,0x28600,'I',0)
     u.mem_protect(s['lvstat140']&~4095,4096,7)
     put(u,s['lvstat140'],'I',16)
@@ -143,7 +150,7 @@ def focus_path(fw,s):
     log=decode(row)
     if 'trace148' in s:
         assert (log['last_goal'],log['hp_input'],log['af_state'],log['age_ticks'])==((140,90),base,101,121),log
-    assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,10,1),log
+    assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,11,2),log
     print('Blink, S1, HP AF and CCD readback 960,870 to 800,630, 688x38, fallbacks and journal OK')
 
 if __name__=='__main__':

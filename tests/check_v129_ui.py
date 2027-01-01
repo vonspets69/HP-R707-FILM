@@ -561,9 +561,6 @@ def check(fw, sym):
                 assert im.getpixel((179,120))==(36 if not state else 16)
                 assert im.getpixel((119,35))==16 and im.getpixel((12,212))==16
         u.mem_write(UI,bytes([16])*(384*240))
-        call(u,sym['eye_box145']-E,DEV,WIN,128,78)
-        eye=save(u,"eye145.png")
-        assert eye.getpixel((147,80))==140
         put(u,sym["af122"],"I",100)
         put(u,sym["eye146"],"I",128|(78<<16))
         u.mem_write(UI,bytes([16])*(384*240))
@@ -590,9 +587,12 @@ def check(fw, sym):
         put(u,sym["goal147"],"I",0)
         print("Eye partial repaint bounds and latched white S1 box OK")
         assert eye.getpixel((147,80))==140 and eye.getpixel((157,90))==16
-        before=bytes(u.mem_read(UI,384*240))
-        call(u,sym['eye_box145']-E,DEV,WIN,297,216)
-        assert before==bytes(u.mem_read(UI,384*240))
+        put(u,sym["af122"],"I",100)
+        put(u,sym["eye146"],"I",297|(216<<16))
+        prev=get(u,stats,"B")
+        simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+        assert get(u,stats,"B")==prev
+        put(u,sym["eye146"],"I",0)
         put(u,sym["focus_locked"],"I",1)
         put(u,sym["af122"],"I",100)
         u.mem_write(UI,bytes([16])*(384*240))

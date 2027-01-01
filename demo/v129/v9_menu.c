@@ -303,20 +303,16 @@ void lock_icon(void *dev){
     hp_vertical(dev,119,122,179,16,2);
 }
 __attribute__((section(".reviewmenu"),noinline))
-void eye_box145(void *dev,B *win,U x,U y){
-    /* Null window means the status painter already owns the drawing context. */
-    if(!dev || x>296 || y>216)return;
-    int cx=((x+12)*358+160)/320,cy=y+12;
-    if(win)hp_begin(dev,win);
-    for(int k=0;k<4;k++){
-        int dx=k&1?1:-1,dy=k&2?1:-1;
-        int a=cx+dx*10,b=cy+dy*10;
-        hp_horizontal(dev,a-(dx>0?6:1),a+(dx>0?1:6),b-1,16,3);
-        hp_vertical(dev,b-(dy>0?6:1),b+(dy>0?1:6),a-1,16,3);
-        hp_horizontal(dev,a-(dx>0?5:0),a+(dx>0?0:5),b,140,1);
-        hp_vertical(dev,b-(dy>0?5:0),b+(dy>0?0:5),a,140,1);
+static void corners149(void *dev,int cx,int cy,int size,int len,int col){
+    for(int pass=0;pass<2;pass++){
+        int n=pass?1:3, off=pass?0:1, c=pass?col:16;
+        for(int i=0;i<4;i++){
+            int x=cx+((i&1)?size:-size);
+            int y=cy+((i&2)?size:-size);
+            hp_horizontal(dev,x-((i&1)?len:0)-off,x+((i&1)?0:len)+off,y-off,c,n);
+            hp_vertical(dev,y-((i&2)?len:0)-off,y+((i&2)?0:len)+off,x-off,c,n);
+        }
     }
-    if(win)hp_finish(dev);
 }
 __attribute__((section(".reviewmenu"),noinline))
 void frame122(void *dev){
@@ -324,16 +320,7 @@ void frame122(void *dev){
     if(a==102)return;
     int lock=a==0, size=a==101?19:23;
     int col=lock?36:(a==100||a==101?140:20);
-    for(int pass=0;pass<2;pass++){
-        int n=pass?1:3, off=pass?0:1, c=pass?col:16;
-        for(int i=0;i<4;i++){
-            int x=179+((i&1)?size:-size);
-            int y=120+((i&2)?size:-size);
-            int len=lock?size:8;
-            hp_horizontal(dev,x-((i&1)?len:0)-off,x+((i&1)?0:len)+off,y-off,c,n);
-            hp_vertical(dev,y-((i&2)?len:0)-off,y+((i&2)?0:len)+off,x-off,c,n);
-        }
-    }
+    corners149(dev,179,120,size,lock?size:8,col);
     if(focus_locked){lock_icon(dev);return;}
     if(lock){hp_horizontal(dev,176,182,120,36,1);hp_vertical(dev,117,123,179,36,1);}
 }
@@ -346,30 +333,22 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     extern volatile U goal147;
     U state=af122;
     U box=state==101?goal147:state==100?eye146:0;
-    if(!roll.active || focus_locked)box=0;
-    if(r[0]>0||r[1]>0||r[2]<357||r[3]<239){
-        /* Draw only when the clip includes the complete outline. */
-        if(busy129()){
-            if(r[0]<=127 && r[1]<=54 && r[2]>=230 && r[3]>=185){
-                hp_begin(dev,w);glass129(dev);hp_finish(dev);
-            }
-            return;
+    if(!roll.active || focus_locked || (box&65535)>296 || (box>>16)>216)box=0;
+    int cx=(((box&65535)+12)*358+160)/320,cy=(box>>16)+12;
+    int full=r[0]<=0 && r[1]<=0 && r[2]>=357 && r[3]>=239;
+    int busy=busy129();
+    if(!full){
+        int x=179,y=120,dx=24,dy=24;
+        if(busy){if(r[0]>127 || r[1]>54 || r[2]<230 || r[3]<185)return;}
+        else if(box){
+            x=cx;
+            y=cy;
+            dx=dy=11;
         }
-        if(box){
-            int x=(((box&65535)+12)*358+160)/320,y=(box>>16)+12;
-            if(r[0]<=x-11 && r[1]<=y-11 && r[2]>=x+11 && r[3]>=y+11){
-                eye_box145(dev,w,box&65535,box>>16);
-                if(eye_stats147[2]<255)eye_stats147[2]++;
-            }
-            return;
-        }
-        if(r[0]<=155 && r[1]<=96 && r[2]>=203 && r[3]>=144){
-            hp_begin(dev,w);frame122(dev);hp_finish(dev);
-        }
-        return;
+        if(!busy && (r[0]>x-dx || r[1]>y-dy || r[2]<x+dx || r[3]<y+dy))return;
     }
     hp_begin(dev,w);
-    if(roll.active){
+    if(full && roll.active){
     if(opt[0]){
         /* Rule of thirds on the 358 x 240 viewport. */
         hp_vertical(dev,0,239,119,140,1);
@@ -379,9 +358,9 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     }
     plot_hist(dev);
     }
-    if(busy129())glass129(dev);
+    if(busy)glass129(dev);
     else if(box){
-        eye_box145(dev,0,box&65535,box>>16);
+        corners149(dev,cx,cy,10,5,140);
         if(eye_stats147[2]<255)eye_stats147[2]++;
     }
     else frame122(dev);

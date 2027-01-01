@@ -106,3 +106,9 @@ LV46 stores three additional per-boot counters modulo 256 above the low mask byt
 The detector adds a brow and cheek contrast check. During S1 search the status painter uses the latched target when HP repaints a sufficient area. A white box indicates a candidate only.
 
 When the third HP focus snapshot is empty, the R94 journal can store the most recent latched call before window validation. The EA18 marker at offset 456 identifies the trace. Run python tests/lvprobe140.py D:/R94FILMA.DAT D:/R94FILMB.DAT to inspect last_goal (Live View centre), hp_input (left, width, top, height), af_state and age_ticks. This snapshot can persist across shots. Compare counter changes before attributing it to a particular exposure. A missing trace or a draw count alone cannot establish focus.
+
+### v14.9 Eye AF
+
+The v14.8 camera trace recorded a goal at (152,118), age 35 ticks, state 101 and HP input (966,678,870,228). The previous guard rejected this width. The revised guard accepts the measured left and width pair as well as (960,688). The ARM test reads back (896,688,854,228) after HP alignment and still reports 688 by 38. Optical accuracy remains unverified.
+
+When the verified 320 by 240 display handoff has a UYVY chroma vote and no conflicting detail vote, the new path writes two-pixel white corners after detection and before HP display submission. The UI overlay remains available. eye_paints counts both paths and saturates at 255. A count cannot establish LCD visibility. Run tests/live140.py to check the submitted pixels, guard bytes, focus lock and ambiguous format fallback.

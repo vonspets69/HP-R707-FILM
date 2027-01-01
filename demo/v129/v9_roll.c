@@ -105,10 +105,14 @@ void aim147(unsigned short *p){
     U g=goal147;
     if(!g || af122!=101 || !roll.active || focus_locked || NOW147-seen147>120)return;
     U w=p[1],h=p[3];
-    if(w!=688 || !h || h>960 || p[0]!=960 || 2*p[2]+h-1966>4)return;
-    U x=1304+8*((g&65535)+12-160)-w/2;
+    /* HP requests 678 at 966 before its CCD setter rounds up to 688.
+       Centre the final hardware span, keeping the requested size intact. */
+    U pair=p[0]|(w<<16);
+    if((pair!=(966u|(678u<<16)) && pair!=(960u|(688u<<16))) ||
+       !h || h>960 || 2*p[2]+h-1966>4)return;
+    U x=8*(g&65535)-224;
     U y=984+8*((g>>16)+12-120)-h/2;
-    if(x>2608-w || y>1968-h)return;
+    if(x>1920 || y>1968-h)return;
     p[0]=x;p[2]=y;
     applied147++;
 }
@@ -207,6 +211,21 @@ SPEED void worker_mark145(U owner,U k){
         break;
     }
 }
+/* Display handoff only. The caller has validated the descriptor and
+   sampled the unmodified slot. Never keep its address across calls. */
+static EXT144 void outline149(volatile U *dst,U fmt,U alt){
+    U box=eye146;
+    if(alt!=UYVY || fmt==YUYV)return;
+    U x=box&65535,y=box>>16;
+    if(!box || (x&1) || x>296 || y>216)return;
+    if(eye_stats147[2]<255)eye_stats147[2]++;
+    dst+=y*160+(x>>1);
+    for(U k=0;k<8;k++){
+        U j=k&3,t=(k>>2)*160;
+        dst[t+j]=dst[t+11-j]=dst[23*160-t+j]=dst[23*160-t+11-j]=0xeb80eb80;
+        dst[k*160]=dst[k*160+11]=dst[(23-k)*160]=dst[(23-k)*160+11]=0xeb80eb80;
+    }
+}
 /* Measured v14.0-14.2 layout only. Compare adjacent same-colour
  * samples two pixels apart. Record totals, never pixels or addresses. */
 __attribute__((section(".fav"),noinline))
@@ -230,6 +249,7 @@ U measure143(U *s,const U *d){
     U fmt=lane143(&lanes144,s[0],s[1],packed);
     U alt=alternation145(&colour145,s[0],s[1],p);
     detect146(p,s[0],fmt,alt);
+    outline149((volatile U*)a,fmt,alt);
     s[1]|=(fmt==YUYV?1u:fmt==UYVY?2u:0u)<<8;
     s[1]|=(alt==YUYV?1u:alt==UYVY?2u:0u)<<10;
     return packed;
@@ -706,7 +726,7 @@ SPEED void stage_recipe(int dir){
     staged=k+1;
     waiting=tails145=0;
 }
-SPEED Film *menu_film(void){return staged?&bank[staged-1]:&film;}
+EXT144 Film *menu_film(void){return staged?&bank[staged-1]:&film;}
 static SPEED void apply_stage(void){
     if(staged){
         nav[6]=staged-1;
