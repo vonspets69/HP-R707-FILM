@@ -44,6 +44,17 @@ static volatile U oldest,writing,capturing;
 
 static U count,pass,stamp,replay_stamp;
 static B armed,waiting;
+static volatile B releases130;
+/* Protect one extra complete tap during a save. Limit extra queue use
+   even when the UI task cannot consume any further events. */
+SPEED U shutter130(U app,U key){
+    if(key==0x20000001 && roll.active && roll.status==ROLL_SAVING &&
+       releases130<2){
+        releases130++;
+        return 1;
+    }
+    return FN(0x1bf5a0,U,U,U)(app,key);
+}
 static U previous_commit;
 volatile U af_tick125 RAM;
 static RAM U half125;
@@ -154,7 +165,12 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
     exposure=painted=0;
     CURRENT=roll.recipe;
     roll.status=ROLL_SAVING;
-    armed=waiting=pass=0;
+    releases130=0;
+    /* A second physical tap may arrive after forwarding but before STILL. */
+    if(pass && waiting==1){
+        s->perf.queued=FRONT.perf.queued;
+    }else armed=waiting=0;
+    pass=0;
 }
 /* One pending physical S2, valid for two seconds at 240 Hz. */
 static SPEED int available127(void){
@@ -184,28 +200,29 @@ static SPEED int follow(U app,U *e){
     }
     if(code==0x20000002 && count)armed=1;
     if(code==0x28000002){
-        replay_stamp=0;stamp=hp_time();
+        U now=hp_time();
         if(count && roll.status==ROLL_SAVING){
             U i=CAP.trace.requested&255;
             /* 14-bit offset from this reservation. 0 first, 1 direct,
                2 pending, 3 rejected. No extra storage I/O on press. */
-            U dt=stamp-CAP.tick[1];
-            U reason=(!armed || pass)?3:available127()?1:2;
+            U dt=now-CAP.tick[1];
+            U reason=!armed?3:available127()?1:2;
             if(i<32)CAP.trace.taps[i]=(dt>=16383?16383:dt)|(reason<<14);
             if(i<255)CAP.trace.requested++;
 
         }
         if(count && armed && roll.status==ROLL_SAVING){
-            CAP.perf.requested=stamp;
+            CAP.perf.requested=now;
             if(available127()){
-                CAP.perf.forwarded=stamp;
+                CAP.perf.forwarded=now;
                 waiting=0;pass=1;
-            }else if(!pass){
-                CAP.perf.queued=stamp;waiting=1;
-            }else return 0;
+            }else{
+                CAP.perf.queued=now;waiting=1;armed=0;
+                return 0;
+            }
         }else if(!count)waiting=0;
         else return 0;
-        armed=0;
+        replay_stamp=0;stamp=now;armed=0;
     }
     if(code==0x10000050 || code==0x10000060 || (code>>24==0x28 && code>0x28000002))
         waiting=armed=pass=0;

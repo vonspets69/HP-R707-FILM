@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.9.2 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.9.2/R707-FILM-v12.9.2-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.2) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.0 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.0/R707-FILM-v13.0-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.0) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.9.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.0 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-a9bd6be8371a4185648d638a204a320cd5e8b0d2c0519448b82952958e8cb6b2
+cf9fe246eebe217c9a310e668077f8dbadb66795e026745d0ef63171c351d89c
 ```
+
+## v13.0 shutter queue
+
+During Analog Mode saves, the first two half-press releases bypass HP's tap merging on one input path. FILM retains the latest pending tap while waiting for HP to acknowledge the preceding shot. Later taps no longer overwrite the forwarded timestamp. Pending requests still expire after two seconds. A third rapid tap can still merge.
+
+The v12.9.2 baseline was 7.91 seconds between the closest exposure events in six frames. Test v13.0 without flash using separate taps one second apart, then repeat while holding half-press. Compare exposure events in R129LOG.BIN. Sub-three-second spacing remains a target. Eye tracking is an offline experiment only.
 
 ## v12.9.2 rear Print button
 

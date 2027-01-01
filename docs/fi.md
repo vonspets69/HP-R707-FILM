@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v12.9.2 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.2)
+## [FILM v13.0 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.0)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+Analog Mode suojaa tallennuksen aikana kahta ensimm‰ist‰ puolipainalluksen vapautusta HP:n tapahtumien yhdist‰miselt‰. Viimeisin odottava painallus s‰ilyy enint‰‰n kaksi sekuntia. Se ei en‰‰ muuta v‰litetyn laukaisun aikaleimaa. Kolmas nopea painallus voi edelleen kadota. Alle kolmen sekunnin kuvav‰li on kameratestin tavoite. Silm‰nseuranta on erillinen tietokonekoe.
 
 Filmilistan alussa ovat Acros ja Velvia 100. Tallennettu filmivalinta ja reseptit s√§ilyv√§t.
 

@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v12-9-2-favorites")
+BUILD = Path("build/film-v13-0-speed")
 BOUNDS = {
     ".speed":(0x495c0,0x4cdf0),
     ".nav":(0x5ade0,0x5b3d0),
@@ -266,6 +266,7 @@ def assemble(path):
     for site,target,key in [(0x273090,0x56138,"af_widget128"),(0x238e20,0x56138,"af_optional128"),(0x2199d8,0x2226a8,"quality125"),(0x2641a0,0x262c3c,"setup_down"),(0x2cb85c,0x2caf70,"af_result122"),(0x219240,0x2aff9c,"command122"),(0x2192a8,0x2b00c0,"desc121"),(0x2192ac,0x2857c,"cache121"),(0x2192f0,0x2b0084,"request121"),(0x3341ac,0x348468,"wait121"),(0x330210,0x348400,"signal121"),(0x218840,0x21926c,"produce121"),(0x218cac,0x4880,"receive121"),(0x2188a0,0x2ee8,"throttle121")]:
         patch(site,0xeb000000|(((target-site-8)//4)&0xffffff),0xeb000000|(((sym[key]-E-site-8)//4)&0xffffff))
     for off, target, name in [
+        (0x1c3790,0x1bf5a0,"shutter130"),
         (0x2d33ac,0x2d3e54,"smart_iso"),
         (0x2ea8ac,0x2ef75c,"recover_fit"),
         (0x245584, 0x282F64, "mode_text"),
