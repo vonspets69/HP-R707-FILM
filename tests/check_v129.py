@@ -136,7 +136,8 @@ def check(fw, sym):
         assert get(c.u,sym["show"],"I")
         c.fire(OFF)
         c.invoke("analog_dark")
-        c.fire(0x28000006)
+        assert c.fire(0x28000006)==0x10000060
+        assert get(c.u,model.EVENT+4,"I")==0xb3
         c.fire(0x20000006)
         assert len(c.queued)==1 and c.queued.pop()[0]==0x100000bf
     c.fire(live)

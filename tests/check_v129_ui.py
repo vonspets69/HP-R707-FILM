@@ -361,12 +361,10 @@ def check(fw, sym):
         simulate(u, {0x263C68: ok, 0x56138: ok}, keys)
         start(u, 0x261EDC, t, 3)
         assert b.fire(0x10000020)==0x10000020
-        for hold,expected in [(100,7),(750,30)]:
-            assert b.fire(0x28000006)==0
-            b.clock+=hold
-            assert b.fire(0x20000006)==0x28000006
-            assert b.queued.pop()[0]==0x20000006
-            b.fire(0x10000060)
+        for button,expected in [(7,7),(6,30)]:
+            assert b.fire(0x28000000+button)==0x10000060
+            assert words(u,EVENT,"4I")==(0x10000060,0xb3,0x10000020,0)
+            b.fire(0x20000000+button)
             t=start(u,0x260BBC,0,2,CONFIG)
             assert get(u,t+32,"I")==expected
             rows=words(u,get(u,t,"I"),str(expected)+"I")
@@ -389,7 +387,7 @@ def check(fw, sym):
                 simulate(u,{0x263C68:ok,0x56138:ok},edit_quick)
             start(u,0x261EDC,t,3)
             b.fire(0x10000020)
-        print("Share short/long, six rows, Color arrows and Exit OK")
+        print("Share full menu, Display quick menu, six rows, Color arrows and Exit OK")
         b.fire(OFF)
         b.invoke("analog_feedback")
         assert not any(n > 52 for n in extra.values())

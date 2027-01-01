@@ -28,7 +28,7 @@ extern int hp_timer(U*,const U*,U);
 #define ROOT SLOT(0x834d274)
 extern U quick_request;
 static U live,shooting;
-static U epoch,show,pending,display_off,share;
+static U epoch,show,pending,display_off;
 extern B waiting;
 static U blank129, finder129, print_down129;
 static U held132,peek132,until132,leaving132;
@@ -58,7 +58,7 @@ __attribute__((noinline)) static void print129(U *e){
            the OFF state dark through saves until Live View returns. */
         blank129=1;
         print_down129=2;
-        pending=display_off=share=0;
+        pending=display_off=0;
         e[0]=TIMEOUT;e[1]=e[2]=e[3]=0;
         return;
     }
@@ -117,7 +117,7 @@ __attribute__((section(".movie"))) void movie132(U *e){
 __attribute__((noinline)) static void restart_live(U *e){
         /* Restart HP preview only after a changed film. Queue the original
            LIVE first so a full queue leaves the finder running. */
-        if(until132 && dial_start!=roll.recipe &&
+        if(roll.active && dial_start!=roll.recipe &&
            roll.status==ROLL_READY && ROOT &&
            !hp_post(ROOT+0x144,e,0)){
             e[0]=OFF;blank129=1;
@@ -125,6 +125,12 @@ __attribute__((noinline)) static void restart_live(U *e){
         until132=0;
 }
 void analog_ui_event(U *e){
+    /* Route physical keys before Print generates synthetic DISPLAY.
+       B3 is HP Share, with the original finder as return destination. */
+    if(shooting && (e[0]==0x28000006 || (roll.active && e[0]==DISPLAY_DOWN))){
+        quick_request=e[0]==DISPLAY_DOWN;
+        e[0]=0x10000060;e[1]=0xb3;e[2]=live?LIVE:OFF;e[3]=0;
+    }
     /* HP STATUS eats OK. Use the same menu payload as dark OK. */
     if(e[0]==0x28000008 && show && !peek132){
         e[0]=0x10000060;e[1]=0xb0;e[2]=OFF;e[3]=0;
@@ -145,17 +151,20 @@ void analog_ui_event(U *e){
         publish();
     }else if(e[0]==LIVE ||
        e[0]==PLAY || e[0]==0x10000060)leaving132=0;
+    /* A delayed counter must not take finder keys back from the menu. */
+    if(e[0]==STATUS && e[3]==MAGIC && (waiting || leaving132 || roll.status==ROLL_SAVING || blank129 || live || !roll.active || display_off!=2)){e[0]=0;return;}
     print129(e);
     U code=e[0];
     extern void af_key122(U);af_key122(code);
     /* HP owns the viewfinder selection even before Analog is enabled. */
     if((code>>24)==0x10){
-        shooting=code==LIVE;
+        shooting=code==LIVE || code==OFF || (code==STATUS && e[3]==MAGIC);
         if(code!=0x10000060)quick_request=0;
     }
     if(code==LIVE){
+        if(!live)remember_film();
         live=1;
-        pending=show=share=display_off=0;
+        pending=show=display_off=0;
         return;
     }
     /* OFF and HP dark_entry may arrive in either order. Never clear
@@ -164,7 +173,7 @@ void analog_ui_event(U *e){
         live=show=0;
         /* OFF is authoritative even when HP skips dark_entry on return
            from playback, Setup or a capture. Queue only one status window. */
-        if(!roll.active || blank129){pending=display_off=share=0;return;}
+        if(!roll.active || blank129){pending=display_off=0;return;}
         /* Save the return destination without posting STATUS mid-series. */
         if(leaving132 || waiting || roll.status==ROLL_SAVING){display_off=1;return;}
         if(display_off!=2){display_off=1;pending=1;}
@@ -172,7 +181,7 @@ void analog_ui_event(U *e){
         return;
     }
     if(code==STATUS && e[3]==MAGIC){
-        if(waiting || leaving132 || roll.status==ROLL_SAVING || blank129 || live || !roll.active || display_off!=2) {e[0]=0;return;}
+
         pending=0;
         show=++epoch;
         display_off=0;
@@ -183,7 +192,7 @@ void analog_ui_event(U *e){
         extern void end_dial(U*);
         end_dial(e);return;
     }
-    if(!roll.active){show=pending=display_off=share=0;return;}
+    if(!roll.active){show=pending=display_off=0;return;}
     /* The early image can arrive while StillS2 is waiting for DONE.
      * Its timeout would synthesize DONE. Advance only after HP enters
      * InstantReview with a validated early image. */
@@ -197,31 +206,10 @@ void analog_ui_event(U *e){
         exposure=hp_time();
         /* No UI request on the exposure path. */
     }
-    /* A short Share tap from the dark shooting screen checks the roll.
-     * Replay the original press/release pair for a hold. */
-    if(code==0x28000006 && (display_off || shooting)){
-        share=hp_time()|1;
-        e[0]=0;
-    }
-    if(code==0x20000006 && share){
-        U held=hp_time()-(share&~1u);
-        share=0;
-        if(shooting && ROOT){
-            quick_request=held<hp_ticks(600);
-            hp_post(ROOT+0x144,e,25);
-            e[0]=0x28000006;
-        }else if(!display_off || held<hp_ticks(600)){
-            e[0]=0;
-            if(display_off) analog_feedback();
-        }else{
-            hp_post(ROOT+0x144,e,25);
-            e[0]=0x28000006;
-        }
-    }
     /* Keep warnings, storage, shutdown and AF on the original paths. */
     if((code&0xff000000)==0x10000000){
         show=display_off=0;
-        if(code==PLAY) pending=share=0;
+        if(code==PLAY) pending=0;
         if(code==0x10000060 || code==0x100000f2 || code==0x100000f3) pending=0;
     }
     if(code-0x28000001u<2) display_off=pending=0;
@@ -294,7 +282,7 @@ __attribute__((section(".nav"),noinline)) static void label(B *w,const H *s,shor
    of the size and frequency of live overlay dirty rectangles. */
 __attribute__((section(".banner"),noinline)) static void live_dial(U *e){
     e[0]=STATUS;e[1]=LIVE;e[2]=0;e[3]=MAGIC;
-    if(!peek132){remember_film();peek132=1;}
+    if(!peek132)peek132=1;
     show=++epoch;
 }
 __attribute__((section(".speed"))) void analog_paint(B *w){

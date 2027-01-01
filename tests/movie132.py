@@ -64,6 +64,16 @@ def check(fw,sym):
         assert c.queued.pop()==(live,0,0,0)
         assert c.fire(live)==live and c.invoke('finder131')==1
         assert get(c.u,model.CURRENT,'I')&255==target
+    assert c.fire(PRESS+6)==0x10000060
+    c.invoke("dial132")
+    assert c.fire(live)==OFF and c.queued.pop()==(live,0,0,0)
+    assert c.fire(live)==live
+    assert c.fire(PRESS+6)==0x10000060
+    c.invoke("dial132")
+    for _ in range(11):c.invoke("dial132")
+    assert c.fire(live)==OFF and c.queued.pop()==(live,0,0,0)
+    assert c.fire(live)==live and c.state()[0]&255==5
+    assert c.fire(PRESS+6)==0x10000060 and c.fire(live)==live and not c.queued
     print('Acros to Velvia and back via OFF/LIVE OK')
     c.fire(0x10000060)
     tap();assert c.state()[0]&255==5
