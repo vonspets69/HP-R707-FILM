@@ -214,6 +214,13 @@ def check(fw, sym):
             print("Full menu restores AF Recovery at row 26")
             digital = get(u, CURRENT, "I")
             at(0)
+            for expected in [5,15,14,13,12,11,10,9,8,7,4,3,6]:
+                key(0x260)
+                assert get(u,sym["draft"],"B")==expected
+            for expected in [3,4,7,8,9,10,11,12,13,14,15,5,6]:
+                key(0x261)
+                assert get(u,sym["draft"],"B")==expected
+            print("Acros, Velvia 100 first, all film IDs in both directions OK")
             seen = set()
             for i in range(13):
                 seen.add(label(0).replace("Film    ", ""))

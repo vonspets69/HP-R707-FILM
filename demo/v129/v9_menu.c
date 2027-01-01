@@ -147,7 +147,10 @@ static void adj(U i,int d){
     switch(i){
       case FILM:{
           U f=r&255;
-          f=d>0?(f==15?3:f+1):(f<=3?15:f-1);
+          /* Display order only. Keep the saved film byte and LUT indices. */
+          static const B next[]={4,7,6,3,8,9,10,11,12,13,14,15,5};
+          static const B prev[]={6,3,15,5,4,7,8,9,10,11,12,13,14};
+          f=(d>0?next:prev)[f-3];
           r=(r&~255u)|f;
           break;
       }

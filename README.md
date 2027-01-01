@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.9.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.9.1/R707-FILM-v12.9.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.1) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.9.2 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.9.2/R707-FILM-v12.9.2-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.2) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.9.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.9.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,16 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-5c84db33eb55b2ea0534d97f367ce720f012440f86bb2257b2df961c5d3053e8
+a9bd6be8371a4185648d638a204a320cd5e8b0d2c0519448b82952958e8cb6b2
 ```
+
+## v12.9.2 rear Print button
+
+The Film selector starts with Acros and Velvia 100 in both the full and quick menus. Saved film IDs and recipe data are unchanged.
+
+While shooting, tap the camera's Print button to cycle through Live View, the film counter and a dark screen. With Analog Mode off, Print switches between Live View and dark only. The dark choice suppresses automatic counter updates until Live View returns. Share and the dock transfer button retain their functions. Hardware confirmation pending.
+
+The v12.9.1 flash-free log contained 14 completed frames (203–216), three successful replays and six overlapping capture pairs. The shortest HP exposure-event interval was 2.242 s (203–204), the only interval below 3 s. No counter paint was logged during these saves.
 
 ## v12.9.1 persistent finder counter
 

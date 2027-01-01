@@ -29,6 +29,45 @@ extern int hp_timer(U*,const U*,U);
 extern U quick_request;
 static U live,shooting;
 static U epoch,show,pending,display_off,share,blink;
+static U blank129, finder129, print_down129;
+#define PRINT_DOWN 0x28000036u
+#define PRINT_UP 0x20000036u
+#define DISPLAY_DOWN 0x28000007u
+#define DISPLAY_UP 0x20000007u
+/* Local Print is key 54, separate from Share (6), dock (26) and remote
+ * Print (43). HP owns all LCD power and live sensor transitions. */
+__attribute__((noinline)) static void print129(U *e){
+    U code=e[0];
+    if(!roll.active)blank129=0;
+    if((code>>24)==0x10){
+        finder129=code==OFF || code==LIVE || (code==STATUS && e[3]==MAGIC);
+        if(code==LIVE)blank129=0;
+    }
+    if(code==PRINT_UP && print_down129){
+        e[0]=print_down129==1?DISPLAY_UP:0;
+        print_down129=0;
+        return;
+    }
+    if(code!=PRINT_DOWN)return;
+    if(print_down129){e[0]=0;return;}
+    if(!finder129)return;
+    if(roll.active && show){
+        /* Exit the HP status window via its normal timeout, then keep
+           the OFF state dark through saves until Live View returns. */
+        blank129=1;
+        print_down129=2;
+        pending=display_off=share=0;
+        e[0]=TIMEOUT;e[1]=e[2]=e[3]=0;
+        return;
+    }
+    if(display_off==2 && roll.active){
+        blank129=1;pending=display_off=0;
+        print_down129=2;e[0]=0;return;
+    }
+    print_down129=1;
+    e[0]=DISPLAY_DOWN;
+}
+
 U exposure,painted;
 extern U hp_time(void);
 extern U hp_ticks(U);
@@ -41,7 +80,7 @@ int review_timer(U *table,const U *e,U duration){
     return hp_timer(table,e,duration);
 }
 __attribute__((section(".speed"),noinline)) static void publish(void){
-    if (live || !pending || display_off!=1 || !roll.active || !ROOT) return;
+    if (blank129 || live || !pending || display_off!=1 || !roll.active || !ROOT) return;
 
     U event[]={STATUS,OFF,0,MAGIC};
     if(!hp_post(ROOT+0x144,event,0)){
@@ -49,9 +88,10 @@ __attribute__((section(".speed"),noinline)) static void publish(void){
         display_off=2;
     }
 }
-void analog_feedback(void){if(!live){pending=1;publish();}}
+void analog_feedback(void){if(!blank129 && !live){pending=1;publish();}}
 void analog_dark(void){if(!display_off)display_off=1;publish();}
-__attribute__((section(".speed"))) void analog_ui_event(U *e){
+void analog_ui_event(U *e){
+    print129(e);
     U code=e[0];
     extern void af_key122(U);af_key122(code);
     /* HP owns the viewfinder selection even before Analog is enabled. */
@@ -70,13 +110,13 @@ __attribute__((section(".speed"))) void analog_ui_event(U *e){
         live=show=0;
         /* OFF is authoritative even when HP skips dark_entry on return
            from playback, Setup or a capture. Queue only one status window. */
-        if(!roll.active){pending=display_off=share=0;return;}
+        if(!roll.active || blank129){pending=display_off=share=0;return;}
         if(display_off!=2){display_off=1;pending=1;}
         publish();
         return;
     }
     if(code==STATUS && e[3]==MAGIC){
-        if(live || !roll.active || display_off!=2) {e[0]=0;return;}
+        if(blank129 || live || !roll.active || display_off!=2) {e[0]=0;return;}
         pending=0;
         show=++epoch;
         display_off=0;
@@ -139,7 +179,7 @@ __attribute__((section(".speed"))) void analog_ui_event(U *e){
         e[0]=0x28000001;
     }
 }
-void analog_timed(void){
+__attribute__((section(".speed"))) void analog_timed(void){
     if(!show || !roll.active || !ROOT) return;
     /* Keep the idle finder visible. A timed refresh is only needed during
        saving. HP still owns its power management and all key events. */
@@ -187,10 +227,10 @@ static void label(B *w,const H *s,short y){
     child[10]=0;
     hp_drop_label(child,0);
 }
-void analog_paint(B *w){
+__attribute__((section(".speed"))) void analog_paint(B *w){
     void *dev=SLOT(0x8365b58);
     Rect *r=(Rect*)(w+12);
-    if(live || !show || !roll.active || !dev || r->x!=0 || r->y!=0 || r->r!=357 || r->b!=239){
+    if(blank129 || live || !show || !roll.active || !dev || r->x!=0 || r->y!=0 || r->r!=357 || r->b!=239){
         hp_status(w); return;
     }
     /* Reject partial or occluded windows rather than painting over a modal. */

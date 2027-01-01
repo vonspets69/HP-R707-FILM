@@ -121,6 +121,8 @@ put(u,OBJ+0x358,"II",3,0)
 u.reg_write(R+1,OBJ)
 run(u,E+0x1c2630,E+0x1c275c)
 assert (u.reg_read(R),u.reg_read(R+1))==(3,0)
+import print129
+print129.check(fw,sym)
 import pipeline129
 pipeline129.check(fw,sym)
 import af129
@@ -148,7 +150,7 @@ with Image.open("demo/v129/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v12.9.1-SPEED-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v12.9.2-SPEED-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

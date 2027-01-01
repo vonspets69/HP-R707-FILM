@@ -1,10 +1,12 @@
 # R707 FILM
 
-## [FILM v12.9.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.1)
+## [FILM v12.9.2 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.2)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
-Kun Fujifilm Analog Mode on päällä ja Live View pois, laskuri pysyy kuvausnäytössä. Live View, valikot, kuvien katselu, varoitukset ja kameran virransäästö ovat etusijalla. Kun Analog Mode on pois, laskuria ei näytetä.
+Filmilistan alussa ovat Acros ja Velvia 100. Tallennettu filmivalinta ja reseptit säilyvät.
+
+Kameran takana oleva Print-painike vaihtaa kuvausnäkymää järjestyksessä Live View → laskuri → tyhjä näyttö → Live View. Kun Analog Mode on pois päältä, laskuri ohitetaan. Tyhjä näyttö pysyy valittuna myös tallennuksen aikana. Valikot ja kuvien katselu ovat etusijalla. Telakan siirtopainike ja Share toimivat kuten ennen.
 
 Iso valkoinen tiimalasi näkyy Live View -näkymän ja laskurin keskellä, kun uusi laukaisu joutuu odottamaan tallennuksen aikana. Se poistuu seuraavalla näytön päivityksellä, kun jono sallii kuvauksen. Kortille kirjoittaminen voi vielä jatkua.
 
