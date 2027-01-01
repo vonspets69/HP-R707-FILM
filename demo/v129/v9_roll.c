@@ -39,7 +39,7 @@ typedef struct {
 } Shot;
 #define RAM __attribute__((section(".flight")))
 #define SPEED __attribute__((section(".speed"),noinline))
-static RAM volatile Shot flights[2];
+static RAM volatile Shot flights[3];
 static volatile U oldest,writing,capturing;
 
 static U count,pass,stamp,replay_stamp;
@@ -47,7 +47,7 @@ static B armed,waiting;
 static volatile B releases130;
 /* Protect one extra complete tap during a save. Limit extra queue use
    even when the UI task cannot consume any further events. */
-SPEED U shutter130(U app,U key){
+U shutter130(U app,U key){
     if(key==0x20000001 && roll.active && roll.status==ROLL_SAVING &&
        releases130<2){
         releases130++;
@@ -61,9 +61,10 @@ static RAM U half125;
 static RAM volatile Trace *producer125;
 
 extern B nav[];
-static RAM Film bank[9];
+static __attribute__((section(".bank131"))) Film bank[9];
 static U staged,bank_ok;
 static RAM U ring121;
+extern U finder131(void);
 #define FRONT flights[oldest]
 #define WR flights[writing]
 #define CAP flights[capturing]
@@ -116,13 +117,13 @@ extern U exposure,painted;
 extern Film film;
 /* Only the latest two sectors are retained. The writer timestamps are
  * copied at JPEG completion, never written to a separate file. */
-static SPEED void sync_times(Record *p,int save){
+static __attribute__((noinline)) void sync_times(Record *p,int save){
     if(save){p->first_write=FRONT.first_write;p->last_write=FRONT.last_write;p->closing=FRONT.closing;}
     else{FRONT.first_write=p->first_write;FRONT.last_write=p->last_write;FRONT.closing=p->closing;}
 }
 extern int hp_post(B*,const U*,U);
 #define REPLAY 0x46393139u
-static SPEED void sync_stats(Record *p,int save){
+static __attribute__((noinline)) void sync_stats(Record *p,int save){
     U *q=(U*)&p->stats;
     volatile U *a=(volatile U*)&FRONT.perf;
     for(U i=0;i<sizeof(Stats)/4;i++){
@@ -136,14 +137,16 @@ static SPEED void setup125(volatile Shot *s){
     p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=film.fx[7]&255;
 }
 __attribute__((noinline,section(".fav"))) static void start_shot(void){
-    U ix=oldest^count;
+    U ix=oldest+count;
+    if(ix>=3)ix-=3;
+    U pending_tick=CAP.perf.queued;
     volatile Shot *s=&flights[ix];
     volatile U *a=(volatile U*)s;
     for(U i=0;i<sizeof(Shot)/4;i++)a[i]=0;
     setup125(s);
     /* Low byte counts observed physical S2 events. High bits record
        native BurstS2 and tracking depth when the reservation was made. */
-    s->trace.requested=(count+1)<<24;
+    s->trace.requested=((count+1)<<24)|(finder131()<<17);
     if(stamp && !count && !replay_stamp) {
         s->trace.taps[0]=0;
         s->trace.requested++;
@@ -168,13 +171,18 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
     releases130=0;
     /* A second physical tap may arrive after forwarding but before STILL. */
     if(pass && waiting==1){
-        s->perf.queued=FRONT.perf.queued;
+        s->perf.queued=pending_tick;
     }else armed=waiting=0;
     pass=0;
 }
 /* One pending physical S2, valid for two seconds at 240 Hz. */
 static SPEED int available127(void){
-    return count==1 && !pass && !staged && exposure && FRONT.owner && FRONT.perf.registered && !FRONT.error && !FRONT.closed;
+    /* Admit at most one more ordinary still. Never manufacture an HP
+       buffer. Require a live first writer and distinct second owner. */
+    if(count==2 && (!FRONT.token || FRONT.closed || FRONT.error ||
+       FRONT.owner==CAP.owner || hp_time()-CAP.tick[2]<120))return 0;
+    return count && count<3 && !pass && !staged && exposure && CAP.owner &&
+           CAP.perf.registered && !CAP.error && !CAP.closed;
 }
 static SPEED int fresh127(void){
     return roll.active && !staged && hp_time()-CAP.perf.queued<=480;
@@ -190,7 +198,7 @@ static SPEED int follow(U app,U *e){
             if(!hp_post((B*)app+0x144,up,0)){
                 e[0]=0x28000002;replay_stamp=stamp=hp_time();
                 if(overlap){
-                    FRONT.perf.forwarded=stamp;
+                    CAP.perf.forwarded=stamp;
                     waiting=armed=0;pass=1;return 1;
                 }
             }
@@ -202,6 +210,12 @@ static SPEED int follow(U app,U *e){
     if(code==0x28000002){
         U now=hp_time();
         if(count && roll.status==ROLL_SAVING){
+            /* Coalesce short repeat trains without extending the two-second
+               deadline. Keep a separate saturating repeat counter. */
+            if(waiting && now-CAP.perf.queued<60){
+                if((CAP.trace.requested&0xff00)!=0xff00)CAP.trace.requested+=256;
+                return 0;
+            }
             U i=CAP.trace.requested&255;
             /* 14-bit offset from this reservation. 0 first, 1 direct,
                2 pending, 3 rejected. No extra storage I/O on press. */
@@ -226,7 +240,7 @@ static SPEED int follow(U app,U *e){
     }
     if(code==0x10000050 || code==0x10000060 || (code>>24==0x28 && code>0x28000002))
         waiting=armed=pass=0;
-    return pass && count==1 && roll.status==ROLL_SAVING;
+    return pass && count && count<3 && roll.status==ROLL_SAVING;
 }
 static SPEED void dispatch(U app){
     if(waiting==1 && fresh127() && (roll.status==ROLL_READY || available127())){
@@ -328,7 +342,7 @@ static SPEED void log121(void){
 }
 static SPEED volatile Shot *producer128(void){
     U i=oldest;
-    for(U n=1;n<count && n<2 && flights[i].trace.finished;n++)i^=1;
+    for(U n=1;n<count && n<3 && flights[i].trace.finished;n++)i=i==2?0:i+1;
     return &flights[i];
 }
 SPEED U produce121(U a,U b,U c,U d){
@@ -600,7 +614,7 @@ void roll_register(U generator, U callback) {
     FN(0x201c2c, void, U, U)(generator, callback);
 }
 SPEED U roll_begin(U writer, U manager, U *out, U p, U q, U r) {
-    for(U i=0;i<2;i++){
+    for(U i=0;i<3;i++){
         if(flights[i].owner && (U)out==flights[i].owner+0xa9c){writing=i;break;}
     }
     if(WR.owner && (U)out==WR.owner+0xa9c) WR.tick[5]=hp_time();
@@ -675,7 +689,7 @@ static SPEED void complete120(U app,U code){
     FRONT.owner=FRONT.token=0;
     if(--count){
         previous_commit=hp_time()-FRONT.tick[7];
-        oldest^=1;
+        oldest=oldest==2?0:oldest+1;
         if(!WR.owner)writing=oldest; /* retain second owner even before its FileManager open */
         if(waiting==1 && available127())dispatch(app);
         roll.status=ROLL_SAVING;
@@ -715,7 +729,7 @@ SPEED void roll_dequeue(U app, U *event) {
     analog_ui_event(event);
     /* Registration may follow a tap. Retry on the UI task, never from
        the JPEG producer or a FileManager callback. */
-    if(waiting==1 && armed && count==1 && available127())dispatch(app);
+    if(waiting==1 && armed && available127())dispatch(app);
 }
 
 /* Only HP's 5 MP planar frame with alternating Cb/Cr rows. */

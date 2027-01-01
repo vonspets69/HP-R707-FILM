@@ -1,10 +1,12 @@
 # R707 FILM
 
-## [FILM v13.0 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.0)
+## [FILM v13.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.1)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
-Analog Mode suojaa tallennuksen aikana kahta ensimm‰ist‰ puolipainalluksen vapautusta HP:n tapahtumien yhdist‰miselt‰. Viimeisin odottava painallus s‰ilyy enint‰‰n kaksi sekuntia. Se ei en‰‰ muuta v‰litetyn laukaisun aikaleimaa. Kolmas nopea painallus voi edelleen kadota. Alle kolmen sekunnin kuvav‰li on kameratestin tavoite. Silm‰nseuranta on erillinen tietokonekoe.
+v13.1 seuraa enint‰‰n kolmea keskener‰ist‰ yksitt‰iskuvaa. Kamera ratkaisee, milloin uusi laukaisu onnistuu. R129LOG.BIN kirjaa valitun n‰yttˆtilan ja alle 250 ms sis‰ll‰ yhdistetyt jonopainallukset. Niihin voi kuulua aitoja nopeita painalluksia. Kolmen kuvan nopeus on viel‰ mitattava kameralla. Eye AF on erillinen ARM-koe.
+
+Analog Mode suojaa tallennuksen aikana kahta ensimm‰ist‰ puolipainalluksen vapautusta HP:n tapahtumien yhdist‰miselt‰. Viimeisin odottava painallus s‰ilyy enint‰‰n kaksi sekuntia. Se ei en‰‰ muuta v‰litetyn laukaisun aikaleimaa. Alle kolmen sekunnin kuvav‰li on kameratestin tavoite. Silm‰nseuranta on erillinen tietokonekoe.
 
 Filmilistan alussa ovat Acros ja Velvia 100. Tallennettu filmivalinta ja reseptit s√§ilyv√§t.
 

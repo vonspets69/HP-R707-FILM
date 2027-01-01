@@ -68,6 +68,8 @@ __attribute__((noinline)) static void print129(U *e){
     e[0]=DISPLAY_DOWN;
 }
 
+/* Requested finder state, not a sensor or power measurement. */
+U finder131(void){return blank129?3:live?1:2;}
 U exposure,painted;
 extern U hp_time(void);
 extern U hp_ticks(U);

@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.0 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.0/R707-FILM-v13.0-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.0) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.1/R707-FILM-v13.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.1) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.0 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-cf9fe246eebe217c9a310e668077f8dbadb66795e026745d0ef63171c351d89c
+3fad8e20ac7cab91afb5ade0acfdfae5841725c5f515b4d63989a49260237384
 ```
+
+## v13.1 three outstanding shots
+
+FILM can now track up to three ordinary stills. HP decides whether the next exposure can start. Burst remains disabled. The ARM harness accepted three simulated exposures spaced 1.5 seconds apart in each finder state. Actual camera speed and buffer capacity are unverified.
+
+R129LOG.BIN now records the requested finder state at shot acceptance and counts taps merged within 250 ms of a pending request. Rapid manual taps can contribute to that count. Compare separate runs with Live View, counter and blank screen. The standalone ARM9 eye patch tracker in tests/eye131.py uses synthetic frames and a manual seed. It does not control camera focus.
 
 ## v13.0 shutter queue
 

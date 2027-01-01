@@ -82,7 +82,7 @@ class Bench:
             0x15E64: self.file_read,
             0x15F34: self.file_seek,
             0x1BD420: self.dequeue,
-            0x28200: lambda *_: 1000,
+            0x28200: lambda *_: getattr(self, "tick_rate", 1000),
             0x2F1C: lambda *_: self.clock,
             0x1C5E00: self.post,
             0x1C5EDC: self.post,

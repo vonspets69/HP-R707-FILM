@@ -31,6 +31,7 @@ def records(raw):
             row['parts'].append(part)
         start,cmd,ack,timeout,first,events,finish,attempts=struct.unpack_from('<8I',b,476)
         row.update(native_burst=bool(events&65536),depth=events>>24,
+                   finder=("unknown","live","counter","blank")[(events>>17)&3],coalesced=(events>>8)&255,
                    physical_s2_count=events&255,press_overflow=max(0,(events&255)-32),
                    presses=[dict(tick=(w[6]+(v&16383))&0xffffffff if (v&16383)!=16383 else None,
                                  route=['initial','forward','pending','blocked'][v>>14])
