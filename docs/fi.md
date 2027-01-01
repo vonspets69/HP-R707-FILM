@@ -1,18 +1,22 @@
 # R707 FILM
 
-## [FILM v12.7 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.7)
+## [FILM v12.8 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
 Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode p√§√§lle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid n√§ytt√§√§ 3√ó3-ruudukon. P√§iv√§ysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveell√§.
 
-v12.7 voi v‰litt‰‰ odottavan painalluksen heti, kun ensimm‰inen kuva valmistuu ja seuraavan kuvan k‰sittely on edennyt riitt‰v‰sti. Jonossa s‰ilyy yksi painallus enint‰‰n sekunnin ajan. Kuva voi laueta painikkeen vapauttamisen j‰lkeen. Menu ja Play peruuttavat odottavan pyynnˆn. Alle kolmen sekunnin kuvav‰li odottaa kameratesti‰.
+Valitse HP:n Burst-sarjakuvaus ilman salamaa ja pid‰ laukaisinta pohjassa. FILM seuraa enint‰‰n nelj‰‰ HP:n varaamaa kuvaa. Testaa erikseen yksitt‰iskuvaus sekunnin v‰lein. Alle kolmen sekunnin kuvav‰li odottaa kameratesti‰.
+
+Yksitt‰iskuvauksessa on kaksi kuvaa k‰sittelyss‰ ja yksi odottava pyyntˆ. Laukaisu voi tapahtua viel‰ noin kaksi sekuntia painikkeen vapauttamisen j‰lkeen. Menu ja Play peruuttavat odottavan pyynnˆn.
+
+Loki erottaa HP:n valotustapahtuman, kirjoittajan avauksen ja tiedoston sulkemisen. Se tallentaa enint‰‰n 32 k‰yttˆliittym‰‰n saapunutta laukaisupainallusta kuvaa kohti. K‰ynnistyskuvan s‰vym‰‰r‰‰ on pienennetty tilan s‰‰st‰miseksi.
 
 Fast Save ohittaa rakeen ja vinjetoinnin esikatselussa. Tallennetussa kuvassa valitut tehosteet s‰ilyv‰t. Pelk‰n rakeen laskenta on kevyempi.
 
 Oletuksina ovat Custom, 5 MP, nelj‰ t‰hte‰, n‰ytˆn kirkkaus High ja ‰‰nenvoimakkuus Low. Aiemmin tallennetut valinnat s‰ilyv‰t.
 
-Kortin R127LOG.BIN s√§ilytt√§√§ viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log127.py) tarkistaa tietueiden CRC-arvot.
+Kortin R128LOG.BIN s√§ilytt√§√§ viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log128.py) tarkistaa tietueiden CRC-arvot.
 
 ## Aiempien versioiden tutkimus
 

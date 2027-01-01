@@ -1,12 +1,12 @@
 # HP R707 FILM · Fujifilm Edition
 
-![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v127/fuji.png)
+![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v128/fuji.png)
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.7 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.7/R707-FILM-v12.7-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.7) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.8 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.8/R707-FILM-v12.8-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.7 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.8 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,14 +15,18 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-a226147e1f88312c0606a74e41459d2010d64d6095cc48d1bff3f31fa1380153
+c4d54a89087769c1c2391a22219be32d6b87dc10a736a79559a3058a3dd21ec7
 ```
 
-## Queue changes in v12.7
+## Native Burst in v12.8
 
-FILM tracks two captures and one pending shutter request. When the oldest JPEG completes, a pending tap can reach HP while the next file is still saving. A tap can also be reconsidered after generator registration. The pending request expires after 240 camera ticks (one second). Play and Menu cancel it. A queued shot can fire after you release the button.
+Select HP Burst in Analog Mode, turn flash off and hold the shutter. Separately test single shots with a tap about once per second. The target is less than three seconds between HP exposure events. Hardware results are pending.
 
-Fast Save skips Grain and Vignette on the 320 � 240 preview. The saved frame retains both effects. The Grain-only loop skips radial math. The next DM310 strip request precedes the timing update. HP cache barriers, queue limits and buffer ownership checks remain in place. The log separates the preview callback and optional 0x980 stage. Producer and writer window overlap includes waits. Sub-three-second spacing needs camera verification.
+- FILM now passes HP BurstS2 events 0x10000045 and 0x10000046 with their original payload. HP allocates and releases the actual buffers. FILM tracks up to four registered generators, file handles and completion records. ARM tests exercised both entry routes and four simulated files. Sensor, storage and scheduler timing require camera tests.
+- Single-shot mode retains two outstanding captures and a single pending request. It can fire after release for up to 480 camera ticks (about two seconds). Menu and Play cancel a pending request.
+- The log records up to 32 shutter-down events per tracked frame with route and overflow count. Events lost upstream of the UI or without a completed frame cannot be recovered. Burst continuations use registration time as their origin.
+- In the previous test, frame 173 took 30.525 s from replay to completion. The HP exposure event preceded the writer opening by 21.350 s. JPEG write calls totaled 0.733 s. This does not isolate a single hardware cause.
+- The startup image uses fewer color levels to fit the additional tracking data. JPEG color depth is unchanged.
 
 ## AF fix in v12.6
 
@@ -55,15 +59,15 @@ Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, th
 
 The firmware works without an external recipe bank. To create the optional eight-recipe bank, run `python tests/films118.py` from a checkout in a directory without an existing `FILMS.BIN`. Place the generated file at the card root.
 
-## JPEG timing in v12.7
+## JPEG timing in v12.8
 
-`R127LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 16 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
+`R128LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 12 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
 
 The reader reports AF, HP exposure event, Retinex path, preview, FILM tables, spatial effects, JPEG command, journal and previous commit timings where available. Hardware sensor readout and physical shutter motion are not independently measured. An absent timestamp is not proof that a feature was off. Compare intervals within one uninterrupted session. Avoid mixing flash and non-flash shots.
 
 Two full-resolution v12.3 files had nine middle segments of approximately 256 encoded rows apiece despite variable byte sizes. The notification cadence near 500 ms is consistent with strip processing. A fixed delay remains unproven. HP buffer readiness checks remain intact.
 
-Read the log with `python tests/read_log127.py path/to/R127LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v127/) · [Build script](tests/build_v127.py) · [Release tests](tests/release_v127.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
+Read the log with `python tests/read_log128.py path/to/R128LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v128/) · [Build script](tests/build_v128.py) · [Release tests](tests/release_v128.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
 
 ## Desktop RAW tools
 

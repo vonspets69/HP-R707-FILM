@@ -44,9 +44,9 @@ def records(raw):
                 row[key]=None
         # Intersection of producer and writer time windows, including waits.
         if start and finish and w[13] and w[14] and not row.get("timing_warning"):
-            a,b,c,d=[(v-w[6])&0xffffffff for v in (start,finish,w[13],w[14])]
-            if a<=b<120*w[5] and c<=d<120*w[5]:
-                row["producer_writer_window_overlap_ms"]=ms(max(0,min(b,d)-max(a,c)))
+            a,end,c,d=[(v-w[6])&0xffffffff for v in (start,finish,w[13],w[14])]
+            if a<=end<120*w[5] and c<=d<120*w[5]:
+                row["producer_writer_window_overlap_ms"]=ms(max(0,min(end,d)-max(a,c)))
         ph=struct.unpack_from('<24I',b,380)
         row.update(half_to_af_ms=elapsed(ph[1],ph[0]),film_word=ph[2],fast_save=bool(ph[3]),
             prior_commit_log_ms=ms(ph[4]),chrome=ph[5],halation=ph[6],flags=ph[7],
