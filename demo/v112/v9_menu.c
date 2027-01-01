@@ -1,0 +1,264 @@
+/* HP PhotoSmart R707 FILM 9. Native green tab, one vector per window.
+ * Recipe byte layout follows demo/v8.S. Never use Share destination arrays. */
+#include "v9_roll.h"
+typedef unsigned U;
+typedef unsigned short H;
+typedef unsigned char B;
+typedef struct Row { B dim,rest[27]; H *label; B tail[20]; } Row;
+typedef struct Tab { Row **rows; U id,icons[5],title,n,pad,palette,flags,last; } Tab;
+_Static_assert(sizeof(Tab)==52 && sizeof(Row)==52,"HP widget layout");
+extern void *hp_alloc(U);
+extern Row *hp_row(void*, U,U,U,U,U,H*,U,U,U,U);
+extern void hp_draw_menu(void *);
+extern void hp_send(U,U);
+extern void hp_hint(void*,void*);
+#define CURRENT ((volatile U *)0x0809cd28)
+#define FILMS ((const H *const *)0x0809ccb4)
+#define W(x) ((const H*)u##x)
+enum { FILM, SD, STRENGTH, WB, GRAIN, VIGNETTE, DATE, LIVE, BRACKET,
+       SAVE1, GET1, SAVE2, GET2, LENGTH, HI, SH, COLOR, RED, BLUE, CHROME, HALO, BORDER, LEAK, CLARITY, GUIDE, HIST, GATE, RECOVER, MODE, EXIT, COUNT };
+static const H *const titles[]={
+    W("Film    "), W("SD Recipe    "), W("Strength    "), W("WB Shift    "),
+    W("Grain    "), W("Vignette    "), W("Stamp    "), W("Live Preview    "), W("Bracket    "),
+    W("Save C1"), W("Recall C1"), W("Save C2"), W("Recall C2"), W("Fast Save    "), W("Highlight    "), W("Shadow    "), W("Color    "), W("Red    "), W("Blue    "), W("Chrome    "), W("Halation    "), W("Border    "), W("Light Leak    "),W("Clarity    "),W("Guide    "),W("Last Hist    "),W("AF    "),W("AF Recovery    "),W("Mode    "), W("EXIT")
+};
+static const H *const values[]={
+    W("Off"),W("On"),W("12"),W("24"),W("100%"),W("75%"),W("50%"),
+    W("Zero"),W("Warm"),W("Cool"),W("Fine"),W("Bold"),W("1"),W("2"),W("HP"),W("Orange")
+};
+const H analog_title[]=u"FUJIFILM Analog Mode";
+static U draft, digital;
+U v9_glyphs[6];
+static B slot;
+B opt[5];
+static const H *const af[]={W("HP"),W("Gate"),W("Fast"),W("Fine"),W("Night")};
+static const H *const formats[]={W("Off"),W("1:1"),W("3:2"),W("16:9"),W("2.39:1")};
+U quick_request;
+static B quick_rows[]={FILM,SD,STRENGTH,WB,GRAIN,COLOR,EXIT};
+extern void read_favorites(B *);
+static B queued, failed;
+static U norm(U r){
+    U id=r&255;
+    if(id<3 || id>15) r=(r&~255u)|6;
+    if(((r>>8)&255)>2 || ((r>>16)&255)>2 || (r>>24&3)>2 || (r>>26&3)>2) return 6;
+    return r;
+}
+static U cycle(U r,U shift,int d){
+    U v=(r>>shift)&3;
+    v=d>0?(v==2?0:v+1):(v?v-1:2);
+    return (r&~(3u<<shift))|(v<<shift);
+}
+static H *append(H *p,const H *s) {
+    while(*s) *p++=*s++;
+    *p=0;
+    return p;
+}
+void analog_refresh(Tab *t){
+    if(!t->rows) return;
+    unsigned busy=roll.active;
+    U r=norm(busy?roll.recipe:draft);
+    U g=r>>24&3,v=r>>26&3;
+    U val[]={0,0,4+(r>>8&3),7+(r>>16&3),
+             g?9+g:0,v?11+v:0,14+(r>>28&1),!(r>>30&1),r>>29&1};
+    for(U j=0;j<t->n;++j){
+        U i=t->n==7?quick_rows[j]:j;
+        Row *row=t->rows[j];
+        row->dim=(!opt[4] && i>=CHROME && i<=CLARITY) || (roll.status==ROLL_SAVING && i<MODE);
+        const H *s=titles[i];
+        H *p=append(row->label,s);
+        if(i==GUIDE)append(p,formats[opt[0]]);
+        else if(i==GATE)append(p,af[opt[2]]);
+        else if(i>GUIDE && i<MODE)append(p,values[opt[i-GUIDE]]);
+        else if(i==SD)append(p,film.name[0]?film.name:W("Off"));
+        else if(i>=HI && i<=CLARITY){
+            int n=i>=BORDER?(film.fx[7]>>(i-BORDER))&1:film.fx[i-HI];
+            if(i>=CHROME) append(p,n?W("On"):W("Off"));
+            else { *p++=n<0?'-':'+'; *p++='0'+(n<0?-n:n); *p=0; }
+        }else if(i==MODE){
+            append(p,failed?W("SD error"):(roll.active^queued)?W("On"):W("Off"));
+         } else if (i==LENGTH){
+            append(p,values[!opt[4]]);
+        } else if (i==FILM) {
+            if ((r&255)==13) p=row->label;
+            append(p,FILMS[r&255]);
+        } else if(i<LIVE+2) append(p,values[val[i]]);
+    }
+}
+void analog_build(Tab *t){
+    /* HP deletes the rows and frees this one vector including the trailing labels. */
+    for (U j=0;j<5;j++) t->icons[j]=v9_glyphs[j];
+    t->title=0x41;
+    t->palette=0xa7; t->flags=1; t->last=0; t->n=0;
+    U count=quick_request && roll.active?7:COUNT;
+    quick_request=0;
+    if(count==7) read_favorites(quick_rows);
+    Row **rows=hp_alloc(count*(4+64));
+    t->rows=rows;
+    if(!rows) return;
+    H *p=(H*)(rows+count);
+    for(U j=0;j<count;j++,p+=32){
+
+        U g=v9_glyphs[5];
+        Row *row=hp_row(0,g,g,g,g,0,p,0,0,0,0);
+        if(!row) break;
+        rows[j]=row;
+        t->n=j+1;
+    }
+    failed=0;
+    if(roll.active) draft=roll.recipe;
+    else if(!draft) draft=norm(roll.frames?roll.recipe:CURRENT[0]);
+    analog_refresh(t);
+}
+static void setfilm(U r) { draft=norm(r); }
+static void adj(U i,int d){
+    U r=draft;
+    if(i>=GUIDE && i<MODE){
+        B *s=&opt[i-GUIDE];
+        int n=*s+d;
+        *s=(i==GUIDE||i==GATE)?(n<0?4:n>4?0:n):!*s;
+        return;
+    }
+    if(i==SD){
+        slot=(slot+(d>0?1:8))%9;
+        if(slot && load_card(slot-1))draft=film.recipe;
+        else {slot=0;for(U k=0;k<sizeof film;k++)((volatile B*)&film)[k]=0;}
+        return;
+    }
+    if(i>=HI && i<=CLARITY){
+        if(i>=BORDER){film.fx[7]^=1<<(i-BORDER);return;}
+        signed char *v=&film.fx[i-HI];int n=*v+d;
+        *v=i>=CHROME?!*v:n>4?-4:n< -4?4:n;
+        return;
+    }
+    switch(i){
+      case FILM:{
+          film.name[0]=slot=0;
+          U f=r&255;
+          f=d>0?(f==15?3:f+1):(f<=3?15:f-1);
+          r=(r&~255u)|f;
+          break;
+      }
+      case LENGTH: opt[4]^=1;return;
+      case STRENGTH:r=cycle(r,8,d);break;
+      case WB:r=cycle(r,16,d);break;
+      case GRAIN:r=cycle(r,24,d);break;
+      case VIGNETTE:r=cycle(r,26,d);break;
+      case DATE:r^=1u<<28;break;
+      case LIVE:r^=1u<<30;break;
+      case BRACKET:r^=1u<<29;break;
+      case SAVE1:case SAVE2:CURRENT[i==SAVE1?1:2]=r;return;
+      case GET1:case GET2:film.name[0]=slot=0;r=CURRENT[i==GET1?1:2];break;
+      default:return;
+    }
+    setfilm(r);
+}
+extern int resume_recipe(U);
+void toggle_mode(void){
+    failed=roll_error=0;
+    if(roll.status==ROLL_SAVING){queued^=1;return;}
+    queued=0;
+    if(!roll_open()){failed=1;return;}
+    if(roll.active){
+        draft=roll.recipe;
+        if(!roll_mode(0)) failed=1;
+        else CURRENT[0]=digital;
+    }else{
+        digital=CURRENT[0];
+        if(!draft) draft=norm(roll.frames?roll.recipe:digital);
+        U r=draft;
+        if(!(roll.frames?resume_recipe(r):roll_load(r,1))) failed=1;
+    }
+}
+void finish_toggle(void){if(queued) toggle_mode();}
+extern U hp_next_mode(U*),hp_prev_mode(U*);
+static U step(U *head,U reverse){
+    U id=*(U*)head[5];
+    if(roll.status==ROLL_SAVING) return id;
+    if(roll.active){
+        toggle_mode();
+        if(roll.active || reverse) return id;
+    }else if(id==reverse){
+        if(reverse) hp_prev_mode(head);
+        toggle_mode();
+        return 0;
+    }
+    return reverse?hp_prev_mode(head):hp_next_mode(head);
+}
+U mode_right(U *head){return step(head,0);}
+U mode_left(U *head){return step(head,1);}
+void analog_action(U *w,int d){
+    int i=(int)w[0x100/4];
+    Tab *t=(Tab*)w[0x110/4];
+    int row=i;
+    if(t && t->n==7 && (U)i<7)i=quick_rows[i];
+    if(i<0 || i==EXIT || !t || (U)row>=t->n){
+        if (roll.active && roll.status==ROLL_READY && resume_recipe(roll.recipe)) analog_feedback();
+        hp_send(0,0x3b); return;
+    }
+    if(t->rows[row]->dim) return;
+    if(d && ((i>=SAVE1 && i<LENGTH)||i>=MODE)) return;
+    if(i==MODE) {
+        toggle_mode();
+
+    } else if(roll.status!=ROLL_SAVING){
+        if(roll.active) draft=roll.recipe;
+        adj(i,d?d:1);
+        if(roll.active) {
+            roll.recipe=draft;
+            CURRENT[0]=draft;
+        }
+    }
+    analog_refresh(t);
+    hp_draw_menu(w);
+}
+
+extern int hp_fit(B*,short*,U*);
+int recover_fit(B *o,short *pos,U *score){
+    if(roll.active && opt[2]==3)return 0;
+    if(!roll.active||!opt[3])return hp_fit(o,pos,score);
+    short p=*pos;U s=*score;
+    if(!hp_fit(o,&p,&s))return 0;
+    if(!s||p<*(short*)(o+0x6a)||p>*(short*)(o+0x6c)){
+        o[0x1e]=0;
+        return 0;
+    }
+    *pos=p;*score=s;return 1;
+}
+volatile U tick[8];
+H bins[32];
+void sample_y(B *p,U w,U h){
+    if(!roll.active||!opt[1]||!p)return;
+    U main=w==2592 && h==1952;
+    if(!main&&(w!=320||h!=240||(U)p>0xfffda7ff))return;
+    for(U i=0;i<32;i++)((volatile H*)bins)[i]=0;
+    for(U i=!main;i<(main?2592*1952:153600);i+=main?263:8)bins[p[i]>>3]++;
+}
+extern void hp_status(void*),hp_begin(void*,void*),hp_finish(void*);
+extern void hp_horizontal(void*,int,int,int,int,int),hp_vertical(void*,int,int,int,int,int);
+void live_paint(B *w){
+    hp_status(w);
+    void *dev=*(void**)0x8365b58;
+    short *r=*(short**)(w+0x38);
+    if(((U*)w)[3]||((U*)w)[4]!=(357u|(239u<<16)))return;
+    if(!roll.active||(!opt[0]&&!opt[1])||!dev||!r||r[0]>0||r[1]>0||r[2]<357||r[3]<239)return;
+    hp_begin(dev,w);
+    if(opt[0]==1){
+        hp_vertical(dev,0,239,45,140,1);
+        hp_vertical(dev,0,239,312,140,1);
+    }else if(opt[0]){
+        int y=opt[0]==2?13:opt[0]==3?30:53;
+        hp_horizontal(dev,0,357,y,140,1);
+        hp_horizontal(dev,0,357,239-y,140,1);
+    }
+    plot_hist(dev);
+    hp_finish(dev);
+}
+void plot_hist(void *dev){
+    if(!opt[1])return;
+    hp_horizontal(dev,8,141,219,16,34);
+    hp_horizontal(dev,10,139,235,140,1);
+    for(U i=0;i<32;i++){
+        int h=bins[i]>>5;
+        if(h)hp_vertical(dev,h>29?205:234-h,234,12+4*i,140,3);
+    }
+}

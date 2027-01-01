@@ -541,10 +541,12 @@ def services(u):
     )
 
 
-def check(fw, shutter=False):
+def check(fw, shutter=False, nav_address=None):
     IMAGES[hashlib.sha256(fw).hexdigest()] = "v9 trim test"
     u = machine(fw)
     prepare(u)
+    if nav_address is not None:
+        u.mem_protect(nav_address & ~4095,4096,7)
     menus(u)
     modes(u)
     services(u)

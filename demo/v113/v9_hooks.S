@@ -1,0 +1,396 @@
+/* ARMv4T. Original HP call frames are unwound by the original epilogues. */
+.syntax unified
+.arm
+.text
+.macro fn label
+ .global \label
+ .type \label,%function
+\label:
+.endm
+/* Only Auto in HP Live View and Status mode descriptions.
+ * Keep all five lookup arguments intact for ordinary Auto. */
+fn mode_text
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ beq hp_lookup
+ ldr r0,=analog_title
+ bx lr
+fn mk_tab
+ mov r0,r4
+ bl analog_build
+ b hp_tab_done
+fn refresh_tab
+ mov r0,r4
+ bl analog_refresh
+ b hp_refresh_end
+fn select_tab
+ mov r0,r4
+ mov r1,#0
+ bl analog_action
+ b hp_ok_done
+fn tab_back
+ cmp r0,#2
+ beq 1f
+ cmp r0,#1
+ b hp_back_tail
+1:
+ mvn r1,#0
+ b knob
+fn tab_next
+ cmp r0,#2
+ beq 2f
+ cmp r0,#1
+ b hp_next_tail
+2:
+ mov r1,#1
+knob:
+ mov r0,r4
+ bl analog_action
+ b hp_key_done
+fn tab_title
+ cmp r0,#0x41
+ ldreq r0,=analog_title
+ bxeq lr
+ b hp_lookup
+fn tab_hint
+ cmp r3,#2
+ beq hp_hint_left
+ ldr r0,[r1,#0x34]
+ b hp_hint_tail
+fn tab_command
+ cmp sl,#2
+ moveq r6,#0x65
+ movne r6,#0x64
+ b hp_tab_post
+fn review_a
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ bne hp_skip_a
+ ldr sl,[r4,#8]
+ b hp_keep_a
+fn review_b
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ bne hp_skip_b
+ ldr sl,[r4,#12]
+ b hp_keep_b
+fn dark_entry
+ str r5,[r4]
+ bl analog_dark
+ b hp_dark_done
+fn status_timeout
+ bl analog_timed
+ b hp_status_done
+/* HP timer lock is already owned. Do not displace any of its 8 slots. */
+fn guard_timer
+ ldr r0,[sl,#12]
+ ldr r1,=0x4639524c
+ cmp r0,r1
+ bne 1f
+ ldr r0,[r5,#0x9c]
+ cmp r0,#0
+ bne hp_timer_busy
+ mov r0,#0
+ ldr r1,[sl]
+2:
+ ldr r2,[r5,r0]
+ cmp r2,r1
+ beq hp_timer_busy
+ add r0,r0,#16
+ cmp r0,#128
+ blo 2b
+1:
+ bl hp_time
+ b hp_timer_tail
+.ltorg
+
+fn tone10
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ beq 2f
+ ldr ip,=film
+ ldrsb r1,[ip,#5]
+ ldrsb r7,[ip,#4]
+ sub r7,r7,r1
+ mul r7,r8,r7
+ add r1,r7,r1,lsl #12
+ cmp r8,#2048
+ rsbhs r7,r8,#4096
+ movlo r7,r8
+ mul r1,r7,r1
+ add r8,r8,r1,asr #16
+ sub r7,r4,r0
+ cmp r7,#260
+ mov r1,#0
+ ldrsblo r1,[ip,#7]
+ ldrsbhi r1,[ip,#8]
+ mul r1,r8,r1
+ add r8,r8,r1,asr #5
+ cmp r8,lr
+ movhi r8,lr
+2:
+ strh r8,[r4,r6]
+ b tone_back
+fn color10
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ beq 1f
+ ldr ip,=film
+ ldrsb ip,[ip,#6]
+ mul ip,fp,ip
+ add fp,fp,ip,asr #4
+1:
+ sub r8,r8,fp
+ b color_back
+fn route10
+ bne two10
+ ldr ip,=opt
+ ldrb ip,[ip,#4]
+ cmp ip,#0
+ beq 1f
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ beq 1f
+ ldr ip,=film
+ ldrb ip,[ip,#9]
+ cmp ip,#0
+ ldreq ip,=film
+ ldrheq ip,[ip,#10]
+ cmp ip,#0
+ bne test10
+1:
+ b original10
+fn pixels10
+ push {r0-r3,ip,lr}
+ mov r0,r4
+ bl spatial10
+ pop {r0-r3,ip,lr}
+ ldr r2,[r5,#4]
+ b still_back
+.ltorg
+
+fn name10
+ ldr r1,=roll
+ ldrb r1,[r1,#6]
+ cmp r1,#0
+ ldrne r1,=film
+ ldrhne r1,[r1,#12]
+ cmp r1,#0
+ ldreq r2,[r2,r0,lsl #2]
+ ldrne r2,=film+12
+ b name_back
+/* Grain disabled: the radial gain is in [0,256], so skip both
+ * random number generation and pixel saturation. */
+fn radial10
+ movhs r7,#0
+ blo grain_back
+ lsr r0,r0,#1
+ lsr r1,r1,#1
+ rsb r2,r1,#0
+1:
+ rsb r9,r0,#0
+ mul r10,r2,r2
+ add r10,r10,r10,lsr #1
+2:
+ mla ip,r9,r9,r10
+ lsr ip,ip,r5
+ mul r11,ip,r6
+ rsb r11,r11,#256
+ .rept 2
+ ldrb ip,[r3]
+ mul ip,r11,ip
+ lsr ip,ip,#8
+ strb ip,[r3],r4
+ .endr
+ add r9,r9,#2
+ cmp r9,r0
+ blt 2b
+ add r2,r2,#1
+ cmp r2,r1
+ blt 1b
+ bx lr
+.ltorg
+
+fn histogram
+ push {r0-r3,ip,lr}
+ ldr r0,[sp,#0x30]
+ ldr r1,[sp,#0x34]
+ ldr r2,[sp,#0x38]
+ bl sample_y
+ pop {r0-r3,ip,lr}
+ ldr r2,[r4,#4]
+ b small_back
+fn af_gate
+ cmp r8,r0
+ blo af_back
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ ldrne ip,=opt
+ ldrbne ip,[ip,#2]
+ cmp ip,#1
+ beq 3f
+ cmp ip,#4
+ bne 1f
+ sub ip,r8,r0
+ cmp ip,r0,lsr #5
+ b af_back
+3:
+ sub ip,r8,r0
+ cmp ip,r0,lsr #6
+ b af_back
+1:
+ cmp r8,r0
+ b af_back
+.ltorg
+
+fn fast_af
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ ldrne ip,=opt
+ ldrbne ip,[ip,#2]
+ cmp ip,#2
+ subeq r0,r3,r3,lsr #4
+ cmp r1,r0
+ b fast_back
+.ltorg
+
+/* Same in-place order, 13 pixel margins and saturation as spatial10. */
+.section .sharp,"ax"
+fn clarity
+ push {r4-r8,lr}
+ ldr r1,=33709
+ add r0,r0,r1
+ ldr r2,=1926
+ ldr r3,=31104
+1:
+ ldr r4,=2566
+2:
+ ldrb r5,[r0,#-12]
+ ldrb r6,[r0,#12]
+ ldrb r7,[r0,-r3]
+ ldrb r8,[r0,r3]
+ add r5,r5,r6
+ add r7,r7,r8
+ add r5,r5,r7
+ ldrb r6,[r0]
+ sub r5,r6,r5,lsr #2
+ adds r6,r6,r5,asr #2
+ movmi r6,#0
+ cmp r6,#255
+ movhi r6,#255
+ strb r6,[r0],#1
+ subs r4,r4,#1
+ bne 2b
+ add r0,r0,#26
+ subs r2,r2,#1
+ bne 1b
+ pop {r4-r8,pc}
+.ltorg
+
+.section .extra,"ax"
+fn remember_cursor
+ ldr r0,[r4,#0xfc]
+ cmp r0,#2
+ bne 1f
+ ldr r0,[r4,#0x110]
+ ldr r1,[r0,#32]
+ ldr r0,[r4,#0x100]
+ sub ip,r1,#1
+ cmp r0,ip
+ bhs 1f
+ ldr ip,=opt+6
+ cmp r1,#7
+ strbeq r0,[ip,#1]
+ strbne r0,[ip]
+1:
+ mov r1,r5
+ b remember_back
+fn restore_cursor
+ cmp sl,#2
+ bne 2f
+ ldr ip,[fp,#-4]
+ ldr r0,=header_return
+ cmp ip,r0
+ beq 2f
+ ldr r0,[r5,#32]
+ cmp r0,#7
+ cmpne r0,#31
+ bne 2f
+ ldr ip,=opt+6
+ cmp r0,#7
+ ldrbeq r1,[ip,#1]
+ ldrbne r1,[ip]
+ sub ip,r0,#1
+ cmp r1,ip
+ bhs 2f
+ ldr ip,[r5]
+ ldr ip,[ip,r1,lsl #2]
+ ldrb ip,[ip]
+ cmp ip,#0
+ bne 2f
+ mov r6,r1
+ subs r1,r6,#2
+ movmi r1,#0
+ str r1,[sp,#0x30]
+2:
+ sub r1,r6,#1
+ b cursor_back
+.ltorg
+fn smart_iso
+ cmp r3,#0
+ cmpeq sl,#0
+ ldreq ip,[sp,#0x3c]
+ cmpeq ip,#0
+ bne hp_plan
+ ldr ip,[fp,#-4]
+ push {r0-r3,lr}
+ ldr lr,=caller
+ cmp ip,lr
+ bne 4f
+ ldr ip,=opt
+ ldrb ip,[ip,#5]
+ cmp ip,#1
+ ldreq ip,=roll
+ ldrbeq ip,[ip,#6]
+ cmpeq ip,#1
+ ldrbeq ip,[r0,#0x2e]
+ cmpeq ip,#1
+ bne 4f
+ ldrb ip,[r0,#0x2f]
+ cmp ip,#3
+ bhs 4f
+ ldr ip,=roll
+ ldr ip,[ip]
+ tst ip,#0x20000000
+ bne 4f
+ ldrh r0,[r2,#0x18]
+ cmp r0,#1280
+ cmpne r0,#1536
+ bne 4f
+ ldrsh r1,[r2,#0x12]
+ ldrsh r3,[r2,#0x16]
+ sub r1,r1,r3
+ ldr ip,=1514
+3:
+ add r3,r1,r0
+ cmp r3,ip
+ bge 4f
+ add r0,r0,#256
+ cmp r0,#1792
+ movlo r3,#200
+ movhs r3,#400
+ strh r0,[r2,#0x18]
+ strh r3,[r2,#14]
+ blo 3b
+4:
+ pop {r0-r3,lr}
+ b hp_plan
+.ltorg
