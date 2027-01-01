@@ -1,6 +1,7 @@
 /* Offline decision probe. No calls into HP, no exposure or lens writes.
    Tick unit 1/240 s. Input is a fresh, packed 320x240 UYVY frame.
    mode=1 only if Live View idle, no shutter, save or UI operation.
+   mode=2+edge sum for a tracked 16x16 patch.
    result: 0 pending, 1 AF completed, 2 failed. Return 1 asks, -1 cancels. */
 typedef unsigned U;
 typedef unsigned char B;
@@ -14,7 +15,7 @@ static U mid(U a,U b,U c){
  return c<a?a:c>b?b:c;
 }
 int pre133(State *s,const B *im,U now,U mode,U result){
- if(!mode || !im){
+ if(!mode || mode>2+480*255 || !im){
   U cancel=s->active;
   s->valid=s->active=s->verify=s->stable=s->n=s->peak=0;
   return cancel?-1:0;
@@ -32,7 +33,10 @@ int pre133(State *s,const B *im,U now,U mode,U result){
  if(s->valid && now-s->last>144)s->n=s->stable=s->peak=s->verify=0;
  s->valid=1;s->last=now;
  U score=0,motion=0;
- for(int y=0;y<48;y++){
+ /* A tracked 16x16 patch has 480 edges versus 4512 in the central
+    region. Its coordinates are already motion compensated. */
+ if(mode>1)score=(mode-2)*9;
+ else for(int y=0;y<48;y++){
   const B *p=im+(96+y)*640+136*2+1;
   for(int x=0;x<48;x++,p+=2){
    if(x)score+=mag(*p-p[-2]);

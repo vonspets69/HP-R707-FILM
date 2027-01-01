@@ -1,0 +1,65 @@
+"""Run a synthetic sequence on standalone ARM9 code, never on a camera."""
+from build_v129 import BUILD
+from elftools.elf.elffile import ELFFile
+from unicorn import Uc,UC_ARCH_ARM,UC_MODE_ARM
+from unicorn.arm_const import UC_ARM_REG_R0 as R,UC_ARM_REG_SP as SP,UC_ARM_REG_LR as LR,UC_ARM_REG_PC as PC
+import numpy as np,subprocess,os,struct
+BUILD.mkdir(exist_ok=True,parents=True)
+env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()),TMP=str(BUILD.resolve()),TEMP=str(BUILD.resolve()))
+obj=BUILD/'joint134.o'
+subprocess.run(['zig','cc','-target','arm-freestanding-eabi','-mcpu=arm9tdmi','-marm','-Oz','-ffreestanding','-fno-stack-protector','-c','tests/joint134.c','-o',str(obj)],env=env,check=True)
+elfpath=BUILD/'joint134.elf'
+subprocess.run(['zig','ld.lld','-Ttext=0x10000','-e','joint134',str(obj),'-o',str(elfpath)],env=env,check=True)
+with elfpath.open('rb') as f:
+ elf=ELFFile(f)
+ code=elf.get_section_by_name('.text').data()
+ entry=elf.header['e_entry']
+u=Uc(UC_ARCH_ARM,UC_MODE_ARM)
+u.mem_map(0x10000,0x10000);u.mem_map(0x30000,0x26000)
+u.mem_write(0x10000,code)
+j,i=np.mgrid[:240,:320]
+def reset():
+ global t
+ t=0;u.mem_write(0x12000,bytes(512))
+def step(x=140,contrast=100,mode=1,result=0,center=False):
+ global t
+ t+=48
+ a=np.full((240,320),135,dtype='int32')
+ if center:a+=((i//3+j//3)%2*2-1)*contrast//2
+ elif x:
+  for cx in (x,x+60):
+   a[(i-cx)**2+4*(j-90)**2<63]+=80*contrast//100
+   a[(i-cx)**2+(j-90)**2<13]=135-81*contrast//100
+   a[89,cx+1]=230
+ packed=np.full((240,320,2),128,dtype='uint8')
+ packed[:,:,1]=a
+ u.mem_write(0x30000,packed.tobytes())
+ for k,v in enumerate([0x12000,0x30000,t,mode]):u.reg_write(R+k,v)
+ u.mem_write(0x1e000,struct.pack('<I',result))
+ u.reg_write(SP,0x1e000);u.reg_write(LR,0x18000)
+ u.emu_start(entry,0x18000,count=12000000)
+ assert u.reg_read(PC)==0x18000
+ return {0:0,1:1,0xffffffff:-1}[u.reg_read(R)]
+def state():return struct.unpack('<17I',u.mem_read(0x12000,68))
+for reason in ['shutter','loss','success']:
+ reset()
+ for x in range(130,141,2):
+  assert step(x)==0
+  assert state()[0:3]==(x,90,1),state()
+ seq=[step(140,55) for _ in range(4)]
+ assert seq==[0,0,0,1],(seq,state())
+ if reason=='success':
+  assert step(result=1)==0
+  assert not any(step() for _ in range(3))
+  assert state()[13:16]==(0,0,0)
+ else:
+  assert (step(mode=0) if reason=='shutter' else step(0))==-1
+  assert not state()[2]
+  assert not any(step(0) for _ in range(5))
+  assert not step(140) and state()[2]==1
+ print(reason,'OK')
+reset()
+assert not any(step(center=True) for _ in range(5))
+assert not state()[2]
+assert [step(center=True,contrast=50) for _ in range(4)]==[0,0,0,1]
+print('Center fallback OK. Linked ARM bytes',len(code))
