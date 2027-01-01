@@ -21,9 +21,9 @@ j,i=np.mgrid[:240,:320]
 def reset():
  global t
  t=0;u.mem_write(0x12000,bytes(512))
-def step(x=140,contrast=100,mode=1,result=0,center=False):
+def step(x=140,contrast=100,mode=1,result=0,center=False,dt=48):
  global t
- t+=48
+ t+=dt
  a=np.full((240,320),135,dtype='int32')
  if center:a+=((i//3+j//3)%2*2-1)*contrast//2
  elif x:
@@ -75,3 +75,11 @@ assert not any(step(x,55) for x in range(135,166,5))
 assert state()[2] and state()[0]==165
 assert [step(165,55) for _ in range(4)]==[0,0,0,1]
 print("Transient pair, subject switch, fast motion and reacquisition OK")
+
+reset()
+assert step(130)==0 and step(130,dt=0)==0 and not state()[2]
+assert step(130)==0 and state()[2]
+before=state()
+assert step(0,dt=0)==0 and state()==before
+assert step(mode=0,dt=0)==0 and not state()[2]
+print('Repeated samples ignored, immediate priority override OK')

@@ -18,12 +18,15 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
   s->locked=0;
   return pre133(&s->af,0,now,0,0);
  }
+ /* Skip duplicate samples before running either search. A result or
+    cancellation must be handled immediately, even in the same tick. */
+ if(!result && s->af.valid && now-s->af.last<48)return 0;
+ if(!result && s->pending && now-s->seen<48)return 0;
  if(!s->locked && !s->af.active && !s->af.verify){
   int pair[4];
   if(pair132(im,pair)){
    /* Two fresh, geometrically consistent pairs before changing ROI. */
    int valid=s->pending && now-s->seen>=48 && now-s->seen<=96;
-   if(s->pending && now-s->seen<48)return 0;
    for(int k=0;k<4;k++){
     if(mag(pair[k]-s->candidate[k])>6)valid=0;
     s->candidate[k]=pair[k];

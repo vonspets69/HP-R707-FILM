@@ -12,17 +12,26 @@ int eye131(const B *frame,const B *ref,int *xy,int *sharp){
         if(a>hi)hi=a;
     }
     if(hi-lo<35)return 0;
-    int bx=x,by=y,best=999999,runner=999999;
-    for(int j=y-6;j<=y+6;j++)for(int i=x-6;i<=x+6;i++){
-        if(i<8||i>312||j<8||j>232)continue;
-        const B *p=frame+640*(j-8)+2*(i-8)+1;
-        int mean=0,score=0;
+    /* Scores >=4096 cannot win or invalidate a valid best <=3840
+       with the required margin of 256. Reuse 15 columns on each shift. */
+    int bx=x,by=y,best=4096,runner=4096;
+    int left=x<14?8:x-6,right=x>306?312:x+6;
+    for(int j=y-6;j<=y+6;j++){
+        if(j<8||j>232)continue;
+        const B *p=frame+640*(j-8)+2*(left-8)+1;
+        int mean=0;
         for(int v=0;v<16;v++)for(int u=0;u<16;u++)mean+=p[640*v+2*u];
-        int delta=(mean>>8)-(sum>>8);
-        for(int v=0;v<16;v++)for(int u=0;u<16;u++)
-            score+=mag(p[640*v+2*u]-ref[16*v+u]-delta);
-        if(score<best){runner=best;best=score;bx=i;by=j;}
-        else if(score<runner)runner=score;
+        for(int i=left;i<=right;i++,p+=2){
+            if(i!=left)for(int v=0;v<16;v++)mean+=p[640*v+30]-p[640*v-2];
+            int delta=(mean>>8)-(sum>>8),score=0;
+            /* Score the central eight rows first. All terms are nonnegative. */
+            for(int k=0;k<16 && score<runner;k++){
+                int v=(k+4)&15;
+                for(int u=0;u<16;u++)score+=mag(p[640*v+2*u]-ref[16*v+u]-delta);
+            }
+            if(score<best){runner=best;best=score;bx=i;by=j;}
+            else if(score<runner)runner=score;
+        }
     }
     if(best>3840||runner-best<256)return 0;
     const B *p=frame+640*(by-8)+2*(bx-8)+1;
