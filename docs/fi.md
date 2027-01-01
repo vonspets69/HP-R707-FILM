@@ -1,14 +1,16 @@
 # R707 FILM
 
-## [FILM v12.4 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.4)
+## [FILM v12.5 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.5)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
 Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode p√§√§lle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid n√§ytt√§√§ 3√ó3-ruudukon. P√§iv√§ysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveell√§.
 
+Kuvanlaadun oletus on Custom, 5 MP, nelj‰ t‰hte‰. Aiempi tallennettu valinta s‰ilyy. SPEED v‰litt‰‰ toisen laukaisupyynnˆn aiemmin, mutta alle kolmen sekunnin kuvav‰li‰ ei ole vahvistettu kamerassa.
+
 N‰ytˆn kirkkauden oletus on High ja ‰‰nenvoimakkuuden Low. Tallennetut valinnat s‰ilyv‰t. Analog Modessa on uusi AF-kehys. Setup-valikon viimeiselt‰ rivilt‰ p‰‰see alas-painikkeella alkuun.
 
-Kortin R124LOG.BIN s√§ilytt√§√§ viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log124.py) tarkistaa tietueiden CRC-arvot.
+Kortin R125LOG.BIN s√§ilytt√§√§ viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log125.py) tarkistaa tietueiden CRC-arvot.
 
 ## Aiempien versioiden tutkimus
 

@@ -1,12 +1,12 @@
 # HP R707 FILM · Fujifilm Edition
 
-![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v124/fuji.png)
+![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v125/fuji.png)
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.4 TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.4/R707-FILM-v12.4-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.4) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.5 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.5/R707-FILM-v12.5-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.5) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.5 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,15 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-6ac83ecd14e2751c52832819bcfd633495a49b61011627c7ce24e7b6d0865675
+fef1e4e8f4dcb9701bf981d2618f5fb0ca5c18cd0034939db74014c9f6e71e4b
 ```
+
+## SPEED changes
+
+- Image Quality now defaults to Custom, 5 MP, four stars. Saved settings take precedence. Check the Custom menu after an upgrade. Larger JPEGs may take longer to write.
+- With a registered first capture and its exposure event, a new press can reach HP before the first JPEG opens. Two outstanding captures are supported. Sub-three-second spacing remains a camera test goal.
+- Dedicated full-resolution Chrome and sparse Halation paths use the original pixel math. The halo kernel uses precomputed squared distances. Fast Save still skips both effects.
+- The startup image uses slightly fewer chroma levels to fit the instrumentation. Captured image color precision is unchanged.
 
 ## Changes since v12.1
 
@@ -36,11 +43,15 @@ Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, th
 
 The firmware works without an external recipe bank. To create the optional eight-recipe bank, run `python tests/films118.py` from a checkout in a directory without an existing `FILMS.BIN`. Place the generated file at the card root.
 
-## JPEG timing in v12.4
+## JPEG timing in v12.5
 
-`R124LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 22 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
+`R125LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 16 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
 
-Read the log with `python tests/read_log124.py path/to/R124LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v124/) · [Build script](tests/build_v124.py) · [Release tests](tests/release_v124.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
+The reader reports AF, HP exposure event, Retinex path, preview, FILM tables, spatial effects, JPEG command, journal and previous commit timings where available. Hardware sensor readout and physical shutter motion are not independently measured. An absent timestamp is not proof that a feature was off. Compare intervals within one uninterrupted session. Avoid mixing flash and non-flash shots.
+
+Two full-resolution v12.3 files had nine middle segments of approximately 256 encoded rows apiece despite variable byte sizes. The notification cadence near 500 ms is consistent with strip processing. A fixed delay remains unproven. HP buffer readiness checks remain intact.
+
+Read the log with `python tests/read_log125.py path/to/R125LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v125/) · [Build script](tests/build_v125.py) · [Release tests](tests/release_v125.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
 
 ## Desktop RAW tools
 
