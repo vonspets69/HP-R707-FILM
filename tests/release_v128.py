@@ -49,7 +49,24 @@ for value,want in [(None,2),(4,2),(0,0),(1,1),(2,2),(3,3)]:
     put(u,OBJ+0x41c,"I",want)
     put(u,OBJ+0x84,"I",0)
     assert start(u,0x1d2c4,OBJ)==want
-print("Display brightness missing/invalid High, saved values OK")
+print("Display brightness NV fallback and saved values OK")
+from probe_af_ae import SP,STACK
+for value in (None,0,1,2,3,4):
+    u.reg_write(SP,STACK)
+    u.reg_write(R+4,OBJ)
+    u.reg_write(R+5,RESULT)
+    u.reg_write(R+1,STACK+0x24)
+    u.emu_start(E+0x18470,E+0x184a0,count=500)
+    assert u.reg_read(PC)==E+0x184a0
+    assert get(u,OBJ+0x328,"I")==1 and get(u,OBJ+0x41c,"I")==2
+    put(u,OBJ+0x84,"I",0)
+    assert start(u,0x1d2c4,OBJ)==2
+for a,field,want in [(0x1cdb4,0x328,1),(0x1d0c8,0x41c,2)]:
+    put(u,OBJ+field,"I",0)
+    u.reg_write(R+4,OBJ)
+    u.emu_start(E+a,E+a+12,count=3)
+    assert get(u,OBJ+field,"I")==want
+print("Startup and init with pre-existing settings: volume Low, brightness High OK")
 u.hook_add(UC_HOOK_CODE,nv,begin=E+0x1c5b4,end=E+0x1c5b4)
 for mode in (0,1):
  for value in (None,0,1,2,3,4,5,6):
@@ -131,7 +148,7 @@ with Image.open("demo/v128/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v12.8.1-SPEED-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v12.8.2-SPEED-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

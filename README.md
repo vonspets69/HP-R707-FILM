@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.8.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.8.1/R707-FILM-v12.8.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.1) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.8.2 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.8.2/R707-FILM-v12.8.2-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.2) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.8.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.8.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-5b28ee1325837979d1cbe28fe242fb73dafb6ff9bb06d133cd5604749063e43d
+68f9b50e9143969935b96f07a7fb16b8180bab65ccd7110fa3717c845350762f
 ```
+
+## v12.8.2 startup settings
+
+Display Brightness starts at High and Camera Sounds at Low even with older preferences stored. Setup changes remain available during the session. HP power management can temporarily adjust the display.
+
+The v12.8.1 log added three single shots, frames 200–202. HP exposure events were 4.967 s and 14.858 s apart. One pending request was replayed. The second frame spent 10.321 s waiting from exposure event to writer opening and another 10.067 s in file write calls. UI events may repeat and cannot be equated to physical taps.
 
 ## v12.8.1 AF and Burst rollback
 
@@ -41,7 +47,7 @@ In 12 flash-free v12.5 shots the shortest logged interval between HP exposure ev
 
 ## Changes since v12.1
 
-- Display Brightness defaults to High and Camera Sounds to Low. Existing saved choices take precedence.
+- Display Brightness defaults to High and Camera Sounds to Low. These two defaults apply at each startup.
 - Analog Mode shows a centered AF frame and suppresses the original HP brackets. Setup wraps from the final row to the first on Down.
 - A second shutter press can be accepted earlier. Camera tests on v12.3 confirmed overlapping requests, but did not demonstrate concurrent exposures or faster JPEG processing.
 - The log reader flags incomplete or overlapping producer traces. Exclude these from phase comparisons.

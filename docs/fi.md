@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v12.8.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.1)
+## [FILM v12.8.2 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.2)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+Versio 12.8.2 asettaa jokaisella käynnistyksellä näytön kirkkaudeksi High ja äänenvoimakkuudeksi Low myös silloin, kun kameraan on tallennettu muut arvot. Voit muuttaa niitä Setup-valikosta käytön aikana.
 
 Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode päälle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid näyttää 3×3-ruudukon. Päiväysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveellä.
 

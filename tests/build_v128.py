@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v12-8-1-af-still")
+BUILD = Path("build/film-v12-8-2-defaults")
 BOUNDS = {
     ".speed":(0x495c0,0x4cdf0),
     ".nav":(0x5ade0,0x5b3d0),
@@ -196,6 +196,12 @@ def assemble(path):
     def patch(off,was,now):
         assert struct.unpack_from("<I",fw,off)[0]==was,hex(off)
         struct.pack_into("<I",fw,off,now)
+    # Set runtime values after HP loads valid NV records too. Keep Setup
+    # setters, power-state handling and persistent store format unchanged.
+    patch(0x18474-0x14c,0xe59d0024,0xe3a00001)
+    patch(0x18494-0x14c,0xe59d0030,0xe3a00002)
+    patch(0x1cdb4-0x14c,0xe5992000,0xe3a02001)
+    patch(0x1d0c8-0x14c,0xe5921000,0xe3a01002)
     # Setup, NV 0x1c. Default index 2 (High), preserve zero flags.
     patch(0x19be8-0x14c,0xe3a01000,0xe3a01002)
     patch(0x19bec-0x14c,0xe1a02001,0xe3a02000)
