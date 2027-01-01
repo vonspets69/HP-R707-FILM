@@ -47,6 +47,9 @@ hp_timer = E + 0x1bf7a4;
 initial_back = E + 0x263990;
 list_back = E + 0x285658;
 save_back = E + 0x286138;
+hp_focus141 = E + 0x1c5034;
+curve_back141 = E + 0x9f06c;
+matrix_back141 = E + 0x9ef9c;
 hp_present140 = E + 0x696c;
 SECTIONS {
  .speed (E + 0x14c + 0x495c0) : { *(.speed) *(.flight) *(.sq125) }

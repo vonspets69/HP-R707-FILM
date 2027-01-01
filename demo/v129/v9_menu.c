@@ -56,6 +56,15 @@ static H *append(H *p,const H *s) {
 }
 extern Film *menu_film(void);
 extern void stage_recipe(int);
+#ifdef FILM_TRIAL
+__attribute__((section(".reviewmenu"),noinline))
+static void filter_row(H *p){
+    static const H names[4][20] __attribute__((section(".reviewnames")))={
+        u"ACROS    Standard",u"ACROS    Yellow",u"ACROS    Red",u"ACROS    Green"};
+    append(p,names[nav[11]&3]);
+}
+__attribute__((section(".reviewmenu"),noinline))
+#endif
 void analog_refresh(Tab *t){
     if(!t->rows) return;
     unsigned busy=roll.active;
@@ -67,6 +76,9 @@ void analog_refresh(Tab *t){
         U i=t->n==7?quick_rows[j]:j;
         Row *row=t->rows[j];
         row->dim=(!opt[4] && i>=CHROME && i<=CLARITY) /* analog_action guards edits during save */;
+#ifdef FILM_TRIAL
+        if(i==COLOR && (r&255)==5){filter_row(row->label);continue;}
+#endif
         const char *s=titles[i];
         H *p=row->label;
         while(*s)*p++=*s++;
@@ -122,6 +134,9 @@ void analog_build(Tab *t){
 static void setfilm(U r) { draft=norm(r); }
 static void adj(U i,int d){
     U r=draft;
+#ifdef FILM_TRIAL
+    if(i==COLOR && (r&255)==5){nav[11]=(nav[11]+d)&3;return;}
+#endif
     if(i==STRENGTH){
         int n=(nav[8]?nav[8]:6)+d;
         nav[8]=n<1?11:n>11?1:n;

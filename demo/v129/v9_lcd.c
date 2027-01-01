@@ -154,6 +154,55 @@ REVIEW static int auto_key(U *e){
     }
     return 1;
 }
+#ifdef FILM_TRIAL
+/* Emulator candidate. Only HP's selector and normal S1 events are used.
+ * No lens writes. Commit a successful lock on return to Live View. */
+extern void hp_focus141(void *,U);
+extern volatile U af122;
+static U instant_state,instant_at;
+static U *focus_node(B *controller){
+    if(!controller)return 0;
+    H *params=*(H**)(controller+20);
+    if(!params || (params[2]&0xf0))return 0;
+    return *(U**)(controller+44);
+}
+REVIEW void instant141(U *e){
+    U code=e[0];
+    B *controller=ROOT?SLOT(ROOT+0x1b0):0;
+    if(instant_state==2){
+        if(code==LIVE){
+            U *p=focus_node(controller);
+            if(roll.active && roll.status==ROLL_READY && p && *p==0 &&
+               hp_time()-instant_at<240)hp_focus141(controller,4);
+            instant_state=0;
+        }else if(code!=0x2000003b)instant_state=0;
+    }
+    if(!roll.active){instant_state=0;return;}
+    if(code==0x2800003b){
+        e[0]=0;
+        if(instant_state || !live || !shooting || show || waiting ||
+           roll.status!=ROLL_READY || leaving132)return;
+        U *p=focus_node(controller);
+        if(!p || *p!=4)return;
+        hp_focus141(controller,0);
+        p=focus_node(controller);
+        if(!p || *p!=0)return;
+        instant_state=1;
+        instant_at=hp_time();
+        e[0]=0x28000001;
+    }else if(code==0x2000003b){
+        e[0]=0;
+        if(instant_state!=1)return;
+        U now=hp_time();
+        instant_state=(af122==0 && now-instant_at<1200 && roll.status==ROLL_READY)?2:0;
+        instant_at=now;
+        e[0]=0x20000001;
+    }else if(instant_state==1 && (code==0x28000001 || code==0x28000002 ||
+            code==PLAY || code==OFF || code==0x10000060 || code==LIVE)){
+        instant_state=0;
+    }
+}
+#endif
 void analog_ui_event(U *e){
     if(auto_key(e))return;
     /* Route physical keys before Print generates synthetic DISPLAY.

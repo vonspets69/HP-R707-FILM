@@ -220,6 +220,16 @@ def check(fw, sym):
             for expected in [3,4,7,8,9,10,11,12,13,14,15,5,6]:
                 key(0x261)
                 assert get(u,sym["draft"],"B")==expected
+            if "acros141" in sym:
+                key(0x260)
+                at(15)
+                for name in ("Standard","Yellow","Red","Green","Standard"):
+                    assert label(15)=="ACROS    "+name,label(15)
+                    key(0x261)
+                key(0x260)
+                at(0)
+                key(0x261)
+                assert label(15).startswith("Color    ")
             print("Acros, Velvia 100 first, all film IDs in both directions OK")
             seen = set()
             for i in range(13):

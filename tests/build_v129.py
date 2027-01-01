@@ -112,7 +112,7 @@ def digest(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def compile_arm(zig="zig"):
+def compile_arm(zig="zig",trial=False):
     BUILD.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     for setting, name in [
@@ -132,6 +132,7 @@ def compile_arm(zig="zig"):
                 "arm-freestanding-eabi",
                 "-mcpu=arm9tdmi",
                 "-marm",
+                *(["-DFILM_TRIAL"] if trial else []),
                 "-Oz",
                 "-ffreestanding",
                 "-fno-stack-protector",
@@ -210,7 +211,11 @@ def apply_arm(fw):
     install(fw, sym, ranges)
     assert zlib.decompress(fw[start:stop]) == raw
 
-    for off, (want, name) in HOOKS.items():
+    hooks=HOOKS.copy()
+    if "acros141" in sym:
+        hooks[0x9ef98]=(0xe28d4048,"acros141")
+        hooks[0x9f068]=(0xe282200e,"curve141")
+    for off, (want, name) in hooks.items():
         assert struct.unpack_from("<I", fw, off)[0] == want, (hex(off), name)
         delta = sym[name] - E - off - 8
         assert delta % 4 == 0 and abs(delta) < (1 << 25)

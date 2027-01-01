@@ -878,3 +878,54 @@ fn lv_copy140
  .ltorg
 .global lvstat140
 lvstat140: .space 52
+#ifdef FILM_TRIAL
+.section .reviewmat,"ax",%progbits
+.balign 4
+fn acros141
+ ldr ip,=0x0809c994
+ cmp r2,ip
+ bne 1f
+ ldr ip,=roll
+ ldrb ip,[ip,#6]
+ cmp ip,#0
+ beq 1f
+ ldr ip,=nav
+ ldrb ip,[ip,#11]
+ cmp ip,#1
+ adreq r2,yellow141
+ cmp ip,#2
+ adreq r2,red141
+ cmp ip,#3
+ adreq r2,green141
+1:
+ add r4,sp,#0x48
+ b matrix_back141
+.ltorg
+.balign 4
+fn curve141
+ adr ip,yellow141
+ cmp r2,ip
+ blo 1f
+ adr ip,green141
+ add ip,ip,#18
+ cmp r2,ip
+ ldrls r2,=0x0809c9a6
+1:
+ add r2,r2,#14
+ b curve_back141
+.ltorg
+yellow141:
+ .rept 3
+ .short 470,520,10
+ .endr
+.balign 4
+red141:
+ .rept 3
+ .short 740,260,0
+ .endr
+.balign 4
+green141:
+ .rept 3
+ .short 180,780,40
+ .endr
+#endif
