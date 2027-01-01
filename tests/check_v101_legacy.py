@@ -28,7 +28,7 @@ from check_v81 import (
 )
 
 
-def check(data):
+def check(data,expected_boot=None):
     _, addr, old = assemble(film_icon=True)
     parent(data,addr,stock=True)
     colors=["Full Color","Black & White","Sepia"]
@@ -40,7 +40,7 @@ def check(data):
             layout(u,mode,mode,colors,True,title=0)
         assert choose(u,mode,title=0)[0]==mode
     print("Capture 16 rows and 3 original Color options, navigation and focus OK")
-    assert replay(data) == replay(V7.read_bytes())
+    assert replay(data) == (replay(V7.read_bytes()) if expected_boot is None else expected_boot)
     assert pages(data) == pages(old)
 
     def split(u, row):

@@ -1,5 +1,9 @@
 # HP R707 FILM
 
+**[Download FILM v11.5 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v11.5)** with the [Fuji startup screen and Acros defaults](docs/film-v115.md).
+
+![Fuji startup screen](demo/v115/fuji.png)
+
 **[Download FILM v11.4 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v11.4)** for the HP Photosmart R707. [Menu memory, Fast Save and Auto ISO+](docs/film-v114.md). Experimental firmware can leave the camera unable to boot.
 
 **[Download FILM v10.3 TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v10.3)** for the HP Photosmart R707. [Release notes and verification](docs/film-v103.md). ARM emulation passed. Camera testing is pending. Flashing experimental firmware may leave the camera unable to boot.
