@@ -71,8 +71,32 @@ for active in (0,1):
    u.reg_write(SP,STACK)
    u.reg_write(LR,STOP)
    u.reg_write(R+3,d)
-   u.emu_start(E+0x22e660,STOP if active and 0<=i<6 else E+0x22e664,count=20)
+   u.emu_start(E+0x22e660,STOP if active and 0<=i<6 else E+0x22e664,count=200)
    assert u.reg_read(PC)==(STOP if active and 0<=i<6 else E+0x22e664)
+# Direct and copied glyphs at the two virtual bitmap dispatch sites.
+for active in (0,1):
+ put(u,sym['roll']+6,'B',active)
+ for base in (0x15f3b8,0x1612a8):
+  for i in range(-1,7):
+   d=base+16*i
+   u.mem_write(OBJ,fw[d:d+16])
+   for site in (0x273090,0x238e20,0x22e660):
+    for desc in (E+d,OBJ):
+     u.reg_write(SP,STACK)
+     put(u,STACK,'I',0)
+     u.reg_write(R+3,desc)
+     u.reg_write(R+12,E+0x22e664)
+     u.reg_write(LR,STOP)
+     stop=(STOP if site==0x22e660 else E+site+4) if active and 0<=i<6 else E+0x22e664
+     u.emu_start(E+site,stop,count=200)
+     assert u.reg_read(PC)==stop and u.reg_read(SP)==STACK
+     assert u.reg_read(R+3)==desc
+put(u,STACK,'I',2)
+u.reg_write(R+3,4)
+u.reg_write(R+12,E+0x22e664)
+u.emu_start(E+0x238e20,E+0x22e664,count=30)
+assert u.reg_read(PC)==E+0x22e664
+print("AF three render routes, copied descriptors, non-bitmap fallback OK")
 print("AF filter 12 descriptors, adjacent graphics and HP fallback OK")
 from probe_af_ae import run
 put(u,OBJ+0x364,"I",5)
@@ -107,7 +131,7 @@ with Image.open("demo/v128/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v12.8-SPEED-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v12.8.1-SPEED-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

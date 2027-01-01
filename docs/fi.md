@@ -1,20 +1,16 @@
 # R707 FILM
 
-## [FILM v12.8 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8)
+## [FILM v12.8.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.1)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
 Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode p√§√§lle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid n√§ytt√§√§ 3√ó3-ruudukon. P√§iv√§ysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveell√§.
 
-Valitse HP:n Burst-sarjakuvaus ilman salamaa ja pid‰ laukaisinta pohjassa. FILM seuraa enint‰‰n nelj‰‰ HP:n varaamaa kuvaa. Testaa erikseen yksitt‰iskuvaus sekunnin v‰lein. Alle kolmen sekunnin kuvav‰li odottaa kameratesti‰.
+K√§yt√§ yksitt√§iskuvausta. Kamera kaatui kerran v12.8:n Burst-tilassa. Versiossa v12.8.1 Analog Mode est√§√§ sarjakuvauksen ja vanhan AF-kehyksen suodatus kattaa kaksi uutta piirtoreitti√§. Kameratesti on viel√§ kesken.
 
-Yksitt‰iskuvauksessa on kaksi kuvaa k‰sittelyss‰ ja yksi odottava pyyntˆ. Laukaisu voi tapahtua viel‰ noin kaksi sekuntia painikkeen vapauttamisen j‰lkeen. Menu ja Play peruuttavat odottavan pyynnˆn.
+Yksitt√§iskuvauksessa voi olla kaksi kuvaa k√§sittelyss√§ ja yksi odottava pyynt√∂. Laukaisu voi tapahtua viel√§ noin kaksi sekuntia painikkeen vapauttamisen j√§lkeen. Menu ja Play peruuttavat odottavan pyynn√∂n.
 
-Loki erottaa HP:n valotustapahtuman, kirjoittajan avauksen ja tiedoston sulkemisen. Se tallentaa enint‰‰n 32 k‰yttˆliittym‰‰n saapunutta laukaisupainallusta kuvaa kohti. K‰ynnistyskuvan s‰vym‰‰r‰‰ on pienennetty tilan s‰‰st‰miseksi.
-
-Fast Save ohittaa rakeen ja vinjetoinnin esikatselussa. Tallennetussa kuvassa valitut tehosteet s‰ilyv‰t. Pelk‰n rakeen laskenta on kevyempi.
-
-Oletuksina ovat Custom, 5 MP, nelj‰ t‰hte‰, n‰ytˆn kirkkaus High ja ‰‰nenvoimakkuus Low. Aiemmin tallennetut valinnat s‰ilyv‰t.
+V12.8:n testiss√§ kuvien 193 ja 194 valotustapahtumien v√§li oli 1,892 sekuntia. Muut kuvav√§lit ylittiv√§t kolme sekuntia. Yhdeks√§n Burst-kuvan lokissa oli kerrallaan yksi seurattu kuva.
 
 Kortin R128LOG.BIN s√§ilytt√§√§ viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log128.py) tarkistaa tietueiden CRC-arvot.
 

@@ -39,9 +39,9 @@ typedef struct {
 } Shot;
 #define RAM __attribute__((section(".flight")))
 #define SPEED __attribute__((section(".speed"),noinline))
-static RAM volatile Shot flights[4];
+static RAM volatile Shot flights[2];
 static volatile U oldest,writing,capturing;
-static U burst_active;
+
 static U count,pass,stamp,replay_stamp;
 static B armed,waiting;
 static U previous_commit;
@@ -125,14 +125,14 @@ static SPEED void setup125(volatile Shot *s){
     p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=film.fx[7]&255;
 }
 __attribute__((noinline,section(".fav"))) static void start_shot(void){
-    U ix=(oldest+count)&3;
+    U ix=oldest^count;
     volatile Shot *s=&flights[ix];
     volatile U *a=(volatile U*)s;
     for(U i=0;i<sizeof(Shot)/4;i++)a[i]=0;
     setup125(s);
     /* Low byte counts observed physical S2 events. High bits record
        native BurstS2 and tracking depth when the reservation was made. */
-    s->trace.requested=(count+1)<<24 | burst_active<<16;
+    s->trace.requested=(count+1)<<24;
     if(stamp && !count && !replay_stamp) {
         s->trace.taps[0]=0;
         s->trace.requested++;
@@ -147,7 +147,7 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
     if(count){
         CAP.perf.accepted=s->tick[2];
         CAP.perf.overlap=!CAP.closed;
-        if(!burst_active)CAP.tick[3]=exposure;CAP.tick[4]=painted;
+        CAP.tick[3]=exposure;CAP.tick[4]=painted;
     }else writing=ix;
     capturing=ix;
     count++;
@@ -158,7 +158,7 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
 }
 /* One pending physical S2, valid for two seconds at 240 Hz. */
 static SPEED int available127(void){
-    return !burst_active && count==1 && !pass && !staged && exposure && FRONT.owner && FRONT.perf.registered && !FRONT.error && !FRONT.closed;
+    return count==1 && !pass && !staged && exposure && FRONT.owner && FRONT.perf.registered && !FRONT.error && !FRONT.closed;
 }
 static SPEED int fresh127(void){
     return roll.active && !staged && hp_time()-CAP.perf.queued<=480;
@@ -190,10 +190,10 @@ static SPEED int follow(U app,U *e){
             /* 14-bit offset from this reservation. 0 first, 1 direct,
                2 pending, 3 rejected. No extra storage I/O on press. */
             U dt=stamp-CAP.tick[1];
-            U reason=(burst_active || !armed || pass)?3:available127()?1:2;
+            U reason=(!armed || pass)?3:available127()?1:2;
             if(i<32)CAP.trace.taps[i]=(dt>=16383?16383:dt)|(reason<<14);
             if(i<255)CAP.trace.requested++;
-            if(burst_active)return 0;
+
         }
         if(count && armed && roll.status==ROLL_SAVING){
             CAP.perf.requested=stamp;
@@ -311,7 +311,7 @@ static SPEED void log121(void){
 }
 static SPEED volatile Shot *producer128(void){
     U i=oldest;
-    for(U n=1;n<count && n<4 && flights[i].trace.finished;n++)i=(i+1)&3;
+    for(U n=1;n<count && n<2 && flights[i].trace.finished;n++)i^=1;
     return &flights[i];
 }
 SPEED U produce121(U a,U b,U c,U d){
@@ -583,7 +583,7 @@ void roll_register(U generator, U callback) {
     FN(0x201c2c, void, U, U)(generator, callback);
 }
 SPEED U roll_begin(U writer, U manager, U *out, U p, U q, U r) {
-    for(U i=0;i<4;i++){
+    for(U i=0;i<2;i++){
         if(flights[i].owner && (U)out==flights[i].owner+0xa9c){writing=i;break;}
     }
     if(WR.owner && (U)out==WR.owner+0xa9c) WR.tick[5]=hp_time();
@@ -646,7 +646,7 @@ U roll_finish(U m, U t, U p, U q, U r) {
 
 static SPEED void complete120(U app,U code){
     FRONT.tick[7]=hp_time();
-    if(count==1){if(!burst_active)CAP.tick[3]=exposure;CAP.tick[4]=painted;}
+    if(count==1){CAP.tick[3]=exposure;CAP.tick[4]=painted;}
     if(code!=0x4000c000 || FRONT.error || !FRONT.final){
         blocked();waiting=pass=staged=0;return;
     }
@@ -658,14 +658,13 @@ static SPEED void complete120(U app,U code){
     FRONT.owner=FRONT.token=0;
     if(--count){
         previous_commit=hp_time()-FRONT.tick[7];
-        oldest=(oldest+1)&3;
+        oldest^=1;
         if(!WR.owner)writing=oldest; /* retain second owner even before its FileManager open */
         if(waiting==1 && available127())dispatch(app);
         roll.status=ROLL_SAVING;
         return;
     }
     previous_commit=hp_time()-FRONT.tick[7];
-    burst_active=0;
     finish_toggle();
     dispatch(app);
     if(roll.active) analog_feedback();
@@ -682,12 +681,9 @@ SPEED void roll_dequeue(U app, U *event) {
         if (code == 0x28000001 || code == 0x28000002) CURRENT = roll.recipe;
 
         if (code == 0x28000002 && !ready) event[0] = 0;
-        /* Only genuine HP BurstS2 events with HP's original payload.
-           Never reinterpret a StillS2 or a bracketing event as a burst. */
-        if(code==0x10000045 || code==0x10000046){
-            if(count || roll.status!=ROLL_READY || staged)event[0]=0;
-            else {waiting=armed=pass=0;replay_stamp=0;}
-        } else if (code == 0x10000040) {
+        /* v12.8 camera crash. Restore the pre-v12.8 BurstS2 block.
+           Never translate burst payloads into a synthetic still. */
+        if (code == 0x10000040) {
             if (ready) start_shot();
             if (!ready) event[0] = 0;
         } else if (code == 0x10000041 || (code == 0x10000042 && !ready) ||
@@ -697,13 +693,6 @@ SPEED void roll_dequeue(U app, U *event) {
                    (code == 0x4000c000 || code == 0x4000b000 || code == 0x4000d000) &&
                    count && (FRONT.token ? event[1] == FRONT.token : FRONT.owner != 0)) {
             complete120(app,code);
-        }
-    }
-    if(burst_active && code==0x40002040){
-        /* HP Burst.cpp consumes 0x40002040 in generator order. */
-        for(U i=0;i<count && i<4;i++){
-            volatile Shot *s=&flights[(oldest+i)&3];
-            if(!s->tick[3]){s->tick[3]=hp_time();break;}
         }
     }
     analog_ui_event(event);
@@ -829,17 +818,15 @@ SPEED void preview127(U k){
     t->phase[23]|=(dt+1)<<(k==1?0:16);
 }
 
-/* HP Burst.cpp has allocated the generator and owns the pixel buffer.
- * Track each generator only at its actual callback registration. */
-SPEED void burst128(U generator,U callback){
-    if(roll.active && generator && count<4 &&
-       ((!count && roll.status==ROLL_READY) ||
-        (burst_active && roll.status==ROLL_SAVING))){
-        if(count)stamp=hp_time(); /* registration reference, not a physical tap */
-        burst_active=1;
-        start_shot();
-        CAP.owner=generator;
-        CAP.perf.registered=hp_time();
-    }
-    FN(0x201c2c,void,U,U)(generator,callback);
+/* Match copied descriptors by the exact graphic payload as well as geometry.
+ * Non-bitmap fallback calls must bypass this check before dereferencing. */
+SPEED int stock_af128(const U *p){
+    if(!roll.active || !p || ((U)p&3))return 0;
+    const U *base;
+    if(p[0]==0x00110811)base=(const U*)(E+0x15f3b8);
+    else if(p[0]==0x000b0811)base=(const U*)(E+0x1612a8);
+    else return 0;
+    if((p[1]&65535)!=28)return 0;
+    for(U i=0;i<6;i++)if(p[3]==base[4*i+3])return 1;
+    return 0;
 }

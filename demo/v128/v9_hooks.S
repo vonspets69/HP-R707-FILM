@@ -587,26 +587,31 @@ fn setup_down
  b hp_next_row
 /* DrawBitmap(dev, window, point, descriptor, flags).
    Only suppress stock AF glyphs. Leave window layout and AF logic intact. */
-fn filter_brackets
- ldr ip,=hp_brackets
- sub ip,r3,ip
- cmp ip,#0x50
- bls 1f
- ldr ip,=hp_small_brackets
- sub ip,r3,ip
- cmp ip,#0x50
- bhi 2f
-1:
- tst ip,#15
- bne 2f
- ldr ip,=roll
- ldrb ip,[ip,#6]
- cmp ip,#0
+/* Both widget painters may dispatch through a device-specific vtable.
+   Keep the fifth argument and the HP target intact on passthrough. */
+.macro af_guard
+ push {r0-r3,ip,lr}
+ mov r0,r3
+ bl stock_af128
+ cmp r0,#0
+ pop {r0-r3,ip,lr}
  movne r0,#0
  bxne lr
-2:
+.endm
+fn filter_brackets
+ af_guard
  mov ip,sp
  b hp_bitmap_body
+fn af_widget128
+ af_guard
+ bx ip
+fn af_optional128
+ push {r0,r1}
+ ldr r0,[sp,#8]
+ cmp r0,#0
+ pop {r0,r1}
+ beq af_widget128
+ bx ip
 .ltorg
 
 fn stage125_8

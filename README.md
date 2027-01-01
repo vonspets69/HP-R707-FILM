@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.8 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.8/R707-FILM-v12.8-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.8.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.8.1/R707-FILM-v12.8.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.1) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.8 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.8.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,18 +15,16 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-c4d54a89087769c1c2391a22219be32d6b87dc10a736a79559a3058a3dd21ec7
+5b28ee1325837979d1cbe28fe242fb73dafb6ff9bb06d133cd5604749063e43d
 ```
 
-## Native Burst in v12.8
+## v12.8.1 AF and Burst rollback
 
-Select HP Burst in Analog Mode, turn flash off and hold the shutter. Separately test single shots with a tap about once per second. The target is less than three seconds between HP exposure events. Hardware results are pending.
+**Avoid Burst on v12.8.** One camera blue-screened in Burst and required battery removal. No crash code was recorded. The timing log only includes completed frames.
 
-- FILM now passes HP BurstS2 events 0x10000045 and 0x10000046 with their original payload. HP allocates and releases the actual buffers. FILM tracks up to four registered generators, file handles and completion records. ARM tests exercised both entry routes and four simulated files. Sensor, storage and scheduler timing require camera tests.
-- Single-shot mode retains two outstanding captures and a single pending request. It can fire after release for up to 480 camera ticks (about two seconds). Menu and Play cancel a pending request.
-- The log records up to 32 shutter-down events per tracked frame with route and overflow count. Events lost upstream of the UI or without a completed frame cannot be recovered. Burst continuations use registration time as their origin.
-- In the previous test, frame 173 took 30.525 s from replay to completion. The HP exposure event preceded the writer opening by 21.350 s. JPEG write calls totaled 0.733 s. This does not isolate a single hardware cause.
-- The startup image uses fewer color levels to fit the additional tracking data. JPEG color depth is unchanged.
+- In v12.8.1 Analog Mode blocks HP BurstS2 again. Select single-shot mode. The experimental registration hook is removed. Two outstanding still captures and one pending tap remain supported. A shot may fire up to about two seconds after release. Menu and Play cancel a pending tap.
+- The AF filter now covers two additional widget drawing paths and copies of the original bracket descriptors. Verify the frame on the camera before and after a shot.
+- The v12.8 camera log contained nine Burst frames, each with a tracking depth of one. Of 17 single shots, frames 193 and 194 were 1.892 seconds apart by HP exposure event. A queued press was replayed once. This result was not sustained.
 
 ## AF fix in v12.6
 
