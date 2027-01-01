@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v13.9.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.1)
+## [FILM v13.9.2 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.2)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen pÃ¤ivitys voi estÃ¤Ã¤ kameran kÃ¤ynnistymisen. Emulaatiotestit lÃ¤pÃ¤isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v13.9.2 avaa kuvaustilassa kirjekuoripainikkeella koko Fujifilm-valikon. Analog-tilassa Display avaa pikavalikon. Filmin vaihto pyytää Live View -esikatselun uudelleenkäynnistystä myös valikosta palatessa. Kameratesti on vielä tekemättä.
 
 v13.9.1 ottaa uuden tarkennuskehyksen käyttöön myös tavallisessa kuvaustilassa. AF-mittaus vaatii edelleen Analog Mode On -asetuksen ja kaksi tallennettua kuvaa. Silmäntunnistus on erillinen emulaatiokoe.
 

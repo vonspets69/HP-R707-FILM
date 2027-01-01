@@ -1,7 +1,7 @@
-# R707 Live View handoff on v13.9.1
+# R707 Live View handoff on v13.9.2
 
 Run `python tests/live140.py` from the repository with local v13.9 and
-v13.9.1 builds. Addresses below are application file offsets.
+v13.9.2 builds. Addresses below are application file offsets.
 
 * 0x1c31d8 handles the producer callback. Initialization calls 0x1b86d0
   at 0x1c32c4 for each LiveviewDisplayBuffer. Load mode from 0x0834d288.
@@ -16,7 +16,7 @@ v13.9.1 builds. Addresses below are application file offsets.
 * Emulator runs the real callback and descriptor copy. It replaces the
   display service with a test that routes the selected address into a
   separate Eye ARM emulator with generated pixels. Two rotations produce
-  states 120, 012, 201 twice. A suppressed presentation skips the service.
+  states 120, 012, 201 twice. A simulated height change to 216 rejects the frame and requires reacquisition. A suppressed presentation skips the service.
   The fixture supplies 320x240 UYVY, pitch, capacity and timing. None of
   these fixture values establish the camera's active geometry or format.
 

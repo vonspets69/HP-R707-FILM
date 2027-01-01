@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.9.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9.1/R707-FILM-v13.9.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.1) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.9.2 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9.2/R707-FILM-v13.9.2-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.2) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,12 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-8bfb4b32e7341ad93c251121bd581d155739eb5923a6e99d1df5b2f0fddb24f2
+ece71cd94e3ad25e8b47b3ff9bf1c12a8a9ef7834480045d3d83aa81aca5ce1c
 ```
+
+## v13.9.2 SPEED
+
+Share opens the full film menu from the finder. With Analog Mode on, Display opens quick settings. Print cycles the finder. Returning to Live View after changing film requests a preview restart. Eye AF remains an emulator experiment.
 
 ## v13.9.1 SPEED
 
@@ -130,7 +134,7 @@ In 12 flash-free v12.5 shots the shortest logged interval between HP exposure ev
 
 ## Shoot in Analog Mode
 
-Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, then set **Mode** to **On**. A short press of Share opens the quick menu while shooting. Hold it for the full menu.
+Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, then set **Mode** to **On**. Press Share for the full menu or Display for quick settings.
 
 - **Strength** adjusts recipe tone and color in 10% steps. At 0% the base film remains. The default 50% applies the original recipe strength. At 100% the effect doubles.
 - **Grid** switches a 3×3 composition guide on or off. Date imprinting stays in HP's own menu. The Analog Mode Stamp row has been removed.
