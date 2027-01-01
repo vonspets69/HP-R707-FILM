@@ -18,6 +18,9 @@ def decode(b):
         row.update(even_detail=extra&32767,odd_detail=(extra>>16)&32767)
     if b[276:280]==b'LV46':
         row.update(mask=mask&255,eye_latched=(mask>>8)&255,focus_calls=(mask>>16)&255,eye_windows=mask>>24,eye_scans=b[365],eye_stable=b[366],eye_paints=b[367])
+    if b[456:460]==b'EA18' and not any(b[432:436]):
+        x,y,left,width,top,height,state,age=struct.unpack_from('<6H2I',b,436)
+        row.update(last_goal=(x+12,y+12),hp_input=(left,width,top,height),af_state=state,age_ticks=age)
     return row
 
 def check(fw,sym):

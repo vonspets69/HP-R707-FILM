@@ -100,3 +100,9 @@ At 0x2edcd8 the original mode 4 call must resolve to 0x2dffd4. With AF searching
 The ARM test sends a synthetic pair through the linked detector and S1, then executes HP Focus, the setter at 0x2d80c8 and the getter at 0x2d82bc with a centred 688 by 228 fixture. The origin moves from (960,870) to (800,630), and output remains 688 by 38. Camera v14.6 reported this output size. The input fixture and sensor alignment still need physical verification.
 
 LV46 stores three additional per-boot counters modulo 256 above the low mask byte. eye_latched counts eligible half-presses, focus_calls counts entries through the verified HP function, and eye_windows counts submitted window changes before readback. These counters do not prove optical focus. Compare short tests and inspect sharpness. No changes to shutter scheduling.
+
+### v14.8 Eye AF
+
+The detector adds a brow and cheek contrast check. During S1 search the status painter uses the latched target when HP repaints a sufficient area. A white box indicates a candidate only.
+
+When the third HP focus snapshot is empty, the R94 journal can store the most recent latched call before window validation. The EA18 marker at offset 456 identifies the trace. Run python tests/lvprobe140.py D:/R94FILMA.DAT D:/R94FILMB.DAT to inspect last_goal (Live View centre), hp_input (left, width, top, height), af_state and age_ticks. This snapshot can persist across shots. Compare counter changes before attributing it to a particular exposure. A missing trace or a draw count alone cannot establish focus.

@@ -826,8 +826,27 @@ fn focus147
  push {r0-r3,ip,lr}
  ldr r0,=hp_window147
  cmp ip,r0
- moveq r0,r2
- bleq aim147
+ bne 1f
+ ldr r0,=goal147
+ ldr r1,[r0]
+ cmp r1,#0
+ beq 2f
+ ldr r0,=trace148
+ ldm r2,{r3,ip}
+ stmia r0,{r1,r3,ip}
+ ldr r1,=af122
+ ldr r1,[r1]
+ str r1,[r0,#12]
+ ldr r1,=0x08348db8
+ ldr r1,[r1]
+ ldr r3,=seen147
+ ldr r3,[r3]
+ sub r1,r1,r3
+ str r1,[r0,#16]
+2:
+ mov r0,r2
+ bl aim147
+1:
  pop {r0-r3,ip,lr}
  bx ip
 fn eye_a138

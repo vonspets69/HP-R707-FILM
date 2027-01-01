@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.7 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.7/R707-FILM-v14.7-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.7) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.8 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.8/R707-FILM-v14.8-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.8) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.7 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.8 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,14 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-eadd91c63c9a1b8bcca2c62d93bbd39275e8751779543b99cf486639781b1bc6
+98cac4d677aebdb8b9d6fc2f49aa322d04772b3e75d932bc467f0db7d02be352
 ```
+
+## v14.8 Eye AF
+
+**Analog Mode On, Live View, Normal Focus, focus lock off.** Aim at a well-lit face slightly off centre with both eyes visible. Pause briefly, then half-press and watch for a small white outline on the screen-left eye. The camera can now draw the selected candidate during the focus search. The outline does not confirm focus.
+
+The detector now compares brow, eye and cheek detail. In the v14.7 camera test the log showed no outline draws or AF window changes. This build adds [focus diagnostics](docs/live140.md) to investigate that result. Compare eye and background sharpness with a real subject and a more distant background. Physical focus remains unverified.
 
 ## v14.7 Eye AF
 

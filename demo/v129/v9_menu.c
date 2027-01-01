@@ -343,8 +343,10 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     short *r=*(short**)(w+0x38);
     if(((U*)w)[3]||((U*)w)[4]!=(357u|(239u<<16)))return;
     if(!dev||!r)return;
-    U box=eye146;
-    if(!roll.active || af122!=100 || focus_locked)box=0;
+    extern volatile U goal147;
+    U state=af122;
+    U box=state==101?goal147:state==100?eye146:0;
+    if(!roll.active || focus_locked)box=0;
     if(r[0]>0||r[1]>0||r[2]<357||r[3]<239){
         /* Draw only when the clip includes the complete outline. */
         if(busy129()){

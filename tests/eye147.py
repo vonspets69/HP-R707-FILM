@@ -141,6 +141,8 @@ def focus_path(fw,s):
     c.fire(0x4000c000,model.TOKEN)
     row=max((c.card[p][-512:] for p in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
     log=decode(row)
+    if 'trace148' in s:
+        assert (log['last_goal'],log['hp_input'],log['af_state'],log['age_ticks'])==((140,90),base,101,121),log
     assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,10,1),log
     print('Blink, S1, HP AF and CCD readback 960,870 to 800,630, 688x38, fallbacks and journal OK')
 

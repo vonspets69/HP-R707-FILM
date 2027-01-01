@@ -583,7 +583,12 @@ def check(fw, sym):
         u.mem_write(clip,saved_clip)
         call(u,sym["af_key122"]-E,0x28000001)
         assert not get(u,sym["eye146"],"I")
-        print("Eye partial repaint bounds, draw count and S1 reset OK")
+        put(u,sym["goal147"],"I",128|(78<<16))
+        u.mem_write(UI,bytes([16])*(384*240))
+        simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+        assert get(u,UI+80*358+147,"B")==140
+        put(u,sym["goal147"],"I",0)
+        print("Eye partial repaint bounds and latched white S1 box OK")
         assert eye.getpixel((147,80))==140 and eye.getpixel((157,90))==16
         before=bytes(u.mem_read(UI,384*240))
         call(u,sym['eye_box145']-E,DEV,WIN,297,216)

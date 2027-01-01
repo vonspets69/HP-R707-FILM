@@ -65,7 +65,7 @@ SECTIONS {
  .speed (E + 0x14c + 0x495c0) : { *(.speed) *(.flight) *(.sq125) }
  .lv (E + 0x56c58) : { *(.lv) *(.review*) }
  .nav (E + 0x5ade0) : { *(.nav) *(.navdata) }
- .extra (E + 0x142918) : { *(.extra) }
+ .extra (E + 0x142918) : { *(.extra) *v9_roll.o(.rodata.str1.1) }
  .menu (E + 0x142C18) : { *(.banner) *(.eye147) *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata* .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) }
  .lcd (E + 0x25D374) : { *(.bank131) *v9_hooks.o(.sharp) *v9_lcd.o(.text* .rodata* .data* .bss*) }
  .roll (E + 0x28F7D4) : { *(.movie) *v9_roll.o(.text* .rodata* .data* .bss*) }

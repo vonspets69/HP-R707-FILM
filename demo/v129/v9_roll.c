@@ -114,6 +114,17 @@ void aim147(unsigned short *p){
 }
 RAM volatile U last146,right147;
 RAM volatile B eye_stats147[3]; /* scans, stable pairs, paint calls, saturate at 255 */
+/* Score dark eye bands using brow, cheek and forehead contrast. */
+__attribute__((section(".fav"),noinline))
+static U band148(const volatile B *v,int c){
+    int cheek=v[10240],f=v[-36],r=v[36],a=v[-6400],b=v[-10240];
+    if(r<f)f=r;
+    if(b<a)a=b;
+    if(cheek<=130 || cheek-a<=40 || f<=120 || f-c<=65 ||
+       v[-16640]<=145 || v[1920]>=cheek-30)return 0;
+    int score=4*(cheek<f?cheek:f)-v[-8]-v[8]-v[1920]-2*c+cheek-a+v[-4480];
+    return score>=300?score:0;
+}
 /* Odd-byte luma only. Require a dark neighbourhood and brighter
    flanks inside the eye than outside. Reject isolated dark pixels. */
 static SPEED U column147(const volatile B *q){
@@ -121,12 +132,16 @@ static SPEED U column147(const volatile B *q){
     for(U y=34;y<=206;y+=4){
         const volatile B *v=q+y*640;
         int c=*v,l=v[-12],r=v[12];
-        if(l-c<20 || r-c<20)continue;
-        int a=v[-3840],b=v[3840];
-        if(a-c<16 || b-c<16 || l+r-v[-20]-v[20]<24)continue;
+        if(c>=115 && (l-c<20 || r-c<20))continue;
         int core=v[-2]+v[2]+v[-640]+v[640];
-        if(core+64>=l+r+a+b || core>4*c+330)continue;
-        U score=(l<r?l:r)+(a<b?a:b)-2*c;
+        if(core>4*c+330)continue;
+        U score=c<115?band148(v,c):0;
+        if(!score){
+            int a=v[-3840],b=v[3840];
+            if(l-c<20 || r-c<20 || a-c<16 || b-c<16 ||
+               l+r-v[-20]-v[20]<24 || core+64>=l+r+a+b)continue;
+            score=((l<r?l:r)+(a<b?a:b)-2*c)>>1;
+        }
         if(score>(peak>>8))peak=(score<<8)|y;
     }
     return peak;
@@ -156,7 +171,9 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
             U row=other&255,s=other>>8;
             U tilt=eye_mag((int)y-(int)row);
             if(!s || tilt>12 || tilt*5>4*d || s>=score*3 || score>=s*3)continue;
-            U weight=(score<s?score:s)*4-tilt*4;
+            U weight=(score<s?score:s);
+            if(weight<=tilt*6)continue;
+            weight-=tilt*6;
             if(weight>best){
                 best=weight;right=x+(y<<16);box=x-4*d-12+((row-12)<<16);
             }
@@ -234,6 +251,7 @@ _Static_assert(sizeof(Record) == 512, "journal sector");
 
 volatile Roll roll;
 volatile U eye138[24];
+RAM volatile U trace148[5];
 
 static U opened, journal_id, head, head_crc;
 
@@ -732,6 +750,13 @@ static int blocked(void) {
     roll.status = ROLL_CHECK;
     return 0;
 }
+static EXT144 void save148(Record *p){
+    U *q=(U*)(p->spare+68);
+    if(!q[0] && trace148[0]){
+        for(U j=0;j<5;j++)q[j+1]=trace148[j];
+        q[6]=0x38314145; /* EA18, absent third HP sample only */
+    }
+}
 static int store(U seq, int create, int proof, const volatile Roll *next) {
     U slot = seq & 1;
     Record *p = &slots[slot];
@@ -750,6 +775,7 @@ static int store(U seq, int create, int proof, const volatile Roll *next) {
     ccd_copy(&p->reserved[14]);
     p->reserved[0]=0x38335945; /* EY38 */
     for(U k=0;k<24;k++)((U*)(p->spare+4))[k]=eye138[k];
+    save148(p);
     for(U k=0;k<8;k++)p->options[k]=opt[k];
     transfer_nav(p->navigation,1);
     sync_times(p,1);sync_stats(p,1);
