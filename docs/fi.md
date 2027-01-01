@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v13.7 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.7)
+## [FILM v13.8 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.8)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v13.8 on tarkennuksen mittausversio. HP:n oma tarkennus toimii kuten ennen. Kamera ei viel‰ tunnista silmi‰. Kytke Analog Mode ja Live View. Ota yksi kuva ja odota tallennuksen loppuun. Paina laukaisin puoliv‰liin ja vapauta kolmesti. Ota toinen kuva. Odota tallennuksen valmistumista ennen USB-yhteytt‰. Mittaukset ovat tiedostoissa R94FILMA.DAT ja R94FILMB.DAT.
 
 v13.7 n‰ytt‰‰ vasemmalla HP:n kuvam‰‰r‰n ja oikealla arvioidun kokonaism‰‰r‰n valitulla laadulla. OK avaa laskurista kuvausvalikon. Laskurin oma piirto ei en‰‰ tyhjenn‰ ruutua tallennuksen aikana. HP voi silti piilottaa sen kuvatessa. Kameratesti on kesken.
 

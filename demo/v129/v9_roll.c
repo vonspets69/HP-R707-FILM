@@ -83,6 +83,7 @@ _Static_assert(sizeof(Record) == 512, "journal sector");
 #define slots ((Record *)(E + 0x142518))
 
 volatile Roll roll;
+volatile U eye138[24];
 
 static U opened, journal_id, head, head_crc;
 
@@ -475,6 +476,8 @@ static int store(U seq, int create, int proof, const volatile Roll *next) {
     p->state = *next;
     p->profile=film;
     p->spare[0]=(ring121+proof)&31;
+    p->reserved[0]=0x38335945; /* EY38 */
+    for(U k=0;k<24;k++)((U*)(p->spare+4))[k]=eye138[k];
     for(U k=0;k<8;k++)p->options[k]=opt[k];
     transfer_nav(p->navigation,1);
     sync_times(p,1);sync_stats(p,1);

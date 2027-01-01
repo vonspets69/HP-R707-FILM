@@ -769,3 +769,43 @@ fn thumb_end
  add r0,sp,#8
  b tend_back
 .ltorg
+
+/* Observe HP focus setup without reading the buffer or changing its ROI.
+   Each call site owns an independent record. Matching sequence tags
+   reject a snapshot interrupted by a producer. */
+.section .movie,"ax",%progbits
+.align 2
+fn eye_a138
+ ldr ip,=eye138
+ b eye_save138
+fn eye_b138
+ ldr ip,=eye138+32
+ b eye_save138
+fn eye_c138
+ ldr ip,=eye138+64
+eye_save138:
+ push {r0-r3}
+ ldr r0,[ip]
+ add r0,r0,#1
+ str r0,[ip]
+ str r2,[ip,#4]
+ ldr r1,[sp,#16]
+ ldr r2,[sp,#20]
+ orr r1,r1,r2,lsl #16
+ str r1,[ip,#8]
+ ldr r1,[sp,#24]
+ ldr r2,[sp,#28]
+ orr r1,r1,r2,lsl #16
+ str r1,[ip,#12]
+ ldr r1,[sp,#32]
+ str r1,[ip,#16]
+ ldr r1,[sp,#4]
+ and r2,r1,#31
+ cmp r1,#0
+ orrne r2,r2,#32
+ str r2,[ip,#20]
+ str lr,[ip,#24]
+ str r0,[ip,#28]
+ pop {r0-r3}
+ b hp_focus138
+.ltorg

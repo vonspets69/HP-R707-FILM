@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.7 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.7/R707-FILM-v13.7-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.7) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.8 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.8/R707-FILM-v13.8-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.8) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.7 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.8 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-b8f43f3942afafb8fe868aa644ccbd20088d61c4f30c5b0a81aab03be1ac63e6
+466a2b7adda913ea66daccde2f361ff757f8f16dcb3eaedad1cd5cd401b72451
 ```
+
+## v13.8 SPEED � AF diagnostics
+
+This build records three HP focus setup call counts and the most recent parameter sets in reserved bytes of R94FILMA.DAT and R94FILMB.DAT. It leaves HP focus unchanged and does not detect eyes on the camera. No image data is added to the journal. Counts are cumulative since boot. A zero count is possible. The diagnostic cannot establish pixel format by itself.
+
+In Analog Mode with Live View on, take one single still, wait for saving to finish, then half-press and release three times before a second single still. Wait for completion before connecting USB. Run tests/eye138.py with both journal paths. The separate tests/eye_roi138.py drives HP filter setup from synthetic tracked coordinates in emulation only.
 
 ## v13.7 SPEED
 

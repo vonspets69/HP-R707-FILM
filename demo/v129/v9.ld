@@ -111,3 +111,5 @@ pstart_back = E + 0x21ef58;
 preview_original = E + 0x4da58;
 tstart_back = E + 0x21ef74;
 tend_back = E + 0x21efa4;
+
+hp_focus138 = E + 0x2edf98;

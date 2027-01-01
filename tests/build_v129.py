@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v13-7-card")
+BUILD = Path("build/film-v13-8-eye")
 BOUNDS = {
     ".speed":(0x495c0,0x4cdf0),
     ".nav":(0x5ade0,0x5b3d0),
@@ -22,6 +22,9 @@ BOUNDS = {
     ".roll": (0x28F7D4, 0x291224),
 }
 HOOKS = {
+    0x2e91b8:(0xeb001376,"eye_a138"),
+    0x2ec204:(0xeb000763,"eye_b138"),
+    0x2f7ebc:(0xebffd835,"eye_c138"),
     0x2924a8:(0xe355002e,"movie_filter"),
     0x21ef54:(0xe5990000,"preview_start"),
     0x21ef70:(0xe5941000,"thumb_start"),
@@ -167,7 +170,7 @@ def apply_arm(fw):
         assert struct.unpack_from("<I", fw, off)[0] == want, (hex(off), name)
         delta = sym[name] - E - off - 8
         assert delta % 4 == 0 and abs(delta) < (1 << 25)
-        op = 0xEB000000 if name == "tab_title" else 0xEA000000
+        op = 0xEB000000 if name in ("tab_title","eye_a138","eye_b138","eye_c138") else 0xEA000000
         struct.pack_into("<I", fw, off, op | ((delta // 4) & 0xFFFFFF))
     assert struct.unpack_from("<I", fw, 0x16211C)[0] == 0x8234770
     struct.pack_into("<I", fw, 0x16211C, sym["analog_paint"])
