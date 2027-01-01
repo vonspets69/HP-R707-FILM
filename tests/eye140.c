@@ -1,0 +1,31 @@
+/* Offline candidate, no motor or HP task calls. Caller must hold a
+   verified readable frame for the duration of this synchronous call. */
+#include "joint134.c"
+typedef struct {
+ const B *pixels;
+ U bytes,width,height,pitch,format,stamp,now,id,idle;
+} Input;
+typedef struct {Joint tracker; U last,sequence,valid;} Session;
+typedef struct {U x,y,w,h;} Area;
+int eye140(Session *s,const Input *f,Area *out){
+ Joint *t=&s->tracker;
+ if(!f || !f->idle || !f->pixels || f->width!=320 || f->height!=240 ||
+    f->pitch!=640 || f->format!=0x59565955 || f->bytes<153600 ||
+    (U)f->pixels>0xfffda800u || f->now-f->stamp>48){
+    s->valid=0;
+    joint134(t,0,0,0,0);
+    return 0;
+ }
+ if(s->valid){
+    U dt=f->stamp-s->last;
+    if(f->id==s->sequence || dt<48 || dt>0x7fffffffu)return 0;
+    if(dt>96)joint134(t,0,0,0,0);
+ }
+ s->last=f->stamp;s->sequence=f->id;s->valid=1;
+ joint134(t,f->pixels,f->stamp,1,0);
+ int x=t->xy[0],y=t->xy[1];
+ if(!out || !t->locked || t->miss || !t->sharp || t->tracked!=f->stamp ||
+    x<12 || y<12 || x>308 || y>228)return 0;
+ out->x=(x-12)&~1;out->y=(y-12)&~1;out->w=out->h=24;
+ return 1;
+}

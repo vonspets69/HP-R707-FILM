@@ -1,0 +1,78 @@
+'Verify a RAM-only Eye AF candidate at the reclaimed v13.9 application address.'
+from build_v129 import BUILD,digest
+from probe_af_ae import *
+from elftools.elf.elffile import ELFFile
+import os,subprocess
+import numpy as np
+fw=next((BUILD.parent/'film-v13-9-plain').glob('*.fwi')).read_bytes()
+sha='e665e01547db0377b110359ce38093e120cee7fe01ac161cd9c075cbd7e11b6d'
+assert digest(fw)==sha
+IMAGES[sha]='13.9'
+base=E+0x56c58
+end=E+0x5ade0
+env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))
+obj=BUILD/'eye140.o'
+elf=BUILD/'eye140.elf'
+subprocess.run(['zig','cc','-target','arm-freestanding-eabi','-mcpu=arm9tdmi','-marm','-Oz','-ffreestanding','-fno-stack-protector','-c','tests/eye140.c','-o',str(obj)],env=env,check=True)
+subprocess.run(['zig','ld.lld','-Ttext='+hex(base),'-e','eye140',str(obj),'-o',str(elf)],env=env,check=True)
+with elf.open('rb') as h:
+ e=ELFFile(h)
+ entry=e.header['e_entry']
+ code=e.get_section_by_name('.text').data()
+ assert all(not sec['sh_flags']&2 or sec.name in ('.text','.ARM.exidx') for sec in e.iter_sections())
+state=(base+len(code)+31)&~31
+assert state+544<=end
+u=machine(fw)
+assert not any(u.mem_read(base,end-base))
+u.mem_write(base,code)
+u.mem_protect(state&~4095,4096,7)
+u.mem_map(0x40000,0x26000)
+u.mem_map(0x108000,4096)
+def hp(cpu,pc,*args):
+ if pc==E+0x2ee210:cpu.reg_write(PC,STOP)
+ else:
+  cpu.reg_write(R,0);cpu.reg_write(PC,cpu.reg_read(LR))
+for a in [0x2ee210,0x2b08f4,0x2b07b0,0x2b0990]:
+ u.hook_add(UC_HOOK_CODE,hp,begin=E+a,end=E+a)
+j,i=np.mgrid[:240,:320]
+def frame(n,x=140,hide=False,**changes):
+ a=np.full((240,320,2),128,dtype='uint8')
+ y=a[:,:,1];y[:]=135
+ for cx in (x,x+60):
+  if hide and cx==x:continue
+  y[(i-cx)**2+4*(j-90)**2<63]=215
+  y[(i-cx)**2+(j-90)**2<13]=54
+  y[89,cx+1]=230
+ u.mem_write(0x40000,a.tobytes())
+ args=dict(ptr=0x40000,size=153600,width=320,height=240,pitch=640,fmt=0x59565955,stamp=n*48,now=n*48,id=n,idle=1)
+ args.update(changes)
+ put(u,RESULT,'10I',*args.values())
+ old=(4,6,128,100)
+ put(u,LENS,'4I',*old)
+ u.reg_write(SP,STACK);u.reg_write(LR,STOP)
+ for k,v in enumerate([state,RESULT,LENS]):u.reg_write(R+k,v)
+ u.emu_start(entry,STOP,count=12000000)
+ assert u.reg_read(PC)==STOP
+ rect=struct.unpack('<4I',u.mem_read(LENS,16))
+ if not u.reg_read(R):
+  assert rect==old
+  return None
+ put(u,OBJ+0x24,'I',1)
+ start(u,0x2edf98,OBJ,0,640,0,*rect,4)
+ assert struct.unpack('<6H',u.mem_read(0x108010,12))==(16,640,*rect)
+ return rect
+assert frame(1)==None and frame(2)==(128,78,24,24)
+assert not frame(3,id=2)
+assert frame(4,144)==(132,78,24,24)
+assert not frame(5,144,True) and not frame(6,144,True)
+assert frame(7,144,True)==(192,78,24,24)
+assert not frame(8,idle=0)
+assert not frame(9) and frame(10)
+assert not frame(14) and frame(15)
+for bad in [dict(pitch=320),dict(size=153599),dict(fmt=0),dict(width=640),dict(height=480),dict(now=10000),dict(idle=0)]:
+ assert not frame(16,ptr=0xdead0000,**bad)
+assert not frame(17,ptr=0xffff0000)
+assert not frame(18,ptr=0)
+assert not frame(19,stamp=0xffffffe0,now=0xffffffe1)
+assert frame(20,stamp=16,now=17)
+print('ARM bytes',len(code),'reserved state 544, spare',end-state-544,'ROI, handoff, invalid frames, clock wrap and HP focus header OK')
