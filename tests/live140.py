@@ -1,0 +1,52 @@
+from probe_af_ae import R
+from build_v129 import BUILD,digest
+from probe_storage_budget import IMAGES
+from probe_analog_ui import *
+fw=next(BUILD.glob('*.fwi')).read_bytes()
+assert digest(fw)=='8bfb4b32e7341ad93c251121bd581d155739eb5923a6e99d1df5b2f0fddb24f2'
+IMAGES[digest(fw)]='13.9.1'
+u=machine(fw)
+prepare(u)
+objs=[0x24000,0x25000,0x26000]
+buffers=[0x40000,0x70000,0xa0000]
+put(u,0x0834d288,'I',MODE)
+put(u,MODE+0x27c,'B',1)
+put(u,MODE+0x24c,'3I',*objs)
+put(u,MODE+0x258,'3I',2,0,1)
+for o,p in zip(objs,buffers):
+    put(u,o+12,'2I',p,p+0x25800)
+    put(u,o+32,'I',640)
+# Synthetic geometry only. HP copies ROOT+0x1ac descriptor at 0x5fd0.
+source=get(u,ROOT+0x1ac,'I')
+put(u,source+12,'I',640)
+put(u,source+20,'2H',320,240)
+import eye140 as eye
+import struct
+for p in buffers[1:]:
+    eye.u.mem_map(p,0x26000)
+seen=[]
+def show(d,on,*args):
+    k=len(seen)%3
+    assert on==1 and d==objs[k]+0x14
+    ptr=get(u,d+4,'I')
+    assert ptr==buffers[k]
+    assert get(u,MODE+0x258+4*k,'I')==2
+    width,height=struct.unpack('<HH',u.mem_read(d+20,4))
+    # Separate ARM machine with synthetic UYVY. Never retain a live pointer.
+    rect=eye.frame(100+len(seen),payload=ptr,width=width,height=height,
+                   pitch=get(u,d+12,'I'),size=get(u,d-4,'I')-ptr)
+    seen.append(rect)
+    return 0
+
+def handoff(n,present=1):
+    k=n%3
+    simulate(u,{0x696c:show},lambda:start(u,0x1c31d8,present,buffers[k],1))
+    return u.reg_read(R)
+
+for n in range(6):
+    assert handoff(n)==buffers[(n+1)%3]
+    assert [get(u,MODE+0x258+4*((n+j)%3),'I') for j in range(3)]==[1,2,0]
+assert seen==[None]+[(128,78,24,24)]*5
+handoff(6,0)
+assert len(seen)==6
+print('HP triple rotation x2, skipped display and synthetic ARM Eye AF OK')

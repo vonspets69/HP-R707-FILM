@@ -35,7 +35,7 @@ def hp(cpu,pc,*args):
 for a in [0x2ee210,0x2b08f4,0x2b07b0,0x2b0990]:
  u.hook_add(UC_HOOK_CODE,hp,begin=E+a,end=E+a)
 j,i=np.mgrid[:240,:320]
-def frame(n,x=140,hide=False,old=(0,0,320,240),**changes):
+def frame(n,x=140,hide=False,old=(0,0,320,240),payload=0x40000,**changes):
  a=np.full((240,320,2),128,dtype='uint8')
  y=a[:,:,1];y[:]=135
  for cx in (x,x+60):
@@ -43,8 +43,8 @@ def frame(n,x=140,hide=False,old=(0,0,320,240),**changes):
   y[(i-cx)**2+4*(j-90)**2<63]=215
   y[(i-cx)**2+(j-90)**2<13]=54
   y[89,cx+1]=230
- u.mem_write(0x40000,a.tobytes())
- args=dict(ptr=0x40000,size=153600,width=320,height=240,pitch=640,fmt=0x59565955,stamp=n*48,now=n*48,id=n,idle=1)
+ u.mem_write(payload,a.tobytes())
+ args=dict(ptr=payload,size=153600,width=320,height=240,pitch=640,fmt=0x59565955,stamp=n*48,now=n*48,id=n,idle=1)
  args.update(changes)
  put(u,RESULT,'10I',*args.values())
  put(u,LENS,'4I',*old)
