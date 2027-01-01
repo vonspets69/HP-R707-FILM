@@ -1,6 +1,6 @@
 # R707 FILM
 
-## [FILM v14.4 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.4)
+## [FILM v14.5 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.5)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
@@ -17,6 +17,12 @@ Valitse kirjekuoresta filmi ja aseta Analog Mode päälle.
 | **Display takana ylhäällä** | Kytke kuvan automaattinen näyttö eli Auto Play päälle tai pois. |
 | **Print takana alhaalla** | Live View → laskuri → pimeä näyttö → Live View. Analog Mode Off ohittaa laskurin. |
 | **Play** | Avaa kuvien katselu. |
+
+## v14.5 SPEED
+
+Jono säilyttää neljä odottavaa painallusta. Pidä kamera suunnattuna kohteeseen vielä kaksi sekuntia viimeisen painalluksen jälkeen. Play tai valikko peruuttaa odottavat pyynnöt. Täysi jono, vanhentunut painallus tai HP:n hylkäys voi estää kuvan.
+
+Käytä värikästä kohdetta kirkkaassa valossa. Valitse Live View, AF Fast, Fast Save On, salama Off ja Auto Play Off. Paina viisi kertaa noin sekunnin välein. Odota korttivalon sammumista. Lukitse tarkennus Mode-napilla ja toista sarja. Silmäkehys on vielä emulaatiotestissä.
 
 ## v14.4 SPEED
 

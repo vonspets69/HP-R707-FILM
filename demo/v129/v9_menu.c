@@ -299,6 +299,23 @@ void lock_icon(void *dev){
     hp_vertical(dev,119,122,179,16,2);
 }
 __attribute__((section(".reviewmenu"),noinline))
+void eye_box145(void *dev,B *win,U x,U y){
+    /* Emulator entry for a validated 24x24 tracker ROI. No live caller
+       until camera order, crop transform and detector budget are known. */
+    if(!dev || !win || x>296 || y>216)return;
+    int cx=((x+12)*358+160)/320,cy=y+12;
+    hp_begin(dev,win);
+    for(int k=0;k<4;k++){
+        int dx=k&1?1:-1,dy=k&2?1:-1;
+        int a=cx+dx*10,b=cy+dy*10;
+        hp_horizontal(dev,a-(dx>0?6:1),a+(dx>0?1:6),b-1,16,3);
+        hp_vertical(dev,b-(dy>0?6:1),b+(dy>0?1:6),a-1,16,3);
+        hp_horizontal(dev,a-(dx>0?5:0),a+(dx>0?0:5),b,140,1);
+        hp_vertical(dev,b-(dy>0?5:0),b+(dy>0?0:5),a,140,1);
+    }
+    hp_finish(dev);
+}
+__attribute__((section(".reviewmenu"),noinline))
 void frame122(void *dev){
     U a=af122;
     if(a==102)return;

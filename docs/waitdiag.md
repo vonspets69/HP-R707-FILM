@@ -43,6 +43,23 @@ There was one blocked tap on 367 at tick 62178 and no pending taps in
 the sample. The longest raw interval 375 to 376 (223.492 s) is outside the
 run and includes unobserved time. Do not interpret it as a save latency.
 
+## v14.5 timing fields
+
+For v14.5 (phase marker 0x45), the high halves of phase words 4, 19, 21
+and 22 record ticks plus one from generator registration to entries at
+0x217db4, 0x217e74, 0x217eb8 and 0x217f5c. Zero means missing. These
+are milestones on the normal image path, associated by generator owner.
+The final callback posts an HP preview event. It does not measure the
+mechanical shutter opening. Compare registered_to_image_callback_ms
+with registered_to_event_ms to estimate UI delivery time.
+
+Four pending requests share the existing release checks and four HP
+capture slots. Repeated edges within 12 ticks are coalesced. The oldest
+pending tap keeps priority and each expires after 480 ticks. The R129
+tap list includes queued tails. A WAIT interval starts when a tap becomes
+head, using its original press timestamp. Cancelled tails may only appear
+in the tap list. Inspect dropped and press_overflow before comparing runs.
+
 ## v14.4 timing fields
 
 Run the plain reader for af_mode, focus_locked, reclaimed_grants and

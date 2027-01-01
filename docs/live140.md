@@ -1,3 +1,13 @@
+# v14.5 Live View
+
+LV45 adds chroma_candidate in bits 10 and 11 of the slot word. The
+existing lane_candidate uses bits 8 and 9. On a colourful target the
+second heuristic looks for alternating chroma at 80 sample sites,
+rejecting weak and mixed evidence. Repetitive stripes can alias it.
+The two tests can disagree. Neither result controls focus. The offline
+eye_box145 test uses a synthetic 24 by 24 ROI and an assumed full-width
+mapping to 358 by 240. The camera crop still needs validation.
+
 # v14.4 Live View
 
 LV44 uses the same sampling points as LV43. The slot word also stores a

@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.4 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.4/R707-FILM-v14.4-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.4) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.5 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.5/R707-FILM-v14.5-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.5) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.5 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,16 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-eeb29947fb807e5b4010fe4c5dc3acf4e59364f9997fcd336d8d56f954336fbc
+c7b3e1e90ef5994314a0eeb03c552ab103b05fe89431f162c572033555559688
 ```
+
+## v14.5 SPEED
+
+Up to four pending shutter taps are kept in order. **Keep the camera aimed for two seconds after the last press.** Play or the menu cancels pending requests. HP can still decline a shot. An expired tap, full queue or missing hardware event can prevent capture. Four photo buffers remain the upper limit.
+
+For comparison, take five shots about a second apart in bright light with **AF Fast, Fast Save On, flash Off and Auto Play Off**. Use Live View and a colourful subject. Wait for the card light to go out, lock focus with Mode and repeat. Keep the film, light and subject unchanged. The sub-second shutter response and 1.5 s spacing targets need physical verification.
+
+Fast Save avoids repeatedly looking for an absent ENRAW.XYZ switch. Restart after changing that file. [Timing logs](docs/waitdiag.md) now follow the HP image worker through file creation and the preview callback. The [Eye AF experiment](docs/live140.md) compares alternating colour bytes. The eye box is tested in emulation only. HP retains lens control.
 
 ## v14.4 SPEED
 

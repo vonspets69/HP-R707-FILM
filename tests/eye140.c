@@ -43,3 +43,5 @@ int eye140(Session *s,const Input *f,Area *out){
  out->x=left;out->y=top;out->w=out->h=24;
  return 1;
 }
+
+#include "../demo/v129/alt145.h"

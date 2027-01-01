@@ -5,9 +5,9 @@ from elftools.elf.elffile import ELFFile
 import os,subprocess
 import numpy as np
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-sha='eeb29947fb807e5b4010fe4c5dc3acf4e59364f9997fcd336d8d56f954336fbc'
+sha='c7b3e1e90ef5994314a0eeb03c552ab103b05fe89431f162c572033555559688'
 assert digest(fw)==sha
-IMAGES[sha]='14.4'
+IMAGES[sha]='14.5'
 base=0x2000000
 end=base+8192
 env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))
@@ -17,6 +17,7 @@ subprocess.run(['zig','cc','-target','arm-freestanding-eabi','-mcpu=arm9tdmi','-
 subprocess.run(['zig','ld.lld','-Ttext='+hex(base),'-e','eye140',str(obj),'-o',str(elf)],env=env,check=True)
 with elf.open('rb') as h:
  e=ELFFile(h)
+ alt=e.get_section_by_name(".symtab").get_symbol_by_name("alternation145")[0]["st_value"]
  lane=e.get_section_by_name('.symtab').get_symbol_by_name('lane143')[0]['st_value']
  entry=e.header['e_entry']
  code=e.get_section_by_name('.text').data()
@@ -106,7 +107,7 @@ print('UYVY/YUYV change, reacquisition and motion OK')
 
 def vote(seq,slot,even,odd):
  return start(u,lane-E,0x1a000,seq,slot,0x80008000|even|(odd<<16))
-# v14.4 camera journals 410 and 411. No reliable format from these two.
+# v14.3 camera journals 410 and 411. No reliable format from these two.
 assert not vote(1519,2,1025,567)
 assert not vote(1544,0,915,859)
 for n in range(1545,1551):assert not vote(n,1,1025,567)
@@ -119,3 +120,18 @@ assert vote(1612,1,100,8000)==0x59565955
 assert not vote(1613,3,100,8000)
 assert not vote(1614,0,0,0)
 print('LV43 inconclusive real samples, repeated slots, reversal and both synthetic orders OK')
+
+assert not vote(2034,0,202,252) and not vote(2096,2,519,698)
+def check_order(data):
+ assert len(data)==153600
+ u.mem_write(0x40000,data)
+ u.mem_write(0x1a000,bytes(20))
+ for n in range(1,7):
+  fmt=start(u,alt-E,0x1a000,n,n%3,0x40000)
+  if n<6:assert not fmt
+ return fmt
+for pattern,expected in [(bytes([90,120,165,120]),0x59565955),
+                          (bytes([120,90,120,165]),0x56595559),
+                          (bytes([128]*4),0),(bytes([20,20,190,190]),0)]:
+ assert check_order(pattern*38400)==expected
+print('LV44 ambiguous frames, alternating chroma and rejection tests OK')

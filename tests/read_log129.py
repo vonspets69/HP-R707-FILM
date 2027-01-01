@@ -56,6 +56,13 @@ def records(raw):
             if a<=end<120*w[5] and c<=d<120*w[5]:
                 row["producer_writer_window_overlap_ms"]=ms(max(0,min(end,d)-max(a,c)))
         ph=struct.unpack_from('<24I',b,380)
+        if ph[3]&0xff00==0x4500:
+            ph=list(ph)
+            for k,label in zip((4,19,21,22),('worker','preview','file_service','image_callback')):
+                dt=ph[k]>>16
+                row['registered_to_'+label+'_ms']=ms(dt-1) if dt else None
+                ph[k]&=65535
+            ph=tuple(ph)
         row.update(half_to_af_ms=elapsed(ph[1],ph[0]),film_word=ph[2],fast_save=bool(ph[3]&1),
             prior_commit_log_ms=ms(ph[4]),chrome=ph[5]&255,halation=ph[6]&255,flags=ph[7]&255,acros_filter=("Standard","Yellow","Red","Green")[(ph[7]>>16)&3] if ph[7]>>24==65 else None,
             press_to_pipeline_ms=elapsed(ph[8],w[6]),retinex_ms=elapsed(ph[10],ph[9]),
@@ -66,7 +73,7 @@ def records(raw):
             optional_980_ms=ms((ph[23]>>16)-1) if ph[23]>>16 else None,
             journal_ms=elapsed(ph[20],w[12]),dimensions=ph[21:23],
             exposure_event_ms=elapsed(w[8],w[6]),press_to_accepted_ms=elapsed(w[7],w[6]))
-        if ph[3]&0xff00==0x4400:
+        if ph[3]&0xff00 in (0x4400,0x4500):
             af=(ph[3]>>1)&7
             row.update(af_mode=('HP','Gate','Fast','Fine','Night')[af] if af<5 else None,
                 focus_locked=bool(ph[3]&16),reclaimed_grants=(ph[6]>>8)&255,

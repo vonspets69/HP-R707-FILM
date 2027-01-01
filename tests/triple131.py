@@ -6,6 +6,7 @@ from probe_storage_budget import IMAGES
 from read_log129 import records
 
 def check(fw,sym):
+ fifo145(fw,sym)
  retry143(fw,sym)
  lost144(fw,sym)
  for depth in (3,4):
@@ -13,6 +14,49 @@ def check(fw,sym):
 
  series(fw,sym,4,True)
  series(fw,sym,4,False,True)
+
+def fifo145(fw,sym):
+ # Inject four distinct complete taps while HP is busy, plus one overflow.
+ # Preserve the oldest tap, including if its replay is already posted.
+ for action in ('drain','cancel','expire'):
+  c=Camera(fw,sym,{})
+  c.fire(OFF)
+  assert c.invoke('roll_load',6,1)
+  c.start_capture()
+  first=c.clock+30
+  for i in range(5):
+   c.clock+=30
+   assert c.fire(model.PRESS)==0
+   c.fire(model.RELEASE)
+  assert get(c.u,sym['tails145'],'I')==3
+  assert [get(c.u,sym['later145']+4*i,'I') for i in range(3)]==[first+30,first+60,first+90]
+  if action=='cancel':
+   c.fire(0x10000060)
+   assert not get(c.u,sym['tails145'],'I') and not get(c.u,sym['waiting'],'B')
+   continue
+  if action=='expire':
+   c.clock=first+481
+   c.fire(model.RELEASE)
+   assert get(c.u,sym['tails145'],'I')==2
+   c.clock+=100
+   c.fire(model.RELEASE)
+   assert not get(c.u,sym['waiting'],'B') and not get(c.u,sym['tails145'],'I')
+   continue
+  c.invoke(0x198090,model.GEN,E+0x1C3674)
+  put(c.u,sym['flights']+12,'I',TOKEN)
+  for n in range(3):
+   c.fire(0x40002040)
+   assert c.queued.pop(0)[0]==0x46393139
+   assert c.fire(0x46393139)==model.PRESS
+   assert c.queued.pop(0)[0]==model.RELEASE
+   assert c.fire(model.STILL)==model.STILL
+   c.fire(model.RELEASE)
+   c.invoke(0x198090,model.GEN+(n+1)*0x4000,E+0x1C3674)
+   assert get(c.u,sym['tails145'],'I')==2-n
+   c.clock+=120
+  c.fire(0x40002040)
+  assert not c.queued and get(c.u,sym['count'],'I')==4
+ print('FIFO order, full queue, separate expiry, menu cancel and fourth slot OK')
 
 def lost144(fw,sym):
  # HP accepts a forwarded key at UI level but never issues STILL.
@@ -118,7 +162,7 @@ def series(fw,sym,depth,queued=False,fifth=False):
    assert get(self.u,sym['count'],'I')==depth
    assert self.invoke('busy129')
    for _ in range(5):
-    self.clock+=10
+    self.clock+=2
     assert self.fire(model.PRESS)==0
     self.fire(model.RELEASE)
    if not fifth:self.clock+=481

@@ -871,6 +871,21 @@ phase143 b143,1,hp_b143
 phase143 c143,2,hp_c143
 phase143 d144,3,hp_d144
 phase143 e144,4,hp_e144
+/* HP owns r5 generator. Keep ip for the indirect callback and restore
+   the original stack before the file service consumes stacked args. */
+.macro worker145 suffix,k,target
+fn worker_\suffix
+ push {r0-r3,ip,lr}
+ mov r0,r5
+ mov r1,#\k
+ bl worker_mark145
+ pop {r0-r3,ip,lr}
+ b \target
+.endm
+worker145 a145,0,hp_a145
+worker145 b145,1,hp_b145
+worker145 c145,2,hp_c145
+worker145 d145,3,hp_d145
 
 /* Sample the two possible luma lanes while HP holds this slot.
    No pointer survives the synchronous handoff. */
@@ -940,7 +955,7 @@ fn lv_copy140
  cmp r2,ip
  bxne lr
  str ip,[r0,#48]
- ldr r3,=0x3434564c
+ ldr r3,=0x3534564c
  str r3,[r0]
  bx lr
  .ltorg

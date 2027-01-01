@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='eeb29947fb807e5b4010fe4c5dc3acf4e59364f9997fcd336d8d56f954336fbc'
-IMAGES[digest(fw)]='14.4'
+assert digest(fw)=='c7b3e1e90ef5994314a0eeb03c552ab103b05fe89431f162c572033555559688'
+IMAGES[digest(fw)]='14.5'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -90,5 +90,13 @@ for first,lane in [(13,0),(19,1)]:
     for p in buffers:u.mem_write(p,pattern[lane]*19200)
     for n in range(first,first+6):
         handoff(n)
-        assert get(u,sym['lvstat140']+4,'I')>>8==(lane+1 if n>=first+4+lane else 0)
+        assert (get(u,sym['lvstat140']+4,'I')>>8)&3==(lane+1 if n>=first+4+lane else 0)
 print('LV44 two consistent trips through all slots before lane decision OK')
+
+for first,pat,expected_order in [(25,[90,120,165,120],2),(31,[120,90,120,165],1)]:
+    scores=[0]*3
+    for p in buffers:u.mem_write(p,bytes(pat)*38400)
+    for n in range(first,first+6):
+        handoff(n)
+        assert get(u,sym['lvstat140']+4,'I')>>10==(expected_order if n==first+5 else 0)
+print('LV45 chroma votes on three real callback slots, both byte orders OK')

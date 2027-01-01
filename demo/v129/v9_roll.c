@@ -85,7 +85,30 @@ extern U finder131(void);
 #define YUYV 0x56595559u
 #define LANE_CODE EXT144
 #include "lane144.h"
-static RAM LaneCheck lanes144;
+static inline int eye_mag(int v){return v<0?-v:v;}
+#include "alt145.h"
+static RAM LaneCheck lanes144,colour145;
+static RAM U later145[3],tails145;
+static RAM volatile unsigned short worker145[4][4];
+static RAM U absent145;
+/* Optional ENRAW switch. Retain the first check and every successful
+   open. Skip a repeat miss only in the same Analog Fast Save session. */
+SPEED Stream *raw145(const char *path,const char *mode){
+    int fast=roll.active && !opt[4];
+    if(fast && absent145)return 0;
+    Stream *fd=fopen(path,mode);
+    absent145=fast && !fd;
+    return fd;
+}
+SPEED void worker_mark145(U owner,U k){
+    if(!owner || k>=4)return;
+    U now=*(volatile U*)0x08348db8u;
+    for(U i=0;i<4;i++)if(flights[i].owner==owner){
+        U dt=now-flights[i].perf.registered;
+        if(dt<65534)worker145[i][k]=dt+1;
+        break;
+    }
+}
 /* Measured v14.0-14.2 layout only. Compare adjacent same-colour
  * samples two pixels apart. Record totals, never pixels or addresses. */
 __attribute__((section(".fav"),noinline))
@@ -94,7 +117,7 @@ U measure143(U *s,const U *d){
     if(s[1]>2 || s[2]!=7 || s[3] || s[4] || s[5]!=153692 ||
        s[6]!=640 || s[7]!=256 || s[8]!=1 || s[9]!=0x00f00140 ||
        s[10] || a<0x10000 || a>0xfffda000 || a!=d[-2] || (a&31)){
-        if(s[2]==7)lane143(&lanes144,0,3,0);
+        if(s[2]==7){lane143(&lanes144,0,3,0);lane143(&colour145,0,3,0);}
         return 0;
     }
     const volatile B *p=(const volatile B*)a;
@@ -106,7 +129,9 @@ U measure143(U *s,const U *d){
     }
     U packed=0x80008000u|(odd<<16)|even;
     U fmt=lane143(&lanes144,s[0],s[1],packed);
+    U alt=alternation145(&colour145,s[0],s[1],p);
     s[1]|=(fmt==YUYV?1u:fmt==UYVY?2u:0u)<<8;
+    s[1]|=(alt==YUYV?1u:alt==UYVY?2u:0u)<<10;
     return packed;
 }
 #define FRONT flights[oldest]
@@ -182,10 +207,11 @@ static SPEED void setup125(volatile Shot *s){
     volatile U *p=s->trace.phase;
     p[0]=half125;p[1]=af_tick125;half125=af_tick125=0;
     extern U focus_locked;
-    p[2]=roll.recipe;p[3]=0x4400u|(opt[2]<<1)|((focus_locked!=0)<<4)|(!opt[4]);p[4]=previous_commit;
+    p[2]=roll.recipe;p[3]=0x4500u|(opt[2]<<1)|((focus_locked!=0)<<4)|(!opt[4]);p[4]=previous_commit;
     p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=film.fx[7]&255;
     if((roll.recipe&255)==5)p[7]|=0x41000000u|((nav[11]&3u)<<16);
 }
+static void promote145(void);
 __attribute__((noinline,section(".fav"))) static void start_shot(void){
     U ix=(oldest+count)&3;
     U pending_tick=CAP.perf.queued;
@@ -193,6 +219,7 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
     volatile U *a=(volatile U*)s;
     for(U i=0;i<sizeof(Shot)/4;i++)a[i]=0;
     for(U j=0;j<5;j++)split143[ix][j]=0;
+    for(U j=0;j<4;j++)worker145[ix][j]=0;
     setup125(s);
     /* Low byte counts observed physical S2 events. High bits record
        native BurstS2 and tracking depth when the reservation was made. */
@@ -223,9 +250,10 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
     if(pass && waiting==1){
         s->perf.queued=pending_tick;
     }else armed=waiting=0;
+    if(!waiting && tails145)promote145();
     pass=0;
 }
-/* One pending physical S2, valid for two seconds at 240 Hz. */
+/* Four outstanding photos at most. Only HP supplies actual buffers. */
 static SPEED int available127(void){
     /* Admit at most one more ordinary still. Never manufacture an HP
        buffer. Require a live first writer and distinct second owner. */
@@ -241,6 +269,22 @@ static SPEED int available127(void){
 static SPEED int fresh127(void){
     return roll.active && !staged && hp_time()-CAP.perf.queued<=480;
 }
+/* Queue behind the active head without replacing an earlier tap.
+ * Each tap retains its own original two second deadline. */
+static EXT144 void promote145(void){
+    while(!waiting && tails145){
+        U tap=later145[0];
+        later145[0]=later145[1];later145[1]=later145[2];tails145--;
+        CAP.perf.queued=tap;
+#ifdef WAITDIAG
+        wd_begin(tap);
+#endif
+        if(fresh127()){waiting=armed=1;return;}
+#ifdef WAITDIAG
+        wd_end(4,hp_time());
+#endif
+    }
+}
 static EXT144 int follow(U app,U *e){
     U code=e[0];
     /* Retire at the first UI turn after expiry, even without a free slot.
@@ -250,9 +294,17 @@ static EXT144 int follow(U app,U *e){
         wd_end(4,hp_time());
 #endif
         waiting=0;
+        promote145();
 #ifdef WAITDIAG
         if(!count)wd_flush();
 #endif
+    }
+    /* If a subsequent complete tap is already queued, do not stall it
+       behind an unacknowledged grant. Never retry the original grant. */
+    if(pass && count && waiting==1 && armed && code!=0x10000040 &&
+       code!=0x28000002 && hp_time()-stamp>=60 && fresh127()){
+        pass=0;replay_stamp=0;
+        if((CAP.trace.phase[6]&0xff00)!=0xff00)CAP.trace.phase[6]+=256;
     }
     if(code==0x28000001){half125=hp_time();af_tick125=0;}
     if(code==REPLAY){
@@ -269,12 +321,16 @@ static EXT144 int follow(U app,U *e){
                     CAP.perf.forwarded=stamp;
                     waiting=armed=0;pass=1;return 1;
                 }
+            }else{
+                /* Failed to reserve key-up. No key-down was issued. */
+                waiting=1;return 0;
             }
         }
 #ifdef WAITDIAG
         if(!e[0])wd_end(fresh127()?3:4,hp_time());
 #endif
         waiting=0;
+        if(!e[0])promote145();
 #ifdef WAITDIAG
         if(!e[0])wd_flush();
 #endif
@@ -289,6 +345,7 @@ static EXT144 int follow(U app,U *e){
            shot on timeout or mistake the matching STILL for a new press. */
         if(count && pass && armed && now-stamp>=60){
             pass=0;replay_stamp=0;
+            promote145();
             if((CAP.trace.phase[6]&0xff00)!=0xff00)CAP.trace.phase[6]+=256;
         }
 #ifdef WAITDIAG
@@ -297,7 +354,7 @@ static EXT144 int follow(U app,U *e){
         if(count && roll.status==ROLL_SAVING){
             /* Coalesce short repeat trains without extending the two-second
                deadline. Keep a separate saturating repeat counter. */
-            if(waiting && now-CAP.perf.queued<60){
+            if(waiting && now-(tails145?later145[tails145-1]:CAP.perf.queued)<12){
                 if((CAP.trace.requested&0xff00)!=0xff00)CAP.trace.requested+=256;
                 return 0;
             }
@@ -305,13 +362,18 @@ static EXT144 int follow(U app,U *e){
             /* 14-bit offset from this reservation. 0 first, 1 direct,
                2 pending, 3 rejected. No extra storage I/O on press. */
             U dt=now-CAP.tick[1];
-            U reason=!armed?3:available127()?1:2;
+            U reason=!armed?3:waiting?(tails145<3?2:3):available127()?1:2;
             if(i<32)CAP.trace.taps[i]=(dt>=16383?16383:dt)|(reason<<14);
             if(i<255)CAP.trace.requested++;
 
         }
         if(count && armed && roll.status==ROLL_SAVING){
             CAP.perf.requested=now;
+            if(waiting){
+                if(tails145<3)later145[tails145++]=now;
+                armed=0;
+                return 0;
+            }
             if(available127()){
                 CAP.perf.forwarded=now;
 #ifdef WAITDIAG
@@ -325,7 +387,7 @@ static EXT144 int follow(U app,U *e){
 #endif
                 return 0;
             }
-        }else if(!count)waiting=0;
+        }else if(!count)waiting=tails145=0;
         else return 0;
         replay_stamp=0;stamp=now;armed=0;
     }
@@ -333,7 +395,7 @@ static EXT144 int follow(U app,U *e){
 #ifdef WAITDIAG
         wd_end(3,hp_time());
 #endif
-        waiting=armed=pass=0;
+        waiting=armed=pass=tails145=0;
 #ifdef WAITDIAG
         if(!count && diag.used)wd_flush();
 #endif
@@ -349,7 +411,7 @@ static SPEED void dispatch(U app){
         if(!hp_post((B*)app+0x144,msg,0))waiting=2;
         return; /* queue full: retry on another UI event while fresh */
     }
-    waiting=armed=pass=0;
+    waiting=armed=pass=tails145=0;
 }
 /* Time units are HP ticks. 0xffff marks a missing event, 0xfffe saturation. */
 #define CLOCK121 (*(volatile U *)0x08348db8u)
@@ -449,6 +511,10 @@ static SPEED void log121(void){
     /* Phase words 3 and 6 retain their low settings bytes. */
     w[98]|=(U)split143[oldest][3]<<16;
     w[101]|=(U)split143[oldest][4]<<16;
+    w[99]=(w[99]&65535)|((U)worker145[oldest][0]<<16);
+    w[114]=(w[114]&65535)|((U)worker145[oldest][1]<<16);
+    w[116]=(w[116]&65535)|((U)worker145[oldest][2]<<16);
+    w[117]=(w[117]&65535)|((U)worker145[oldest][3]<<16);
     w[127]=crc(0,(const void*)w,508);
 #ifdef WAITDIAG
     wd_save(w);
@@ -535,7 +601,7 @@ SPEED void stage_recipe(int dir){
     U k=staged?staged-1:nav[6];
     k=dir>0?(k>=8?0:k+1):(k?k-1:8);
     staged=k+1;
-    waiting=0;
+    waiting=tails145=0;
 }
 SPEED Film *menu_film(void){return staged?&bank[staged-1]:&film;}
 static SPEED void apply_stage(void){
@@ -816,11 +882,11 @@ static SPEED void complete120(U app,U code){
     FRONT.tick[7]=hp_time();
     if(count==1){CAP.tick[3]=exposure;CAP.tick[4]=painted;}
     if(code!=0x4000c000 || FRONT.error || !FRONT.final){
-        blocked();waiting=pass=staged=0;return;
+        blocked();waiting=pass=staged=tails145=0;return;
     }
     /* Keep verified journal commit before reusing a freed slot. */
     if(count==1)apply_stage();
-    if(!commit()){blocked();waiting=pass=staged=0;return;}
+    if(!commit()){blocked();waiting=pass=staged=tails145=0;return;}
     FRONT.trace.phase[20]=CLOCK121;
     log121();
     ring121=(ring121+1)&31;
