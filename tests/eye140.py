@@ -1,15 +1,15 @@
-'Verify a RAM-only Eye AF candidate at the reclaimed v14.2 application address.'
+'Verify a RAM-only Eye AF candidate in separate emulated RAM.'
 from build_v129 import BUILD,digest
 from probe_af_ae import *
 from elftools.elf.elffile import ELFFile
 import os,subprocess
 import numpy as np
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-sha='9678e275bc7e8cf3de48bfcfe9a97361bcfa84e1a43fa3f8eda96d577523cdaf'
+sha='d2e4da3740067e6db72cc34d2cd0401801d34c1fa6a7e869dbe5077a3564731b'
 assert digest(fw)==sha
-IMAGES[sha]='14.2'
-base=E+0x596a0
-end=E+0x5ade0
+IMAGES[sha]='14.3'
+base=0x2000000
+end=base+8192
 env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))
 obj=BUILD/'eye140.o'
 elf=BUILD/'eye140.elf'
@@ -23,6 +23,7 @@ with elf.open('rb') as h:
 state=(base+len(code)+31)&~31
 assert state+544<=end
 u=machine(fw)
+u.mem_map(base,end-base)
 assert not any(u.mem_read(base,end-base))
 u.mem_write(base,code)
 u.mem_protect(state&~4095,4096,7)
@@ -37,7 +38,7 @@ for a in [0x2ee210,0x2b08f4,0x2b07b0,0x2b0990]:
 j,i=np.mgrid[:240,:320]
 def frame(n,x=140,hide=False,old=(0,0,320,240),payload=0x40000,**changes):
  a=np.full((240,320,2),128,dtype='uint8')
- y=a[:,:,1];y[:]=135
+ y=a[:,:,int(changes.get("fmt")!=0x56595559)];y[:]=135
  for cx in (x,x+60):
   if hide and cx==x:continue
   y[(i-cx)**2+4*(j-90)**2<63]=215
@@ -93,3 +94,11 @@ assert head==(16,688,0,0,688,22)
 assert not frame(28,old=head[2:],ptr=0xdead0000,width=688,height=22,pitch=688)
 assert not frame(29) and frame(30)
 print('Measured 688 x 22 setup preserved; independent full frame reacquisition OK')
+
+# A change of byte order invalidates the previous eye and reference patch.
+assert not frame(31,fmt=0x56595559)
+assert frame(32,fmt=0x56595559)==(128,78,24,24)
+assert frame(33,144,fmt=0x56595559)==(132,78,24,24)
+assert not frame(34)
+assert frame(35)==(128,78,24,24)
+print('UYVY/YUYV change, reacquisition and motion OK')

@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.2 WAITDIAG TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.2/R707-FILM-v14.2-WAITDIAG-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.2) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.3 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.3/R707-FILM-v14.3-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.3) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.3 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,16 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-9678e275bc7e8cf3de48bfcfe9a97361bcfa84e1a43fa3f8eda96d577523cdaf
+d2e4da3740067e6db72cc34d2cd0401801d34c1fa6a7e869dbe5077a3564731b
 ```
+
+## v14.3 SPEED
+
+Select **AF → Fast** for the earlier contrast search stop. Compare sharpness with HP AF, especially on low-contrast subjects. The other AF settings retain their thresholds.
+
+With **Fast Save On**, **Auto Play Off** and **flash Off**, take five shots in Live View about one second apart. Keep the camera aimed until the queue drains. Then repeat with focus locked using Mode. Wait for the card light to go out between runs. Read both [timing logs](docs/waitdiag.md) and the [Live View measurements](docs/live140.md).
+
+v14.2 recorded four HP image events at intervals of 2.029, 2.208 and 1.442 seconds. The v14.3 targets of sub-second shutter response and 1.5-second spacing await camera results. Firmware timestamps refer to software events. The emulator verifies queue logic with injected timing.
 
 ## v14.2 WAITDIAG
 

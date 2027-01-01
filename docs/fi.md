@@ -1,6 +1,6 @@
 # R707 FILM
 
-## [FILM v14.2 WAITDIAG TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.2)
+## [FILM v14.3 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.3)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
@@ -18,7 +18,9 @@ Valitse kirjekuoresta filmi ja aseta Analog Mode päälle.
 | **Print takana alhaalla** | Live View → laskuri → pimeä näyttö → Live View. Analog Mode Off ohittaa laskurin. |
 | **Play** | Avaa kuvien katselu. |
 
-USB käynnistyy Disk Drive -tilassa ja salama Off-tilassa. Ota neljä kuvaa noin sekunnin painallusvälein ja odota korttivalon sammumista. [WAITDIAG-ohje](waitdiag.md) kertoo, miten kaksi lokia luetaan yhdessä.
+USB käynnistyy Disk Drive -tilassa ja salama Off-tilassa. Valitse AF → Fast, Fast Save On ja Auto Play Off. Ota Live View -tilassa viisi kuvaa noin sekunnin painallusvälein ja odota korttivalon sammumista. [WAITDIAG-ohje](waitdiag.md) kertoo, miten kaksi lokia luetaan yhdessä.
+
+Toista sarja Mode-napilla lukitulla tarkennuksella. AF Fast voi lopettaa haun aiemmin, joten tarkista myös kuvien terävyys. Eye AF mittaa nyt etsinkuvan tavujärjestystä. HP ohjaa edelleen tarkennusta.
 
 ## Aiemmat versiot
 
@@ -55,8 +57,6 @@ v13.4 seuraa enintään neljää keskeneräistä yksittäiskuvaa. Kamera voi hyv
 v13.3 näyttää ensimmäisellä videonapin painalluksella nykyisen filmin. Seuraava painallus kahden sekunnin sisällä vaihtaa filmiä. Edellinen näyttötila palautuu kahden sekunnin kuluttua viimeisestä painalluksesta. Toiminto on käytössä Analog Modessa kuvausvalmiina.
 
 Odottava laukaisu saa etusijan laskurin avaamiseen nähden. Laskurin piirtäminen keskeytyy tallennuksen ajaksi. Nopeus on vielä mitattava kamerassa. Pre-AF ja Eye AF ovat erillisiä ARM-kokeita.
-
-## Aiemmat versiot
 
 v13.1 jumittui laskurinäkymässä ensimmäisellä laukaisulla. v13.2 estää laskurin avaamisen uudelleen laukaisusta poistumisen ja tallennuksen aikana. Korjaus on kokeellinen.
 

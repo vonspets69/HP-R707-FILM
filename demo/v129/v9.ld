@@ -50,6 +50,9 @@ save_back = E + 0x286138;
 hp_focus141 = E + 0x1c5034;
 curve_back141 = E + 0x9f06c;
 matrix_back141 = E + 0x9ef9c;
+hp_a143 = E + 0x1980b4;
+hp_b143 = E + 0x2cade0;
+hp_c143 = E + 0x197fb0;
 hp_present140 = E + 0x696c;
 SECTIONS {
  .speed (E + 0x14c + 0x495c0) : { *(.speed) *(.flight) *(.sq125) }

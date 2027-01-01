@@ -69,6 +69,8 @@ def records(raw):
         row["signal_gaps_ms"]=[round(b["signal_at_ms"]-a["signal_at_ms"],3)
             if a["signal_at_ms"] and b["signal_at_ms"] and b["signal_at_ms"]>=a["signal_at_ms"] else None
             for a,b in zip(row["parts"],row["parts"][1:])]
+        row['accepted_to_registered_ms']=elapsed(w[16],w[7])
+        row['registered_to_event_ms']=elapsed(w[8],w[16])
         row['registered_to_writer_ms']=elapsed(w[10],w[16])
         row['event_to_first_write_ms']=elapsed(w[13],w[8])
         row['save_tail_ms']=elapsed(w[12],w[14])
@@ -134,6 +136,9 @@ def wait_records(raw):
             key,a,z,tag=struct.unpack_from('<4I',b,16+16*k)
             reason={1:'jpeg_part',2:'S2_pending',3:'S2_cancelled',4:'S2_expired',5:'S2_replaced',6:'HP_input_to_UI',7:'ambiguous_HP_input'}.get(tag&255,'unknown')
             yield dict(reason=reason,shot_s2_tick=key,part=(tag>>8)&255 if tag&255==1 else None,
+                       capture_stage=('still_setup','hp_2cade0','generator_setup')[(tag>>8)&255] if tag&255==1 and tag>>16 and ((tag>>8)&255)<3 else None,
+                       signal_to_resume_ms=round(((tag>>16)-1)*1000/hz,3) if tag&255==1 and tag>>16 and ((tag>>8)&255)>=3 and tag>>16<65534 else None,
+                       accepted_to_stage_ms=round(((tag>>16)-1)*1000/hz,3) if tag&255==1 and tag>>16 and ((tag>>8)&255)<3 else None,
                        request=k if tag&255!=1 else None,start=a,end=z or None,
                        duration_ms=duration(a,z,hz),dropped=dropped,batch=i//1024,last_sequence=struct.unpack_from("<I",b,1008)[0])
 

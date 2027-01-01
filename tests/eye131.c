@@ -1,3 +1,6 @@
+#ifndef LUMA_OFFSET
+#define LUMA_OFFSET 1
+#endif
 /* Offline ARM9 probe. Inputs are a verified 320x240 UYVY frame and
  * a manually seeded 16x16 luminance patch. No device or lens access. */
 typedef unsigned char B;
@@ -18,7 +21,7 @@ static int search_eye(const B *frame,const B *ref,int *xy,int *sharp,int radius)
     int left=x-radius<8?8:x-radius,right=x+radius>312?312:x+radius;
     for(int j=y-radius;j<=y+radius;j++){
         if(j<8||j>232)continue;
-        const B *p=frame+640*(j-8)+2*(left-8)+1;
+        const B *p=frame+640*(j-8)+2*(left-8)+LUMA_OFFSET;
         int mean=0;
         for(int v=0;v<16;v++)for(int u=0;u<16;u++)mean+=p[640*v+2*u];
         for(int i=left;i<=right;i++,p+=2){
@@ -34,7 +37,7 @@ static int search_eye(const B *frame,const B *ref,int *xy,int *sharp,int radius)
         }
     }
     if(best>3840||runner-best<256)return 0;
-    const B *p=frame+640*(by-8)+2*(bx-8)+1;
+    const B *p=frame+640*(by-8)+2*(bx-8)+LUMA_OFFSET;
     int g=0;
     for(int v=0;v<16;v++)for(int u=0;u<16;u++){
         int k=640*v+2*u;

@@ -43,7 +43,7 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
    s->other_y=pair[3-j]-pair[j+1];
    s->miss=0;
    for(int k=0;k<256;k++)
-    s->ref[k]=im[(s->xy[1]-8+(k>>4))*640+2*(s->xy[0]-8+(k&15))+1];
+    s->ref[k]=im[(s->xy[1]-8+(k>>4))*640+2*(s->xy[0]-8+(k&15))+LUMA_OFFSET];
    pre133(&s->af,0,now,0,0);
    s->locked=1;s->tracked=now;s->dx=s->dy=0;
   }else s->pending=0;

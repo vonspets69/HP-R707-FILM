@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='9678e275bc7e8cf3de48bfcfe9a97361bcfa84e1a43fa3f8eda96d577523cdaf'
-IMAGES[digest(fw)]='14.2'
+assert digest(fw)=='d2e4da3740067e6db72cc34d2cd0401801d34c1fa6a7e869dbe5077a3564731b'
+IMAGES[digest(fw)]='14.3'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -15,6 +15,11 @@ put(u,MODE+0x27c,'B',1)
 put(u,MODE+0x24c,'3I',*objs)
 put(u,MODE+0x258,'3I',2,0,1)
 for o,p in zip(objs,buffers):
+    for page in range(p,p+0x26000,4096):
+        if not any(a<=page<=b for a,b,_ in u.mem_regions()):u.mem_map(page,4096)
+    # Alternating synthetic lane detail. A flat pair should score zero.
+    pattern=[bytes([0,5,0,5,100,5,100,5]),bytes([5,0,5,0,5,100,5,100]),bytes(8)]
+    u.mem_write(p,pattern[buffers.index(p)]*19200)
     put(u,o+12,'2I',p,p+153692)
     put(u,o+32,'I',640)
 # R94 records 391/392, measured geometry. Pixel encoding is synthetic. HP copies ROOT+0x1ac descriptor at 0x5fd0.
@@ -34,6 +39,9 @@ def show(d,on,*args):
     assert ptr==buffers[k]
     assert get(u,MODE+0x258+4*k,'I')==2
     width,height=struct.unpack('<HH',u.mem_read(d+20,4))
+    if len(seen)>=2 and height==240 and get(u,d+18,"B")==1:
+        assert get(u,E+0x56d58-8,'I')==0x80008000|[8000,8000<<16,0][k]
+    else:assert get(u,E+0x56d58-8,'I')==0
     # Separate ARM machine with synthetic UYVY. Never retain a live pointer.
     rect=eye.frame(100+len(seen),payload=ptr,width=width,height=height,
                    flags=get(u,d+16,"H"),kind=get(u,d+18,"B"),offset=ptr-get(u,d-8,"I"),

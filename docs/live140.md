@@ -1,3 +1,14 @@
+# v14.3 Live View byte order
+
+LV43 replaces the extra word with two activity sums. After all slots have
+appeared, the observer requires the measured descriptor, aligned base,
+zero offset and 153692-byte span. At 80 locations it compares bytes two
+pixels apart on even and odd lanes. No image or pointer is stored.
+Use a textured monochrome target. Repeated stronger odd detail is
+consistent with UYVY, stronger even detail with YUYV. Flat or mixed
+responses are inconclusive. The separate ARM test uses synthetic frames
+in emulator RAM. No detector output reaches the motor.
+
 # v14.2 WAITDIAG
 
 R94 records 401 and 402 report 320 x 240, pitch 640, span 153692,

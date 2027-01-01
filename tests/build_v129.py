@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v14-2-waitdiag")
+BUILD = Path("build/film-v14-3-speed")
 BOUNDS = {
     ".lv":(0x56c58,0x5ade0),
     ".speed":(0x495c0,0x4cdf0),
@@ -326,7 +326,7 @@ def assemble(path):
     struct.pack_into('<10I',fw,0x2199dc,0xe59f403c,0xe3a01060,0xe4d02001,0xe4d03001,
         0xe0c420b2,0xe0c430b2,0xe2511001,0x1afffff9,0xea000003,0xe1a00000)
 
-    for site,target,key in [(0x273090,0x56138,"af_widget128"),(0x238e20,0x56138,"af_optional128"),(0x2199d8,0x2226a8,"quality125"),(0x2641a0,0x262c3c,"setup_down"),(0x2cb85c,0x2caf70,"af_result122"),(0x219240,0x2aff9c,"command122"),(0x2192a8,0x2b00c0,"desc121"),(0x2192ac,0x2857c,"cache121"),(0x2192f0,0x2b0084,"request121"),(0x3341ac,0x348468,"wait121"),(0x330210,0x348400,"signal121"),(0x218840,0x21926c,"produce121"),(0x218cac,0x4880,"receive121"),(0x2188a0,0x2ee8,"throttle121")]:
+    for site,target,key in [(0x1978ec,0x1980b4,"phase_a143"),(0x197930,0x2cade0,"phase_b143"),(0x197adc,0x197fb0,"phase_c143"),(0x273090,0x56138,"af_widget128"),(0x238e20,0x56138,"af_optional128"),(0x2199d8,0x2226a8,"quality125"),(0x2641a0,0x262c3c,"setup_down"),(0x2cb85c,0x2caf70,"af_result122"),(0x219240,0x2aff9c,"command122"),(0x2192a8,0x2b00c0,"desc121"),(0x2192ac,0x2857c,"cache121"),(0x2192f0,0x2b0084,"request121"),(0x3341ac,0x348468,"wait121"),(0x330210,0x348400,"signal121"),(0x218840,0x21926c,"produce121"),(0x218cac,0x4880,"receive121"),(0x2188a0,0x2ee8,"throttle121")]:
         patch(site,0xeb000000|(((target-site-8)//4)&0xffffff),0xeb000000|(((sym[key]-E-site-8)//4)&0xffffff))
     for off, target, name in [
         (0x1c3790,0x1bf5a0,"shutter130"),

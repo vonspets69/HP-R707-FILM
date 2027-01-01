@@ -43,6 +43,23 @@ There was one blocked tap on 367 at tick 62178 and no pending taps in
 the sample. The longest raw interval 375 to 376 (223.492 s) is outside the
 run and includes unobserved time. Do not interpret it as a save latency.
 
+## v14.3 timing fields
+
+Each shot retains its own S2 key. In the high halfword of JPEG wait tags
+0 through 2, the firmware stores ticks since HP acceptance plus one at
+the entry to calls at 0x1978ec, 0x197930 and 0x197adc. Zero means unknown.
+The last call prepares the generator. Compare with accepted_to_registered_ms
+and registered_to_event_ms in the ordinary reader. For parts 3 and later,
+signal_to_resume_ms measures the gap from the observed HP signal to the
+return of the wait when both occur in the same interval. Keep the native
+JPEG protocol and timeout. No fixed 663 ms sleep has been established.
+
+The queue drops stale requests on the next UI turn after 480 ticks.
+A failed replay post may retry within that same deadline. The minimum
+multishot age is now 96 ticks, still requiring the HP event and ownership
+checks. A fifth frame can reuse a slot after verified completion.
+The 48-part budget fits five nine-part JPEGs. Check dropped on longer runs.
+
 ## WAITDIAG
 
 Inspired by https://github.com/overscanindustries/koma/blob/main/tools/koma/features/waitdiag.py
@@ -53,10 +70,10 @@ Unicorn and PYTHONPATH as the firmware tests.
 
 The test compiles a separate ARM overlay in build/test-waitdiag and assembles
 it in memory. No updater is generated. The v14.2 release explicitly enables WAITDIAG and retains the R141WAIT.BIN filename.
-The firmware holds four R129 sectors, up to 48 JPEG waits and 14 input/queue
+The firmware holds five R129 sectors, up to 48 JPEG waits and 14 input/queue
 observations. The per-shot R94 recovery journal remains enabled. R129 and the
 diagnostic page are flushed only after the pipeline drains and no S2 is pending.
-Test four overlapping shots, then wait for the storage LED to go out. Longer
+Test five shots using four capture slots, then wait for the storage LED to go out. Longer
 continuous bursts can overflow. A power loss can discard RAM data.
 
 R141WAIT.BIN stores 32 pages of 1024 bytes with CRC32. Each 16-byte event

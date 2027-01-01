@@ -1,3 +1,6 @@
+#ifndef LUMA_OFFSET
+#define LUMA_OFFSET 1
+#endif
 /* Offline ARM9 frontal eye-pair candidate search in a 320x240 UYVY frame.
    Return a candidate only. No lens or camera access. */
 typedef unsigned char B;
@@ -15,7 +18,7 @@ static inline __attribute__((always_inline)) int score(const B *p){
 int pair132(const B *image,int *out){
     int best=0,second=0,x=0,y=0,d=0,h=0;
     for(int j=12;j<228;j+=2)for(int i=10;i<280;i+=2){
-        const B *p=image+640*j+2*i+1;
+        const B *p=image+640*j+2*i+LUMA_OFFSET;
         if(p[0]>135)continue;
         int a=score(p);
         if(!a)continue;

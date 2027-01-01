@@ -44,6 +44,13 @@ static RAM volatile Shot flights[4];
 static volatile U oldest,writing,capturing;
 
 static U count,pass,stamp,replay_stamp;
+static RAM volatile unsigned short split143[4][3];
+SPEED void mark143(U k){
+    if(count && k<3){
+        U dt=*(volatile U*)0x08348db8u-flights[capturing].tick[2];
+        if(dt<65534)split143[capturing][k]=dt+1;
+    }
+}
 static B armed;
 B waiting;
 static volatile B releases130;
@@ -73,6 +80,23 @@ static __attribute__((section(".bank131"))) Film bank[9];
 static U staged,bank_ok;
 static RAM U ring121;
 extern U finder131(void);
+/* Measured v14.0-14.2 layout only. Compare adjacent same-colour
+ * samples two pixels apart. Record totals, never pixels or addresses. */
+__attribute__((section(".fav"),noinline))
+U measure143(const U *s,const U *d){
+    U a=d[1];
+    if(s[1]>2 || s[2]!=7 || s[3] || s[4] || s[5]!=153692 ||
+       s[6]!=640 || s[7]!=256 || s[8]!=1 || s[9]!=0x00f00140 ||
+       s[10] || a<0x10000 || a>0xfffda000 || a!=d[-2] || (a&31))return 0;
+    const volatile B *p=(const volatile B*)a;
+    U even=0,odd=0;
+    for(U y=15;y<240;y+=30)for(U x=16;x<320;x+=32){
+        const volatile B *q=p+y*640+x*2;
+        int e=q[0]-q[4],o=q[1]-q[5];
+        even+=e<0?-e:e;odd+=o<0?-o:o;
+    }
+    return 0x80008000u|(odd<<16)|even;
+}
 #define FRONT flights[oldest]
 #define WR flights[writing]
 #define CAP flights[capturing]
@@ -155,6 +179,7 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
     volatile Shot *s=&flights[ix];
     volatile U *a=(volatile U*)s;
     for(U i=0;i<sizeof(Shot)/4;i++)a[i]=0;
+    for(U j=0;j<3;j++)split143[ix][j]=0;
     setup125(s);
     /* Low byte counts observed physical S2 events. High bits record
        native BurstS2 and tracking depth when the reservation was made. */
@@ -192,7 +217,7 @@ static SPEED int available127(void){
     /* Admit at most one more ordinary still. Never manufacture an HP
        buffer. Require a live first writer and distinct second owner. */
     if(count>=2 && (!FRONT.token || FRONT.closed || FRONT.error ||
-       FRONT.owner==CAP.owner || hp_time()-CAP.tick[2]<120))return 0;
+       FRONT.owner==CAP.owner || hp_time()-CAP.tick[2]<96))return 0;
     if(count==3){
         volatile Shot *middle=&flights[(oldest+1)&3];
         if(!middle->owner || middle->owner==CAP.owner || middle->error)return 0;
@@ -205,6 +230,17 @@ static SPEED int fresh127(void){
 }
 static SPEED int follow(U app,U *e){
     U code=e[0];
+    /* Retire at the first UI turn after expiry, even without a free slot.
+       A delayed replay is rechecked separately, never extend the deadline. */
+    if(waiting==1 && !fresh127()){
+#ifdef WAITDIAG
+        wd_end(4,hp_time());
+#endif
+        waiting=0;
+#ifdef WAITDIAG
+        if(!count)wd_flush();
+#endif
+    }
     if(code==0x28000001){half125=hp_time();af_tick125=0;}
     if(code==REPLAY){
         e[0]=0;
@@ -278,6 +314,9 @@ static SPEED int follow(U app,U *e){
         wd_end(3,hp_time());
 #endif
         waiting=armed=pass=0;
+#ifdef WAITDIAG
+        if(!count && diag.used)wd_flush();
+#endif
     }
     return pass && count && count<4 && roll.status==ROLL_SAVING;
 }
@@ -287,7 +326,8 @@ static SPEED void dispatch(U app){
 #endif
     if(waiting==1 && fresh127() && (roll.status==ROLL_READY || available127())){
         U msg[]={REPLAY,0,0,0};
-        if(!hp_post((B*)app+0x144,msg,0)){waiting=2;return;}
+        if(!hp_post((B*)app+0x144,msg,0))waiting=2;
+        return; /* queue full: retry on another UI event while fresh */
     }
     waiting=armed=pass=0;
 }
@@ -346,7 +386,14 @@ SPEED U wait121(U e,U timeout){
 #endif
     U rc=FN(0x348468,U,U,U)(e,timeout);
 #ifdef WAITDIAG
-    if(wd)wd->end=CLOCK121;
+    if(wd){
+        U end=CLOCK121;
+        wd->end=end;
+        /* Parts 0..2 carry capture milestones. Later parts distinguish
+           time waiting for the HP signal from scheduler wake-up latency. */
+        if((wd->tag&65535)>=0x301 && notice121 && end-notice121<=end-t)
+            wd->tag|=elapsed121(end-notice121+1)<<16;
+    }
 #endif
     if(p)p->wait=elapsed121(CLOCK121-t);
     return rc;
@@ -730,6 +777,7 @@ static SPEED void complete120(U app,U code){
     if(code!=0x4000c000 || FRONT.error || !FRONT.final){
         blocked();waiting=pass=staged=0;return;
     }
+    /* Keep verified journal commit before reusing a freed slot. */
     if(count==1)apply_stage();
     if(!commit()){blocked();waiting=pass=staged=0;return;}
     FRONT.trace.phase[20]=CLOCK121;
@@ -787,7 +835,8 @@ SPEED void roll_dequeue(U app, U *event) {
     analog_ui_event(event);
     /* Registration may follow a tap. Retry on the UI task, never from
        the JPEG producer or a FileManager callback. */
-    if(waiting==1 && armed && available127())dispatch(app);
+    if(waiting==1 && ((armed && available127()) ||
+       (!count && roll.status==ROLL_READY)))dispatch(app);
 }
 
 /* Only HP's 5 MP planar frame with alternating Cb/Cr rows. */

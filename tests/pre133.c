@@ -1,3 +1,6 @@
+#ifndef LUMA_OFFSET
+#define LUMA_OFFSET 1
+#endif
 /* Offline decision probe. No calls into HP, no exposure or lens writes.
    Tick unit 1/240 s. Input is a fresh, packed 320x240 UYVY frame.
    mode=1 only if Live View idle, no shutter, save or UI operation.
@@ -37,7 +40,7 @@ int pre133(State *s,const B *im,U now,U mode,U result){
     region. Its coordinates are already motion compensated. */
  if(mode>1)score=(mode-2)*9;
  else for(int y=0;y<48;y++){
-  const B *p=im+(96+y)*640+136*2+1;
+  const B *p=im+(96+y)*640+136*2+LUMA_OFFSET;
   for(int x=0;x<48;x++,p+=2){
    if(x)score+=mag(*p-p[-2]);
    if(y)score+=mag(*p-p[-640]);

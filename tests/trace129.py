@@ -36,7 +36,13 @@ def check(fw,sym):
   u.reg_write(R,0);u.reg_write(PC,u.reg_read(LR))
  for addr in [0x2b00c0,0x348468,0x348400,0x2857c,0x2b0084]:
   u.hook_add(UC_HOOK_CODE,stub,None,E+addr,E+addr)
- for k in range(2):
+ def phase(cpu,pc,*_):
+  assert [cpu.reg_read(R+j) for j in range(4)]==[1,2,3,4]
+  cpu.reg_write(PC,cpu.reg_read(LR))
+ for site,target in [(0x1978ec,0x1980b4),(0x197930,0x2cade0),(0x197adc,0x197fb0)]:
+  u.hook_add(UC_HOOK_CODE,phase,None,E+target,E+target)
+  c.invoke(site,1,2,3,4)
+ for k in range(4):
   assert c.invoke(0x218840,base,256,ptr,size)==0
   assert get(u,size,'I')==1024
  c.jpeg();c.fire(0x4000c000,TOKEN)
@@ -44,6 +50,11 @@ def check(fw,sym):
  for k in range(2):
   data=struct.unpack_from('<I6H',raw,124+k*16)
   assert data==(1024,120,117,1,118+k*120,115+k*120,117),data
+ if 'diag' in sym:
+  from read_log129 import wait_records
+  events=list(wait_records(c.card[rb"B:\R141WAIT.BIN"]))
+  assert [x['capture_stage'] for x in events]==['still_setup','hp_2cade0','generator_setup',None],events
+  assert abs(events[3]['signal_to_resume_ms']-2000/struct.unpack_from('<I',raw,20)[0])<0.001
  assert c.state()[2]==1
  c.fail='telemetry'
  c.start_capture();c.jpeg();c.fire(0x4000c000,TOKEN)

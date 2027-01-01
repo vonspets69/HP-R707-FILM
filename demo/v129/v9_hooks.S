@@ -316,7 +316,7 @@ fn fast_af
  ldrne ip,=opt
  ldrbne ip,[ip,#2]
  cmp ip,#2
- subeq r0,r3,r3,lsr #4
+ subeq r0,r3,r3,lsr #5
  cmp r1,r0
  b fast_back
 .ltorg
@@ -856,7 +856,32 @@ eye_save138:
  b hp_focus138
 .ltorg
 
-/* HP LiveviewDisplayBuffer handoff. No frame reads, calls or I/O.
+/* Observe HP StillS2 calls at entry without altering their arguments. */
+.text
+.macro phase143 suffix,k,target
+fn phase_\suffix
+ push {r0-r3,ip,lr}
+ mov r0,#\k
+ bl mark143
+ pop {r0-r3,ip,lr}
+ b \target
+.endm
+phase143 a143,0,hp_a143
+phase143 b143,1,hp_b143
+phase143 c143,2,hp_c143
+
+/* Sample the two possible luma lanes while HP holds this slot.
+   No pointer survives the synchronous handoff. */
+fn lanes143
+ push {r0-r3,ip,lr}
+ mov r1,r0
+ ldr r0,[sp,#4]
+ bl measure143
+ str r0,[sp,#12]
+ pop {r0-r3,ip,lr}
+ b lanes_done143
+
+/* HP LiveviewDisplayBuffer handoff. No I/O.
    r0 = descriptor, sl = slot*4, r7 = producer offset. */
 .section .lv,"ax",%progbits
 .balign 4
@@ -889,7 +914,8 @@ fn lv140
  str r3,[r1,#36]
  ldr r3,[r0,#24]
  str r3,[r1,#40]
- ldr r3,[r0,#44]
+ b lanes143
+lanes_done143:
  str r3,[r1,#44]
  ldr r3,[r1]
  str r3,[r1,#48]
@@ -912,7 +938,7 @@ fn lv_copy140
  cmp r2,ip
  bxne lr
  str ip,[r0,#48]
- ldr r3,=0x3034564c
+ ldr r3,=0x3334564c
  str r3,[r0]
  bx lr
  .ltorg

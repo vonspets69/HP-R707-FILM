@@ -6,12 +6,43 @@ from probe_storage_budget import IMAGES
 from read_log129 import records
 
 def check(fw,sym):
+ retry143(fw,sym)
  for depth in (3,4):
   series(fw,sym,depth)
 
  series(fw,sym,4,True)
+ series(fw,sym,4,False,True)
 
-def series(fw,sym,depth,queued=False):
+def retry143(fw,sym):
+ class Congested(Camera):
+  def post(self,q,e,*args):
+   if get(self.u,e,'I')==0x46393139 and self.blocks:
+    self.blocks-=1
+    return 1
+   return super().post(q,e,*args)
+ for expire in (False,True):
+  c=Congested(fw,sym,{})
+  c.blocks=2
+  c.fire(OFF)
+  assert c.invoke('roll_load',6,1)
+  c.start_capture()
+  assert c.fire(model.PRESS)==0
+  c.fire(model.RELEASE)
+  c.jpeg()
+  c.queued.clear()
+  c.fire(0x4000c000,TOKEN)
+  assert get(c.u,sym['waiting'],'B')==1 and not c.queued
+  c.clock+=481 if expire else 1
+  c.fire(model.RELEASE)
+  if expire:
+   assert not c.queued and not get(c.u,sym['waiting'],'B')
+   assert len(records(c.card[rb'B:\R129LOG.BIN']))==1
+  else:
+   assert c.queued.pop(0)[0]==0x46393139
+   assert c.fire(0x46393139)==model.PRESS and c.fire(0x46393139)==0
+ print('Full UI queue retry, single replay and expiry with deferred flush OK')
+
+def series(fw,sym,depth,queued=False,fifth=False):
  for view in ('live','counter','blank'):
   c=Camera(fw,sym,{}); c.tick_rate=240
   c.fire(OFF)
@@ -30,7 +61,7 @@ def series(fw,sym,depth,queued=False):
    c.fire(0x28000001);c.fire(OFF);c.fire(0x28000001)
    assert not c.queued
   c.start_capture()
-  delay=60 if depth==3 else 120
+  delay=40 if depth==3 else 120
   c.clock+=delay
   c.fire(0x40002040)
   def interleave(self):
@@ -61,7 +92,7 @@ def series(fw,sym,depth,queued=False):
     self.clock+=10
     assert self.fire(model.PRESS)==0
     self.fire(model.RELEASE)
-   self.clock+=481
+   if not fifth:self.clock+=481
   code=textwrap.dedent(inspect.getsource(model.Bench.jpeg))
   ctx=dict(vars(model),interleave=interleave)
   exec(code.replace("u.mem_write(BLOCK, BODY)","interleave(self)\n    u.mem_write(BLOCK, BODY)"),ctx)
@@ -69,23 +100,39 @@ def series(fw,sym,depth,queued=False):
   c.fire(0x4000c000,TOKEN)
   assert not any(e[0]==0x46393139 for e in c.queued)
   code=code.replace("self.invoke(0x198090, GEN, E + 0x1C3674)","pass").replace("u.mem_write(GEN, bytes(0x10000))","pass")
-  for j in range(1,depth):
-   ctx.update(GEN=model.GEN+j*0x4000,TOKEN=TOKEN+j*0x100)
-   exec(code,ctx)
+  def promote(self):
+   assert self.queued.pop(0)[0]==0x46393139
+   assert self.fire(0x46393139)==model.PRESS
+   assert self.queued.pop(0)[0]==model.RELEASE
+   assert self.fire(model.STILL)==model.STILL
+   self.fire(model.RELEASE)
+   self.invoke(0x198090,model.GEN,E+0x1C3674)
+   self.clock+=120
+   self.fire(0x40002040)
+   if view!='live':
+    self.fire(OFF);self.invoke('analog_dark')
+   assert get(self.u,sym['count'],'I')==4
+  ctx.update(promote=promote)
+  for j in range(1,depth+fifth):
+   ctx.update(GEN=model.GEN+(j%4)*0x4000,TOKEN=TOKEN+j*0x100)
+   source=code
+   if fifth and j==1:
+    source=code.replace("u.mem_write(BLOCK, BODY)","self.fire(0x20000002)\n    promote(self)\n    u.mem_write(BLOCK, BODY)")
+   exec(source,ctx)
    ctx['jpeg'](c)
    c.fire(0x4000c000,TOKEN+j*0x100)
-   assert sum(e[0]==0x100000bf for e in c.queued)==int(j==depth-1 and view=='counter')
-  assert c.state()[2:]==(depth,1,1)
+   assert sum(e[0]==0x100000bf for e in c.queued)==int(j==depth+fifth-1 and view=='counter')
+  assert c.state()[2:]==(depth+fifth,1,1)
   log=records(c.card[rb'B:\R129LOG.BIN'])
-  assert [x['depth'] for x in log]==list(range(1,depth+1))
+  assert [x['depth'] for x in log]==list(range(1,depth+1))+[4]*fifth
   assert all(x['finder']==view for x in log), [x['finder'] for x in log]
-  assert bool(log[-1]["replayed"])==queued
-  assert log[-1]['coalesced']==4
+  assert bool(log[-1]["replayed"])==(queued or fifth)
+  assert log[depth-1]['coalesced']==4
   print(log[1]['ticks_per_sec'],log[1]['exposure_event_interval_ms'])
-  assert all(x['exposure_event_interval_ms']==1500 for x in log[1:])
+  assert all(x['exposure_event_interval_ms']==1500 for x in log[1:depth])
   c.reboot();c.fire(OFF)
-  assert c.state()[2:]==(depth,1,1)
-  print(view,depth,'queued' if queued else 'direct','independent files + expiry + coalescing + reboot OK')
+  assert c.state()[2:]==(depth+fifth,1,1)
+  print(view,depth+fifth,'queued' if queued or fifth else 'direct','independent files + expiry + coalescing + reboot OK')
 if __name__=='__main__':
  fw=next(BUILD.glob('*.fwi')).read_bytes()
  IMAGES[digest(fw)]='13.4'

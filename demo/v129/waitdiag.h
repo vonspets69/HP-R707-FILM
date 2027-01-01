@@ -7,7 +7,7 @@ typedef struct {U magic,hz,n,lost;Interval v[62];U last_seq,last_tick,reserved,c
 _Static_assert(sizeof(WaitPage)==1024,"two sectors");
 static WD_DATA struct {
     WaitPage page;
-    U rows[4][128],pos[4],used;
+    U rows[5][128],pos[5],used;
     volatile U jpeg,overflow;
     U requests,active;
 } diag;
@@ -39,7 +39,9 @@ static WD volatile Interval *wd_part(volatile Part *part,U tick){
         if(diag.jpeg>=48){diag.overflow++;return 0;}
         volatile Interval *p=&diag.page.v[diag.jpeg++];
         p->key=s->tick[1];p->start=tick;p->end=0;
-        p->tag=1|((off/sizeof(Part))<<8);
+        U k=off/sizeof(Part);
+        p->tag=1|(k<<8);
+        if(k<3)p->tag|=(U)split143[i][k]<<16;
         return p;
     }
     diag.overflow++;
@@ -60,7 +62,7 @@ static WD void wd_begin(U now){
 }
 static WD void wd_save(volatile U *w){
     U n=diag.used;
-    if(n>=4){diag.page.lost++;return;}
+    if(n>=5){diag.page.lost++;return;}
     for(U i=0;i<128;i++)diag.rows[n][i]=w[i];
     diag.pos[n]=ring121;diag.used=n+1;
     diag.page.hz=w[5];diag.page.last_seq=w[1];diag.page.last_tick=w[6];

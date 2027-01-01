@@ -31,7 +31,7 @@ def check(fw,sym):
             assert get(u,RESULT,"h")==9+ok
     for mode in range(5):
         put(u,sym["opt"]+2,"B",mode)
-        for val in (7900,9000,9500):
+        for val in (7900,9000,9500,9700,9800):
             u.reg_write(SP,STACK)
             u.reg_write(R+9,0)
             u.reg_write(R,8000)
@@ -39,7 +39,7 @@ def check(fw,sym):
             u.reg_write(R+3,10000)
             put(u,STACK+0x94,"I",0)
             run(u,E+0x2eac18+12,E+0x2eac30)
-            assert get(u,STACK+0x94,"I")==int(val<(9375 if mode==2 else 8000))
+            assert get(u,STACK+0x94,"I")==int(val<(9688 if mode==2 else 8000))
         for val in (9100,9200,9400):
             u.reg_write(SP,STACK)
             u.reg_write(R,9000)
