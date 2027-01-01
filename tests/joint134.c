@@ -89,6 +89,18 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
   s->miss=0;s->locked=0;
   return pre133(&s->af,0,now,0,0);
  }
+ /* Refresh the relative eye position from a local match. Keep the
+    primary sharpness score isolated and reject implausible geometry. */
+ if(gap && !s->af.active && !s->af.verify){
+  int alt[2]={s->xy[0]+s->other_x,s->xy[1]+s->other_y},unused;
+  if(search_eye(im,s->ref,alt,&unused,4)){
+   int w=alt[0]-s->xy[0],h=alt[1]-s->xy[1];
+   if(mag(w)>=32 && mag(w)<=88 && mag(h)<=12 && 6*mag(h)<=mag(w)
+      && mag(w-s->other_x)<=4 && mag(h-s->other_y)<=4){
+    s->other_x=w;s->other_y=h;
+   }
+  }
+ }
  s->miss=0;s->tracked=now;
  s->dx=predict(s->xy[0]-x);s->dy=predict(s->xy[1]-y);
  /* Do not hunt during fast movement across the frame. */

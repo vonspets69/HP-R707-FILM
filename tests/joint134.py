@@ -21,13 +21,13 @@ j,i=np.mgrid[:240,:320]
 def reset():
  global t
  t=0;u.mem_write(0x12000,bytes(512))
-def step(x=140,contrast=100,mode=1,result=0,center=False,dt=48,hide=0,tilt=0):
+def step(x=140,contrast=100,mode=1,result=0,center=False,dt=48,hide=0,tilt=0,spacing=60):
  global t
  t+=dt
  a=np.full((240,320),135,dtype='int32')
  if center:a+=((i//3+j//3)%2*2-1)*contrast//2
  elif x:
-  for cx in (x,x+60):
+  for cx in (x,x+spacing):
    if cx==hide:continue
    cy=90 if cx==x else 90+tilt
    a[(i-cx)**2+4*(j-cy)**2<63]+=80*contrast//100
@@ -129,3 +129,17 @@ for slope in (-8,8):
  assert not any(step(140,hide=140,tilt=slope) for _ in range(3))
  assert state()[:3]==(200,90+slope,1),state()
 print('Tilted eye handoff OK')
+
+# Follow a moving subject that turns and changes distance after acquisition.
+for direction in (-1,1):
+ reset()
+ assert not any(step(140) for _ in range(3))
+ for k in range(1,6):
+  x=140+3*k
+  assert not step(x,tilt=direction*2*k,spacing=60+2*k)
+  assert state()[:3]==(x,90,1),state()
+ for n in range(3):
+  assert not step(x,hide=x,tilt=direction*10,spacing=70)
+  target=(x,90,1) if n<2 else (x+70,90+direction*10,1)
+  assert state()[:3]==target,(n,state(),target)
+print('Moving subject with changing scale and tilt, confirmed handoff OK')

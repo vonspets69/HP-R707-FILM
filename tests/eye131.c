@@ -2,7 +2,7 @@
  * a manually seeded 16x16 luminance patch. No device or lens access. */
 typedef unsigned char B;
 static int mag(int x){return x<0?-x:x;}
-int eye131(const B *frame,const B *ref,int *xy,int *sharp){
+static int search_eye(const B *frame,const B *ref,int *xy,int *sharp,int radius){
     int x=xy[0],y=xy[1],sum=0,lo=255,hi=0;
     *sharp=0;
     if(x<8||x>312||y<8||y>232)return 0;
@@ -15,8 +15,8 @@ int eye131(const B *frame,const B *ref,int *xy,int *sharp){
     /* Scores >=4096 cannot win or invalidate a valid best <=3840
        with the required margin of 256. Reuse 15 columns on each shift. */
     int bx=x,by=y,best=4096,runner=4096;
-    int left=x<14?8:x-6,right=x>306?312:x+6;
-    for(int j=y-6;j<=y+6;j++){
+    int left=x-radius<8?8:x-radius,right=x+radius>312?312:x+radius;
+    for(int j=y-radius;j<=y+radius;j++){
         if(j<8||j>232)continue;
         const B *p=frame+640*(j-8)+2*(left-8)+1;
         int mean=0;
@@ -43,4 +43,8 @@ int eye131(const B *frame,const B *ref,int *xy,int *sharp){
     }
     xy[0]=bx;xy[1]=by;*sharp=g;
     return 1;
+}
+
+int eye131(const B *frame,const B *ref,int *xy,int *sharp){
+    return search_eye(frame,ref,xy,sharp,6);
 }
