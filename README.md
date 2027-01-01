@@ -1,12 +1,12 @@
 # HP R707 FILM · Fujifilm Edition
 
-![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v128/fuji.png)
+![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v129/fuji.png)
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.8.2 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.8.2/R707-FILM-v12.8.2-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.2) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.9 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.9/R707-FILM-v12.9-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.8.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.9 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,12 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-68f9b50e9143969935b96f07a7fb16b8180bab65ccd7110fa3717c845350762f
+ac407f7d15216347b82ed26cbc57996a2c09d8c017867f67afc909e702629612
 ```
+
+## v12.9 centered hourglass
+
+In Analog Mode a large white hourglass appears in the center of Live View and between the counter numbers while FILM is saving and cannot immediately forward another shot. It clears on the next repaint once the queue allows capture. The card may still be writing. The sand follows a half-second clock on redraw. Actual redraw cadence depends on HP's UI thread.
 
 ## v12.8.2 startup settings
 
@@ -63,15 +67,15 @@ Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, th
 
 The firmware works without an external recipe bank. To create the optional eight-recipe bank, run `python tests/films118.py` from a checkout in a directory without an existing `FILMS.BIN`. Place the generated file at the card root.
 
-## JPEG timing in v12.8
+## JPEG timing in v12.9
 
-`R128LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 12 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
+`R129LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 12 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
 
 The reader reports AF, HP exposure event, Retinex path, preview, FILM tables, spatial effects, JPEG command, journal and previous commit timings where available. Hardware sensor readout and physical shutter motion are not independently measured. An absent timestamp is not proof that a feature was off. Compare intervals within one uninterrupted session. Avoid mixing flash and non-flash shots.
 
 Two full-resolution v12.3 files had nine middle segments of approximately 256 encoded rows apiece despite variable byte sizes. The notification cadence near 500 ms is consistent with strip processing. A fixed delay remains unproven. HP buffer readiness checks remain intact.
 
-Read the log with `python tests/read_log128.py path/to/R128LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v128/) · [Build script](tests/build_v128.py) · [Release tests](tests/release_v128.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
+Read the log with `python tests/read_log129.py path/to/R129LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v129/) · [Build script](tests/build_v129.py) · [Release tests](tests/release_v129.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
 
 ## Desktop RAW tools
 

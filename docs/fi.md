@@ -1,10 +1,12 @@
 # R707 FILM
 
-## [FILM v12.8.2 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.8.2)
+## [FILM v12.9 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
-Versio 12.8.2 asettaa jokaisella käynnistyksellä näytön kirkkaudeksi High ja äänenvoimakkuudeksi Low myös silloin, kun kameraan on tallennettu muut arvot. Voit muuttaa niitä Setup-valikosta käytön aikana.
+Iso valkoinen tiimalasi näkyy Live View -näkymän ja laskurin keskellä, kun uusi laukaisu joutuu odottamaan tallennuksen aikana. Se poistuu seuraavalla näytön päivityksellä, kun jono sallii kuvauksen. Kortille kirjoittaminen voi vielä jatkua.
+
+Versio 12.9 asettaa jokaisella käynnistyksellä näytön kirkkaudeksi High ja äänenvoimakkuudeksi Low myös silloin, kun kameraan on tallennettu muut arvot. Voit muuttaa niitä Setup-valikosta käytön aikana.
 
 Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode päälle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid näyttää 3×3-ruudukon. Päiväysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveellä.
 
@@ -14,7 +16,7 @@ Yksittäiskuvauksessa voi olla kaksi kuvaa käsittelyssä ja yksi odottava pyynt
 
 V12.8:n testissä kuvien 193 ja 194 valotustapahtumien väli oli 1,892 sekuntia. Muut kuvavälit ylittivät kolme sekuntia. Yhdeksän Burst-kuvan lokissa oli kerrallaan yksi seurattu kuva.
 
-Kortin R128LOG.BIN säilyttää viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log128.py) tarkistaa tietueiden CRC-arvot.
+Kortin R129LOG.BIN säilyttää viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log129.py) tarkistaa tietueiden CRC-arvot.
 
 ## Aiempien versioiden tutkimus
 
