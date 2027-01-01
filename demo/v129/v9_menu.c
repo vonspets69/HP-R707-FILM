@@ -191,7 +191,7 @@ void toggle_mode(void){
         if(!(roll.frames?resume_recipe(r):roll_load(r,1))) failed=1;
     }
 }
-void finish_toggle(void){if(queued) toggle_mode();}
+__attribute__((section(".nav"))) void finish_toggle(void){if(queued) toggle_mode();}
 extern U hp_next_mode(U*),hp_prev_mode(U*);
 static U step(U *head,U reverse){
     U id=*(U*)head[5];

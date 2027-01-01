@@ -414,12 +414,8 @@ def check(fw, sym):
         put(u, sym["roll"] + 7, "B", 2)
         call(u, sym["analog_paint"] - E, WIN)
         busy = save(u, "saving.png")
-        assert busy.crop((80,80,126,198)).histogram()[140]>600
-        assert busy.getpixel((178,64))==140
-        assert busy.getpixel((178,176))==140
-        assert set(busy.getdata())=={140,16}
-        assert first.getpixel((178, 219)) == 16
-        assert get(u, sym["painted"], "I") == b.clock
+        assert set(busy.getdata())=={16}
+        assert get(u,sym["painted"],"I")==0
         put(u, sym["roll"] + 7, "B", READY)
         assert first.crop((0, 79, 358, 199)).histogram()[140] > 1500
 
@@ -489,8 +485,10 @@ def check(fw, sym):
         assert bytes(u.mem_read(0x28000,160))==before
         put(u,sym["roll"]+7,"B",READY)
         put(u,sym["peek132"],"I",1)
+        put(u,sym["until132"],"I",c.clock+480)
         c.invoke("analog_timed")
         assert words(u,0x28000,"4I")==(0x40002001,get(u,sym["show"],"I"),2,0x4639524C)
+        assert get(u,0x28080,"I")==c.clock+200
         put(u,sym["peek132"],"I",0)
         print("No counter timer during save, dark preview timeout OK")
         put(u,sym["until132"],"I",c.clock+480)

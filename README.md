@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.2 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.2/R707-FILM-v13.2-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.2) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.3 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.3/R707-FILM-v13.3-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.3) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.3 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-a9a8cef2ca077c043299f63d7cdcad444141c6d3f462b2566309ff4c0ea5d106
+3d29f76b8b6680f8e6c59a005f8109d801e1782acc82825f797bbf596c6524ec
 ```
+
+## v13.3 SPEED
+
+In Analog Mode while ready, tap Movie once to see the current film. Tap again within two seconds to cycle. Each tap restarts the interval. The dark finder briefly shows the counter. Live View displays the film name on redraw. The previous view resumes after the interval.
+
+A queued shot takes priority over reopening the counter. During saves, counter redraws clear the window and skip labels, numbers and histogram. Simulated three-shot sequences passed in all finder modes. Matching the speed of the dark finder is a hardware test goal. Pre-AF and Eye AF remain standalone ARM experiments.
 
 ## v13.2 counter and film button
 

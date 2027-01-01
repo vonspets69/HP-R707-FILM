@@ -43,7 +43,8 @@ static RAM volatile Shot flights[3];
 static volatile U oldest,writing,capturing;
 
 static U count,pass,stamp,replay_stamp;
-static B armed,waiting;
+static B armed;
+B waiting;
 static volatile B releases130;
 /* Protect one extra complete tap during a save. Limit extra queue use
    even when the UI task cannot consume any further events. */
@@ -204,6 +205,7 @@ static SPEED int follow(U app,U *e){
             }
         }
         waiting=0;
+        if(!count && !e[0] && roll.status==ROLL_READY)analog_feedback();
         return 0;
     }
     if(code==0x20000002 && count)armed=1;
@@ -697,8 +699,9 @@ static SPEED void complete120(U app,U code){
     }
     previous_commit=hp_time()-FRONT.tick[7];
     finish_toggle();
-    dispatch(app);
-    if(roll.active) analog_feedback();
+    /* Keep an already posted S2 ahead of any counter window. */
+    if(waiting!=2)dispatch(app);
+    if(roll.active && !waiting)analog_feedback();
 }
 /* Runs after dequeue and before HP takes the UI lock. No card calls from a
  * key callback or FileManager lock. Never swallow a key-up or HP error. */

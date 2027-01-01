@@ -28,7 +28,8 @@ extern int hp_timer(U*,const U*,U);
 #define ROOT SLOT(0x834d274)
 extern U quick_request;
 static U live,shooting;
-static U epoch,show,pending,display_off,share,blink;
+static U epoch,show,pending,display_off,share;
+extern B waiting;
 static U blank129, finder129, print_down129;
 static U held132,peek132,until132,leaving132;
 #define PRINT_DOWN 0x28000036u
@@ -83,7 +84,7 @@ __attribute__((section(".extra"))) int review_timer(U *table,const U *e,U durati
     return hp_timer(table,e,duration);
 }
 __attribute__((section(".speed"),noinline)) static void publish(void){
-    if (leaving132 || roll.status==ROLL_SAVING || blank129 || live || !pending || display_off!=1 || !roll.active || !ROOT) return;
+    if (waiting || leaving132 || roll.status==ROLL_SAVING || blank129 || live || !pending || display_off!=1 || !roll.active || !ROOT) return;
 
     U event[]={STATUS,OFF,0,MAGIC};
     if(!hp_post(ROOT+0x144,event,0)){
@@ -100,8 +101,10 @@ __attribute__((section(".movie"))) void movie132(U *e){
     U repeat=held132;
     held132=down;
     if(!down || repeat || !finder129 || !roll.active || roll.status!=ROLL_READY)return;
-    dial132();
-    if(live){until132=hp_time()+480;return;}
+    U now=hp_time();
+    if(until132 && (int)(until132-now)>0)dial132();
+    until132=now+480;
+    if(live)return;
     if(blank129){blank129=0;peek132=display_off=1;}
     if(show){
         e[0]=TIMEOUT;
@@ -109,8 +112,9 @@ __attribute__((section(".movie"))) void movie132(U *e){
     }else analog_feedback();
 }
 void analog_ui_event(U *e){
-    if(peek132 && (e[0]==LIVE || e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]==0x28000001 || e[0]==0x28000002)){
-        peek132=0;blank129=1;
+    if(e[0]==LIVE || e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]==0x28000001 || e[0]==0x28000002){
+        until132=0;
+        if(peek132){peek132=0;blank129=1;}
     }
     /* HP STATUS exits through OFF and requeues S1. Keep that OFF
        from immediately pushing another STATUS in front of the shutter. */
@@ -137,19 +141,24 @@ void analog_ui_event(U *e){
         /* OFF is authoritative even when HP skips dark_entry on return
            from playback, Setup or a capture. Queue only one status window. */
         if(!roll.active || blank129){pending=display_off=share=0;return;}
+        /* Save the return destination without posting STATUS mid-series. */
+        if(leaving132 || waiting || roll.status==ROLL_SAVING){display_off=1;pending=0;return;}
         if(display_off!=2){display_off=1;pending=1;}
         publish();
         return;
     }
     if(code==STATUS && e[3]==MAGIC){
-        if(leaving132 || roll.status==ROLL_SAVING || blank129 || live || !roll.active || display_off!=2) {e[0]=0;return;}
+        if(waiting || leaving132 || roll.status==ROLL_SAVING || blank129 || live || !roll.active || display_off!=2) {e[0]=0;return;}
         pending=0;
         show=++epoch;
         display_off=0;
 
         return;
     }
-    if(code==TIMEOUT && e[3]==MAGIC && (!show || show!=e[1])){e[0]=0;return;}
+    if(code==TIMEOUT && e[3]==MAGIC){
+        extern void end_dial(U*);
+        end_dial(e);return;
+    }
     if(!roll.active){show=pending=display_off=share=0;return;}
     /* The early image can arrive while StillS2 is waiting for DONE.
      * Its timeout would synthesize DONE. Advance only after HP enters
@@ -162,12 +171,7 @@ void analog_ui_event(U *e){
     }
     if(code==0x40002040 && roll.status==ROLL_SAVING && !exposure){
         exposure=hp_time();
-        blink=0;
-        analog_feedback();
-    }
-    if(code==TIMEOUT && e[3]==MAGIC && e[2]){
-        if(e[2]==2 && peek132){blank129=1;peek132=show=pending=0;return;}
-        e[0]=0;return;
+        /* No UI request on the exposure path. */
     }
     /* A short Share tap from the dark shooting screen checks the roll.
      * Replay the original press/release pair for a hold. */
@@ -205,11 +209,25 @@ void analog_ui_event(U *e){
     }
 }
 __attribute__((section(".speed"))) void analog_timed(void){
-    if(!show || !peek132 || !ROOT || roll.status!=ROLL_READY)return;
+    if(!show || peek132!=1 || !ROOT || roll.status!=ROLL_READY)return;
     U event[]={TIMEOUT,show,2,MAGIC};
     U *timers=*(U**)(ROOT+0x218);
-    if(timers && hp_timer(timers,event,1800))return;
+    int left=until132-hp_time();
+    if(timers && left>0 && hp_timer(timers,event,(left*1000u+239)/240)){peek132=2;return;}
+    /* No free timer: close once instead of spinning on the UI queue. */
+    until132=0;
     hp_post(ROOT+0x144,event,0);
+}
+/* The previous window may own the one HP timeout slot. Recheck
+   the current deadline before returning to the dark finder. */
+__attribute__((section(".banner"))) void end_dial(U *e){
+    if(show && peek132 && e[2]==2){
+        if((int)(until132-hp_time())<=0){
+            blank129=1;peek132=show=pending=0;return;
+        }
+        peek132=1;analog_timed();
+    }
+    e[0]=0;
 }
 /* Actual numeric segments match the approved 120 px high layout. */
 static const B masks[]={63,6,91,79,102,109,125,7,127,111};
@@ -265,22 +283,21 @@ __attribute__((section(".speed"))) void analog_paint(B *w){
     hp_invalidate(dev,r);
     hp_begin(dev,w);
     hp_horizontal(dev,0,357,0,16,240);
+    /* A late counter repaint only clears the old window. */
+    if(leaving132 || waiting || roll.status==ROLL_SAVING){hp_finish(dev);return;}
     label(w,(const H*)u"FUJIFILM Analog Mode",1);
     U id=roll.recipe&255;
     if(id>=3 && id<=15) label(w,((const H**)0x809ccb4)[id],26);
     if(roll.status==ROLL_CHECK) label(w,(const H*)u"CHECK ROLL",112);
     else {
-        U busy=roll.status==ROLL_SAVING;
-        int glass=busy129();
-        number(dev,glass?62:80,roll.shots+busy);
+        number(dev,80,roll.shots);
         if(remaining==~0u) hp_horizontal(dev,257,295,136,140,6);
-        else number(dev,glass?296:276,remaining-(busy && remaining));
-        if(!glass)for(int i=0;i<104;i++) hp_horizontal(dev,188-i/5,195-i/5,87+i,140,1);
+        else number(dev,276,remaining);
+        for(int i=0;i<104;i++) hp_horizontal(dev,188-i/5,195-i/5,87+i,140,1);
     }
     plot_hist(dev);
-    if(busy129())glass129(dev);
     hp_finish(dev);
-    if(roll.status==ROLL_SAVING && !painted) painted=hp_time();
+
 }
 
 /* One white glyph, centered on the 358x240 viewport. HP line primitives

@@ -17,6 +17,12 @@ def check(fw,sym):
    c.fire(OFF)
    if view=='blank':
     c.fire(0x28000036);c.fire(0x20000036)
+  if view=='counter':
+   c.event=c.queued.pop()
+   c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+   assert get(c.u,sym['show'],'I')
+   c.fire(0x28000001);c.fire(OFF);c.fire(0x28000001)
+   assert not c.queued
   c.start_capture()
   c.clock+=120
   c.fire(0x40002040)
@@ -29,6 +35,9 @@ def check(fw,sym):
     self.invoke(0x198090,model.GEN+j*0x4000,E+0x1C3674)
     self.clock+=120
     self.fire(0x40002040)
+    if view!='live':
+     self.fire(OFF);self.invoke('analog_dark')
+     assert not self.queued
    assert get(self.u,sym['count'],'I')==3
    assert self.invoke('busy129')
    for _ in range(5):
@@ -48,6 +57,7 @@ def check(fw,sym):
    exec(code,ctx)
    ctx['jpeg'](c)
    c.fire(0x4000c000,TOKEN+j*0x100)
+   assert sum(e[0]==0x100000bf for e in c.queued)==int(j==2 and view=='counter')
   assert c.state()[2:]==(3,1,1)
   log=records(c.card[rb'B:\R129LOG.BIN'])
   assert [x['depth'] for x in log]==[1,2,3]

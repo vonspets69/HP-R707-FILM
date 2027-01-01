@@ -31,7 +31,11 @@ def check(fw,sym):
         assert not c.fire(PRESS+46)
         assert not c.fire(RELEASE+46)
         return r
+    assert tap()==0 and c.state()[0]&255==5
+    c.clock+=480
+    assert tap()==0 and c.state()[0]&255==5
     for f in [6,3,4,7,8,9,10,11,12,13,14,15,5]:
+        c.clock+=479
         assert tap()==0
         assert c.state()[0]&255==f and get(c.u,model.CURRENT,'I')==c.state()[0]
         assert get(c.u,sym['until132'],'I')==c.clock+480
@@ -40,6 +44,11 @@ def check(fw,sym):
     c.fire(OFF)
     c.event=c.queued.pop()
     c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    assert tap()==0x40002001 and c.state()[0]&255==5
+    c.fire(OFF)
+    c.event=c.queued.pop()
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    c.clock+=240
     assert tap()==0x40002001 and c.state()[0]&255==6
     c.fire(OFF)
     c.event=c.queued.pop()
@@ -47,9 +56,16 @@ def check(fw,sym):
     c.fire(PRESS+54);c.fire(RELEASE+54);c.fire(OFF)
     assert c.invoke('finder131')==3
     tap()
+    assert c.state()[0]&255==6
+    c.event=c.queued.pop()
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    c.clock+=300
+    assert tap()==0x40002001
+    c.fire(OFF)
     assert c.state()[0]&255==3
     c.event=c.queued.pop()
     c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    c.clock+=480
     c.event=(0x40002001,get(c.u,sym['show'],'I'),2,0x4639524c)
     c.invoke(0x1bcf64,model.ROOT,model.EVENT)
     c.fire(OFF)
@@ -81,6 +97,20 @@ def check(fw,sym):
         c.fire(0x4000c000,model.TOKEN)
         assert [x[0] for x in c.queued].count(0x100000bf)==1,c.queued
         assert c.state()[2:]==(1,1,1)
+    # Pending S2 must be the only new request when a writer completes.
+    c=Camera(fw,sym,{})
+    c.fire(OFF)
+    assert c.invoke('roll_load',5,1)
+    c.start_capture()
+    c.fire(OFF)
+    assert c.fire(PRESS+2)==0
+    c.fire(RELEASE+2)
+    c.jpeg()
+    c.fire(0x4000c000,model.TOKEN)
+    assert [e[0] for e in c.queued if e[0] in (0x46393139,0x100000bf)]==[0x46393139]
+    c.clock+=481
+    assert not c.fire(0x46393139)
+    assert [e[0] for e in c.queued].count(0x100000bf)==1
     print("Counter exit on first S1 or direct S2, save without STATUS, one counter on completion OK")
 if __name__=='__main__':
     from elftools.elf.elffile import ELFFile

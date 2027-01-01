@@ -45,7 +45,8 @@ for reason in ['shutter','loss','success']:
  reset()
  for x in range(130,141,2):
   assert step(x)==0
-  assert state()[0:3]==(x,90,1),state()
+  if x==130:assert not state()[2]
+  else:assert state()[0:3]==(x,90,1),state()
  seq=[step(140,55) for _ in range(4)]
  assert seq==[0,0,0,1],(seq,state())
  if reason=='success':
@@ -56,6 +57,7 @@ for reason in ['shutter','loss','success']:
   assert (step(mode=0) if reason=='shutter' else step(0))==-1
   assert not state()[2]
   assert not any(step(0) for _ in range(5))
+  assert not step(140) and not state()[2]
   assert not step(140) and state()[2]==1
  print(reason,'OK')
 reset()
@@ -63,3 +65,13 @@ assert not any(step(center=True) for _ in range(5))
 assert not state()[2]
 assert [step(center=True,contrast=50) for _ in range(4)]==[0,0,0,1]
 print('Center fallback OK. Linked ARM bytes',len(code))
+
+reset()
+assert step(130)==0 and step(170)==0 and not state()[2]
+assert not step(0) and not state()[2]
+assert not any(step(130) for _ in range(6))
+assert state()[2]
+assert not any(step(x,55) for x in range(135,166,5))
+assert state()[2] and state()[0]==165
+assert [step(165,55) for _ in range(4)]==[0,0,0,1]
+print("Transient pair, subject switch, fast motion and reacquisition OK")
