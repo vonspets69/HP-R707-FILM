@@ -1,42 +1,44 @@
 # R707 FILM
 
-## [FILM v13.9.3 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.3)
+## [FILM v13.9.4 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.4)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
-v13.9.3 mittaa Live View -kuvapuskurin ominaisuuksia. Valitse Analog Mode On ja ota Live View -tilassa kaksi kuvaa muutaman sekunnin v‰lein. Mittaustiedot tallentuvat R94FILMA.DAT- ja R94FILMB.DAT-tiedostoihin. Tarkennusta ohjaa edelleen HP.
+v13.9.4 vaihtaa Analog-tilassa takasein√§n oikean yl√§painikkeen toiminnoksi Auto Play On/Off. On n√§ytt√§√§ juuri otetun kuvan. Oletusarvo Off ohittaa esikatselun. Asetus tallentuu seuraavan lokip√§ivityksen yhteydess√§. Kirjekuori avaa koko Fujifilm-valikon.
 
-v13.9.2 avaa kuvaustilassa kirjekuoripainikkeella koko Fujifilm-valikon. Analog-tilassa Display avaa pikavalikon. Filmin vaihto pyyt‰‰ Live View -esikatselun uudelleenk‰ynnistyst‰ myˆs valikosta palatessa. Kameratesti on viel‰ tekem‰tt‰.
+v13.9.3 mittaa Live View -kuvapuskurin ominaisuuksia. Valitse Analog Mode On ja ota Live View -tilassa kaksi kuvaa muutaman sekunnin v√§lein. Mittaustiedot tallentuvat R94FILMA.DAT- ja R94FILMB.DAT-tiedostoihin. Tarkennusta ohjaa edelleen HP.
 
-v13.9.1 ottaa uuden tarkennuskehyksen k‰yttˆˆn myˆs tavallisessa kuvaustilassa. AF-mittaus vaatii edelleen Analog Mode On -asetuksen ja kaksi tallennettua kuvaa. Silm‰ntunnistus on erillinen emulaatiokoe.
+v13.9.2 avaa kuvaustilassa kirjekuoripainikkeella koko Fujifilm-valikon. Analog-tilassa Display avaa pikavalikon. Filmin vaihto pyyt√§√§ Live View -esikatselun uudelleenk√§ynnistyst√§ my√∂s valikosta palatessa. Kameratesti on viel√§ tekem√§tt√§.
 
-v13.9 ohittaa MODE-painikkeen Fujifilm Analog Modessa. Tilan saa pois valikosta. Play-taustan ja HP:n 15 esittelykuvan tilalla on valkoinen teksti mustalla pohjalla. Videonapilla voi edelleen vaihtaa filmi‰. AF-mittaus on mukana. Kamera ei viel‰ tunnista silmi‰.
+v13.9.1 ottaa uuden tarkennuskehyksen k√§ytt√∂√∂n my√∂s tavallisessa kuvaustilassa. AF-mittaus vaatii edelleen Analog Mode On -asetuksen ja kaksi tallennettua kuvaa. Silm√§ntunnistus on erillinen emulaatiokoe.
 
-v13.8 on tarkennuksen mittausversio. HP:n oma tarkennus toimii kuten ennen. Kamera ei viel‰ tunnista silmi‰. Kytke Analog Mode ja Live View. Ota yksi kuva ja odota tallennuksen loppuun. Paina laukaisin puoliv‰liin ja vapauta kolmesti. Ota toinen kuva. Odota tallennuksen valmistumista ennen USB-yhteytt‰. Mittaukset ovat tiedostoissa R94FILMA.DAT ja R94FILMB.DAT.
+v13.9 ohittaa MODE-painikkeen Fujifilm Analog Modessa. Tilan saa pois valikosta. Play-taustan ja HP:n 15 esittelykuvan tilalla on valkoinen teksti mustalla pohjalla. Videonapilla voi edelleen vaihtaa filmi√§. AF-mittaus on mukana. Kamera ei viel√§ tunnista silmi√§.
 
-v13.7 n‰ytt‰‰ vasemmalla HP:n kuvam‰‰r‰n ja oikealla arvioidun kokonaism‰‰r‰n valitulla laadulla. OK avaa laskurista kuvausvalikon. Laskurin oma piirto ei en‰‰ tyhjenn‰ ruutua tallennuksen aikana. HP voi silti piilottaa sen kuvatessa. Kameratesti on kesken.
+v13.8 on tarkennuksen mittausversio. HP:n oma tarkennus toimii kuten ennen. Kamera ei viel√§ tunnista silmi√§. Kytke Analog Mode ja Live View. Ota yksi kuva ja odota tallennuksen loppuun. Paina laukaisin puoliv√§liin ja vapauta kolmesti. Ota toinen kuva. Odota tallennuksen valmistumista ennen USB-yhteytt√§. Mittaukset ovat tiedostoissa R94FILMA.DAT ja R94FILMB.DAT.
 
-v13.6 pyyt‰‰ kameraa k‰ynnist‰m‰‰n esikatselun uudelleen videonapilla tehdyn filminvaihdon j‰lkeen. Valitse Live Preview On ja vaihda Acrosista Velviaan. Tarkista kahden sekunnin kuluttua, palaavatko v‰rit. Kameratesti on kesken.
+v13.7 n√§ytt√§√§ vasemmalla HP:n kuvam√§√§r√§n ja oikealla arvioidun kokonaism√§√§r√§n valitulla laadulla. OK avaa laskurista kuvausvalikon. Laskurin oma piirto ei en√§√§ tyhjenn√§ ruutua tallennuksen aikana. HP voi silti piilottaa sen kuvatessa. Kameratesti on kesken.
 
-v13.5 avaa Live View'ssa videonapista HP:n tilaikkunan, jossa n‰kyy nykyinen filmi. Uusi painallus kahden sekunnin sis‰ll‰ vaihtaa filmi‰. Live View palautuu kahden sekunnin kuluttua viimeisest‰ painalluksesta. Silm‰nseuranta on erillinen emulaatiokoe.
+v13.6 pyyt√§√§ kameraa k√§ynnist√§m√§√§n esikatselun uudelleen videonapilla tehdyn filminvaihdon j√§lkeen. Valitse Live Preview On ja vaihda Acrosista Velviaan. Tarkista kahden sekunnin kuluttua, palaavatko v√§rit. Kameratesti on kesken.
 
-v13.4:n kameratestin nopeimman kolmikon kuvav‰lit olivat 1,86 ja 2,88 sekuntia. Seuraavaan kuvaan kului 16,59 sekuntia.
+v13.5 avaa Live View'ssa videonapista HP:n tilaikkunan, jossa n√§kyy nykyinen filmi. Uusi painallus kahden sekunnin sis√§ll√§ vaihtaa filmi√§. Live View palautuu kahden sekunnin kuluttua viimeisest√§ painalluksesta. Silm√§nseuranta on erillinen emulaatiokoe.
 
-v13.4 seuraa enint‰‰n nelj‰‰ keskener‰ist‰ yksitt‰iskuvaa. Kamera voi hyv‰ksy‰ nelj‰nnen laukaisun jo ensimm‰isen kuvan tallentuessa. Kaikki kolme n‰yttˆtilaa l‰p‰isiv‰t emulaatiotestin. Alle kolmen sekunnin kuvav‰lit ja toiminnan vakaus pit‰‰ viel‰ varmistaa kameralla. K‰yt‰ yksitt‰iskuvausta ilman salamaa. Pre-AF ja silm‰nseuranta ovat erillisi‰ ARM-kokeita.
+v13.4:n kameratestin nopeimman kolmikon kuvav√§lit olivat 1,86 ja 2,88 sekuntia. Seuraavaan kuvaan kului 16,59 sekuntia.
 
-v13.3 n‰ytt‰‰ ensimm‰isell‰ videonapin painalluksella nykyisen filmin. Seuraava painallus kahden sekunnin sis‰ll‰ vaihtaa filmi‰. Edellinen n‰yttˆtila palautuu kahden sekunnin kuluttua viimeisest‰ painalluksesta. Toiminto on k‰ytˆss‰ Analog Modessa kuvausvalmiina.
+v13.4 seuraa enint√§√§n nelj√§√§ keskener√§ist√§ yksitt√§iskuvaa. Kamera voi hyv√§ksy√§ nelj√§nnen laukaisun jo ensimm√§isen kuvan tallentuessa. Kaikki kolme n√§ytt√∂tilaa l√§p√§isiv√§t emulaatiotestin. Alle kolmen sekunnin kuvav√§lit ja toiminnan vakaus pit√§√§ viel√§ varmistaa kameralla. K√§yt√§ yksitt√§iskuvausta ilman salamaa. Pre-AF ja silm√§nseuranta ovat erillisi√§ ARM-kokeita.
 
-Odottava laukaisu saa etusijan laskurin avaamiseen n‰hden. Laskurin piirt‰minen keskeytyy tallennuksen ajaksi. Nopeus on viel‰ mitattava kamerassa. Pre-AF ja Eye AF ovat erillisi‰ ARM-kokeita.
+v13.3 n√§ytt√§√§ ensimm√§isell√§ videonapin painalluksella nykyisen filmin. Seuraava painallus kahden sekunnin sis√§ll√§ vaihtaa filmi√§. Edellinen n√§ytt√∂tila palautuu kahden sekunnin kuluttua viimeisest√§ painalluksesta. Toiminto on k√§yt√∂ss√§ Analog Modessa kuvausvalmiina.
+
+Odottava laukaisu saa etusijan laskurin avaamiseen n√§hden. Laskurin piirt√§minen keskeytyy tallennuksen ajaksi. Nopeus on viel√§ mitattava kamerassa. Pre-AF ja Eye AF ovat erillisi√§ ARM-kokeita.
 
 ## Aiemmat versiot
 
-v13.1 jumittui laskurin‰kym‰ss‰ ensimm‰isell‰ laukaisulla. v13.2 est‰‰ laskurin avaamisen uudelleen laukaisusta poistumisen ja tallennuksen aikana. Korjaus on kokeellinen.
+v13.1 jumittui laskurin√§kym√§ss√§ ensimm√§isell√§ laukaisulla. v13.2 est√§√§ laskurin avaamisen uudelleen laukaisusta poistumisen ja tallennuksen aikana. Korjaus on kokeellinen.
 
-Analog Modessa kameran p‰‰ll‰ oleva videonappi vaihtaa seuraavaan filmiin kuvausvalmiina. Filmin nimi n‰kyy Live View -n‰kym‰n uudelleenpiirrossa ja laskurissa. Pime‰ss‰ tilassa laskuri avautuu hetkeksi.
+Analog Modessa kameran p√§√§ll√§ oleva videonappi vaihtaa seuraavaan filmiin kuvausvalmiina. Filmin nimi n√§kyy Live View -n√§kym√§n uudelleenpiirrossa ja laskurissa. Pime√§ss√§ tilassa laskuri avautuu hetkeksi.
 
-v13.1 seuraa enint‰‰n kolmea keskener‰ist‰ yksitt‰iskuvaa. Kamera ratkaisee, milloin uusi laukaisu onnistuu. R129LOG.BIN kirjaa valitun n‰yttˆtilan ja alle 250 ms sis‰ll‰ yhdistetyt jonopainallukset. Niihin voi kuulua aitoja nopeita painalluksia. Kolmen kuvan nopeus on viel‰ mitattava kameralla. Eye AF on erillinen ARM-koe.
+v13.1 seuraa enint√§√§n kolmea keskener√§ist√§ yksitt√§iskuvaa. Kamera ratkaisee, milloin uusi laukaisu onnistuu. R129LOG.BIN kirjaa valitun n√§ytt√∂tilan ja alle 250 ms sis√§ll√§ yhdistetyt jonopainallukset. Niihin voi kuulua aitoja nopeita painalluksia. Kolmen kuvan nopeus on viel√§ mitattava kameralla. Eye AF on erillinen ARM-koe.
 
-Analog Mode suojaa tallennuksen aikana kahta ensimm‰ist‰ puolipainalluksen vapautusta HP:n tapahtumien yhdist‰miselt‰. Viimeisin odottava painallus s‰ilyy enint‰‰n kaksi sekuntia. Se ei en‰‰ muuta v‰litetyn laukaisun aikaleimaa. Alle kolmen sekunnin kuvav‰li on kameratestin tavoite. Silm‰nseuranta on erillinen tietokonekoe.
+Analog Mode suojaa tallennuksen aikana kahta ensimm√§ist√§ puolipainalluksen vapautusta HP:n tapahtumien yhdist√§miselt√§. Viimeisin odottava painallus s√§ilyy enint√§√§n kaksi sekuntia. Se ei en√§√§ muuta v√§litetyn laukaisun aikaleimaa. Alle kolmen sekunnin kuvav√§li on kameratestin tavoite. Silm√§nseuranta on erillinen tietokonekoe.
 
 Filmilistan alussa ovat Acros ja Velvia 100. Tallennettu filmivalinta ja reseptit s√§ilyv√§t.
 

@@ -76,6 +76,9 @@ fn review_a
  ldr ip,=roll
  ldrb ip,[ip,#6]
  cmp ip,#0
+ ldrne ip,=nav
+ ldrbne ip,[ip,#9]
+ cmpne ip,#1
  bne hp_skip_a
  ldr sl,[r4,#8]
  b hp_keep_a
@@ -83,6 +86,9 @@ fn review_b
  ldr ip,=roll
  ldrb ip,[ip,#6]
  cmp ip,#0
+ ldrne ip,=nav
+ ldrbne ip,[ip,#9]
+ cmpne ip,#1
  bne hp_skip_b
  ldr sl,[r4,#12]
  b hp_keep_b

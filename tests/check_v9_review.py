@@ -264,6 +264,14 @@ def check(fw, sym):
             for early in (True, False):
                 for path in ("direct", "empty", "failed", "copy"):
                     preview(early, path, hidden)
+        if "auto_key" in sym:
+            put(u,sym["roll"]+6,"B",1)
+            for value in (1,0):
+                put(u,sym["nav"]+9,"B",value)
+                for early in (True,False):
+                    for path in ("direct","empty","failed","copy"):
+                        preview(early,path,not value)
+            print("Analog Auto Play On/Off, HP timers, cleanup and four buffer paths OK")
         repeat()
         reset()
         fire(ERROR, 0x100000F3, OFF_ID, 0x2F, 0)

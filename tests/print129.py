@@ -53,3 +53,30 @@ def check(fw,sym):
     c.fire(live);tap(PRESS+7,RELEASE+7);c.fire(OFF)
     assert not c.queued
     print("Print key 54: finder cycle, bounce, delayed status, menus, dock and Analog Off OK")
+
+    c=Camera(fw,sym,{})
+    c.fire(OFF)
+    assert c.invoke('roll_load',5,1)
+    c.fire(live)
+    def value():return get(c.u,sym['nav']+9,'B')
+    assert not value()
+    for setting in (1,0,1):
+        assert c.fire(PRESS+7)==0x100000bf
+        assert not c.fire(PRESS+7) and not c.fire(RELEASE+7)
+        assert value()==setting and c.state()[0]&255==5
+        c.clock+=480
+        c.event=(0x40002001,get(c.u,sym['show'],'I'),2,0x4639524c)
+        c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+        assert c.fire(live)==live
+    assert c.fire(PRESS+6)==0x10000060
+    assert c.fire(PRESS+7)==PRESS+7 and c.fire(RELEASE+7)==RELEASE+7
+    assert value()==1
+    c.fire(live)
+    tap(PRESS+7,RELEASE+7)
+    assert value()==1
+    c.fire(OFF)
+    c.event=c.queued.pop()
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    assert c.fire(PRESS+7)==0x40002001
+    assert not c.fire(RELEASE+7) and not value()
+    print('Display toggles once, counter and Live View, Share and Print isolated OK')

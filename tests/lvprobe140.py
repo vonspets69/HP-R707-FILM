@@ -19,7 +19,7 @@ def check(fw,sym):
     prepare(u)
     stats=sym['lvstat140']
     assert sym['lv140']==E+0x56c58 and stats+52==E+0x56d58
-    assert not any(fw[stats-E:0x5ade0])
+    assert not any(fw[stats-E:0x56d58]) and not any(fw[0x57558:0x5ade0])
     u.mem_protect(stats&~4095,4096,7)
     objs=[0x24000,0x25000,0x26000]
     # Intentionally unmapped. Even a single pixel read fails the test.

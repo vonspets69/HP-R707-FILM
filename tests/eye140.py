@@ -1,14 +1,14 @@
-'Verify a RAM-only Eye AF candidate at the reclaimed v13.9.3 application address.'
+'Verify a RAM-only Eye AF candidate at the reclaimed v13.9.4 application address.'
 from build_v129 import BUILD,digest
 from probe_af_ae import *
 from elftools.elf.elffile import ELFFile
 import os,subprocess
 import numpy as np
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-sha='b16ff0020681e66cabf12b175a36e22437874adf1986d83f07fecb33d03417fb'
+sha='cb60be76ecae89fd585c55ebf409be84c9e307b408e0806855c9ac098954e65b'
 assert digest(fw)==sha
-IMAGES[sha]='13.9.3'
-base=E+0x56d58
+IMAGES[sha]='13.9.4'
+base=E+0x57558
 end=E+0x5ade0
 env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))
 obj=BUILD/'eye140.o'

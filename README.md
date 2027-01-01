@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.9.3 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9.3/R707-FILM-v13.9.3-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.3) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.9.4 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9.4/R707-FILM-v13.9.4-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.4) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9.3 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,12 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-b16ff0020681e66cabf12b175a36e22437874adf1986d83f07fecb33d03417fb
+cb60be76ecae89fd585c55ebf409be84c9e307b408e0806855c9ac098954e65b
 ```
+
+## v13.9.4 SPEED
+
+In Analog Mode, the upper rear Display key toggles Auto Play. Off skips instant review by default. On shows the shot using HP instant review. The setting is saved with the next journal update. Share opens the full menu. The top REC button still cycles films.
 
 ## v13.9.3 SPEED
 
@@ -34,7 +38,7 @@ The Live View focus frame now works in both digital and Analog modes. White, gre
 
 The top MODE key is ignored while Fujifilm Analog Mode is on. Use the menu to switch it off. Movie still selects film. The large playback graphic and all 15 HP demo pictures have been replaced with white text on black. The original boot artwork and small icons remain. The fixed-size bundle now has 17,016 more unused bytes in the application and 216,968 more in the separate demo resource. AF measurements from v13.8 remain enabled. Eye detection is still experimental and offline.
 
-## v13.8 SPEED � AF diagnostics
+## v13.8 SPEED · AF diagnostics
 
 This build records three HP focus setup call counts and the most recent parameter sets in reserved bytes of R94FILMA.DAT and R94FILMB.DAT. It leaves HP focus unchanged and does not detect eyes on the camera. No image data is added to the journal. Counts are cumulative since boot. A zero count is possible. The diagnostic cannot establish pixel format by itself.
 
@@ -138,7 +142,7 @@ In 12 flash-free v12.5 shots the shortest logged interval between HP exposure ev
 
 ## Shoot in Analog Mode
 
-Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, then set **Mode** to **On**. Press Share for the full menu or Display for quick settings.
+Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, then set **Mode** to **On**. Press Share for the full menu or Display to toggle Auto Play.
 
 - **Strength** adjusts recipe tone and color in 10% steps. At 0% the base film remains. The default 50% applies the original recipe strength. At 100% the effect doubles.
 - **Grid** switches a 3×3 composition guide on or off. Date imprinting stays in HP's own menu. The Analog Mode Stamp row has been removed.

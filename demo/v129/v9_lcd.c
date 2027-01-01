@@ -27,6 +27,13 @@ extern int hp_timer(U*,const U*,U);
 #define SLOT(x) (*(B**)(x))
 #define ROOT SLOT(0x834d274)
 extern U quick_request;
+extern B nav[64];
+/* Byte 9 is outside cursor slots 0..8,10,12,14,18,46..63. */
+#define AUTO_REVIEW (nav[9]==1)
+#define REVIEW __attribute__((section(".review"),noinline))
+static U review_down, notice;
+static const H on_text[] __attribute__((section(".reviewstr")))=u"Auto Play    On";
+static const H off_text[] __attribute__((section(".reviewstr")))=u"Auto Play    Off";
 static U live,shooting;
 static U epoch,show,pending,display_off;
 extern B waiting;
@@ -75,8 +82,8 @@ __attribute__((section(".extra"))) U finder131(void){return blank129?3:live?1:2;
 U exposure,painted;
 extern U hp_time(void);
 extern U hp_ticks(U);
-__attribute__((section(".extra"))) int review_timer(U *table,const U *e,U duration){
-    if(roll.active){
+REVIEW int review_timer(U *table,const U *e,U duration){
+    if(roll.active && !AUTO_REVIEW){
         if((*(volatile U*)0x834aa88 & 0xf0)==0x10)
             duration=duration==1000?10:40;
         else if(duration==4000) duration=10;
@@ -98,14 +105,15 @@ extern void dial132(void);
 static void live_dial(U*);
 static U dial_start;
 __attribute__((section(".nav"),noinline)) static void remember_film(void){dial_start=roll.recipe;}
-__attribute__((section(".movie"))) void movie132(U *e){
+REVIEW void movie132(U *e){
     U down=e[0]==0x2800002e;
     e[0]=0;
     U repeat=held132;
     held132=down;
     if(!down || repeat || !finder129 || !roll.active || roll.status!=ROLL_READY)return;
     U now=hp_time();
-    if(until132 && (int)(until132-now)>0)dial132();
+    if(!notice && until132 && (int)(until132-now)>0)dial132();
+    notice=0;
     until132=now+480;
     if(live && !show){live_dial(e);return;}
     if(blank129){blank129=0;peek132=display_off=1;}
@@ -124,11 +132,34 @@ __attribute__((noinline)) static void restart_live(U *e){
         }
         until132=0;
 }
+REVIEW static int auto_key(U *e){
+    if(e[0]==DISPLAY_UP && review_down){
+        review_down=0;e[0]=0;return 1;
+    }
+    if(e[0]!=DISPLAY_DOWN || !roll.active || !shooting)return 0;
+    e[0]=0;
+    if(review_down)return 1;
+    review_down=1;
+    if(roll.status!=ROLL_READY || waiting || leaving132)return 1;
+    nav[9]=!AUTO_REVIEW;
+    notice=1;
+    until132=hp_time()+480;
+    if(live && !show)live_dial(e);
+    else if(show){
+        e[0]=TIMEOUT;
+        e[1]=e[2]=e[3]=0;
+    }else{
+        if(blank129){blank129=0;peek132=display_off=1;}
+        analog_feedback();
+    }
+    return 1;
+}
 void analog_ui_event(U *e){
+    if(auto_key(e))return;
     /* Route physical keys before Print generates synthetic DISPLAY.
        B3 is HP Share, with the original finder as return destination. */
-    if(shooting && (e[0]==0x28000006 || (roll.active && e[0]==DISPLAY_DOWN))){
-        quick_request=e[0]==DISPLAY_DOWN;
+    if(shooting && e[0]==0x28000006){
+        quick_request=0;
         e[0]=0x10000060;e[1]=0xb3;e[2]=live?LIVE:OFF;e[3]=0;
     }
     /* HP STATUS eats OK. Use the same menu payload as dark OK. */
@@ -140,7 +171,7 @@ void analog_ui_event(U *e){
         restart_live(e);
     }
     if(e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]-0x28000001u<2){
-        until132=0;
+        notice=until132=0;
         if(peek132){peek132=0;blank129=!live;}
     }
     /* HP STATUS exits through OFF and requeues S1. Keep that OFF
@@ -196,7 +227,7 @@ void analog_ui_event(U *e){
     /* The early image can arrive while StillS2 is waiting for DONE.
      * Its timeout would synthesize DONE. Advance only after HP enters
      * InstantReview with a validated early image. */
-    if(code==0x1000004f && e[3] && ROOT){
+    if(!AUTO_REVIEW && code==0x1000004f && e[3] && ROOT){
         U *table=*(U**)(ROOT+0x218);
         U held=(*(volatile U*)0x834aa88 & 0xf0)==0x10;
         U timer[]={held?0x40004040u:0x40003040u,0,0,0};
@@ -235,7 +266,7 @@ __attribute__((section(".speed"))) void analog_timed(void){
 __attribute__((section(".banner"))) void end_dial(U *e){
     if(show && peek132 && e[2]==2){
         if((int)(until132-hp_time())<=0){
-            blank129=!live;peek132=show=pending=0;return;
+            blank129=!live;notice=peek132=show=pending=0;return;
         }
         peek132=1;analog_timed();
     }
@@ -285,6 +316,10 @@ __attribute__((section(".banner"),noinline)) static void live_dial(U *e){
     if(!peek132)peek132=1;
     show=++epoch;
 }
+REVIEW static void review_title(B *w){
+    if(notice && (int)(until132-hp_time())<=0)notice=0;
+    label(w,notice?(AUTO_REVIEW?on_text:off_text):(const H*)u"FUJIFILM Analog Mode",1);
+}
 __attribute__((section(".speed"))) void analog_paint(B *w){
     void *dev=SLOT(0x8365b58);
     Rect *r=(Rect*)(w+12);
@@ -299,7 +334,7 @@ __attribute__((section(".speed"))) void analog_paint(B *w){
     hp_invalidate(dev,r);
     hp_begin(dev,w);
     hp_horizontal(dev,0,357,0,16,240);
-    label(w,(const H*)u"FUJIFILM Analog Mode",1);
+    review_title(w);
     U id=roll.recipe&255;
     if(id>=3 && id<=15) label(w,((const H**)0x809ccb4)[id],26);
     if(roll.status==ROLL_CHECK) label(w,(const H*)u"CHECK ROLL",112);
