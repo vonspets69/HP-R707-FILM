@@ -31,12 +31,19 @@ def check(fw,sym):
         assert not c.fire(PRESS+46)
         assert not c.fire(RELEASE+46)
         return r
-    assert tap()==0 and c.state()[0]&255==5
+    live,status,timeout=0x10000020,0x100000bf,0x40002001
+    assert tap()==status and c.state()[0]&255==5
+    assert c.fire(live)==status
     c.clock+=480
-    assert tap()==0 and c.state()[0]&255==5
+    c.event=(timeout,get(c.u,sym['show'],'I'),2,0x4639524c)
+    c.invoke(0x1bcf64,model.ROOT,model.EVENT)
+    assert get(c.u,model.EVENT,'I')==timeout
+    assert c.fire(live)==live and c.invoke('finder131')==1
+    assert tap()==status and c.state()[0]&255==5
     for f in [6,3,4,7,8,9,10,11,12,13,14,15,5]:
         c.clock+=479
-        assert tap()==0
+        assert tap()==timeout
+        assert c.fire(live)==status and get(c.u,model.EVENT+4,"I")==live
         assert c.state()[0]&255==f and get(c.u,model.CURRENT,'I')==c.state()[0]
         assert get(c.u,sym['until132'],'I')==c.clock+480
     c.fire(0x10000060)

@@ -19,16 +19,17 @@ int pair132(const B *image,int *out){
         if(p[0]>135)continue;
         int a=score(p);
         if(!a)continue;
-        for(int w=32;w<=88 && i+w<=310;w+=2)for(int t=-4;t<=4;t+=2){
+        for(int w=32;w<=88 && i+w<=310;w+=2)for(int t=-12;t<=12;t+=2){
+            if(6*abs_i(t)>w || j+t<8 || j+t>232)continue;
             const B *q=p+2*w+640*t;
             if(q[0]>135)continue;
             int b=score(q);
             if(!b)continue;
             int s=a+b-abs_i(a-b)-20*abs_i(t);
             if(s>best){
-                if(abs_i(i-x)>8||abs_i(j-y)>8||abs_i(i+w-x-d)>8)second=best;
+                if(abs_i(i-x)>8||abs_i(j-y)>8||abs_i(i+w-x-d)>8||abs_i(j+t-y-h)>8)second=best;
                 best=s;x=i;y=j;d=w;h=t;
-            }else if(s>second && (abs_i(i-x)>8||abs_i(j-y)>8||abs_i(i+w-x-d)>8))second=s;
+            }else if(s>second && (abs_i(i-x)>8||abs_i(j-y)>8||abs_i(i+w-x-d)>8||abs_i(j+t-y-h)>8))second=s;
         }
     }
     if(!best||best-second<best/6)return 0;

@@ -95,6 +95,7 @@ __attribute__((section(".speed"),noinline)) static void publish(void){
 void analog_feedback(void){if(!blank129 && !live){pending=1;publish();}}
 void analog_dark(void){if(!display_off)display_off=1;publish();}
 extern void dial132(void);
+static void live_dial(U*);
 __attribute__((section(".movie"))) void movie132(U *e){
     U down=e[0]==0x2800002e;
     e[0]=0;
@@ -104,7 +105,7 @@ __attribute__((section(".movie"))) void movie132(U *e){
     U now=hp_time();
     if(until132 && (int)(until132-now)>0)dial132();
     until132=now+480;
-    if(live)return;
+    if(live && !show){live_dial(e);return;}
     if(blank129){blank129=0;peek132=display_off=1;}
     if(show){
         e[0]=TIMEOUT;
@@ -112,9 +113,10 @@ __attribute__((section(".movie"))) void movie132(U *e){
     }else analog_feedback();
 }
 void analog_ui_event(U *e){
-    if(e[0]==LIVE || e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]==0x28000001 || e[0]==0x28000002){
+    if(e[0]==LIVE && live && peek132 && show){live_dial(e);return;}
+    if(e[0]==PLAY || e[0]==0x10000060 || e[0]==PRINT_DOWN || e[0]==0x28000001 || e[0]==0x28000002){
         until132=0;
-        if(peek132){peek132=0;blank129=1;}
+        if(peek132){peek132=0;blank129=!live;}
     }
     /* HP STATUS exits through OFF and requeues S1. Keep that OFF
        from immediately pushing another STATUS in front of the shutter. */
@@ -223,7 +225,7 @@ __attribute__((section(".speed"))) void analog_timed(void){
 __attribute__((section(".banner"))) void end_dial(U *e){
     if(show && peek132 && e[2]==2){
         if((int)(until132-hp_time())<=0){
-            blank129=1;peek132=show=pending=0;return;
+            blank129=!live;peek132=show=pending=0;return;
         }
         peek132=1;analog_timed();
     }
@@ -266,15 +268,17 @@ __attribute__((section(".nav"),noinline)) static void label(B *w,const H *s,shor
     child[10]=0;
     hp_drop_label(child,0);
 }
-__attribute__((section(".banner"))) void film_banner(B *w){
-    U id=roll.recipe&255;
-    if(until132 && (int)(until132-hp_time())>0 && id>=3 && id<=15)
-        label(w,((const H**)0x809ccb4)[id],26);
+/* Use HP's status window with explicit Live View return, independent
+   of the size and frequency of live overlay dirty rectangles. */
+__attribute__((section(".banner"),noinline)) static void live_dial(U *e){
+    e[0]=STATUS;e[1]=LIVE;e[2]=0;e[3]=MAGIC;
+    if(!peek132)peek132=1;
+    show=++epoch;
 }
 __attribute__((section(".speed"))) void analog_paint(B *w){
     void *dev=SLOT(0x8365b58);
     Rect *r=(Rect*)(w+12);
-    if(blank129 || live || !show || !roll.active || !dev || r->x!=0 || r->y!=0 || r->r!=357 || r->b!=239){
+    if(blank129 || !show || !roll.active || !dev || r->x!=0 || r->y!=0 || r->r!=357 || r->b!=239){
         hp_status(w); return;
     }
     /* Reject partial or occluded windows rather than painting over a modal. */

@@ -50,3 +50,9 @@ j,i=np.mgrid[:240,:320]
 for name,img in [('stripes',np.where(i%12<6,40,180)),('checker',np.where((i//8+j//8)%2,30,210)),('noise',rng.integers(30,215,(240,320))),('two dots',np.where(((i-120)**2+(j-96)**2<13)|((i-182)**2+(j-96)**2<13),40,160))]:
  assert detect(img.astype('uint8')) is None,name
  print(name,'rejected')
+
+for d,t in [(60,8),(60,-8),(80,12),(80,-12)]:
+ pred=detect(scene(120,100,d,t))
+ assert pred and abs(pred[3]-pred[1]-t)<=2,pred
+assert detect(scene(120,100,32,12)) is None
+print('Tilt limited by eye distance OK')

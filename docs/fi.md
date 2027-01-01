@@ -1,8 +1,12 @@
 # R707 FILM
 
-## [FILM v13.4 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.4)
+## [FILM v13.5 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.5)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v13.5 avaa Live View'ssa videonapista HP:n tilaikkunan, jossa n‰kyy nykyinen filmi. Uusi painallus kahden sekunnin sis‰ll‰ vaihtaa filmi‰. Live View palautuu kahden sekunnin kuluttua viimeisest‰ painalluksesta. Silm‰nseuranta on erillinen emulaatiokoe.
+
+v13.4:n kameratestin nopeimman kolmikon kuvav‰lit olivat 1,86 ja 2,88 sekuntia. Seuraavaan kuvaan kului 16,59 sekuntia.
 
 v13.4 seuraa enint‰‰n nelj‰‰ keskener‰ist‰ yksitt‰iskuvaa. Kamera voi hyv‰ksy‰ nelj‰nnen laukaisun jo ensimm‰isen kuvan tallentuessa. Kaikki kolme n‰yttˆtilaa l‰p‰isiv‰t emulaatiotestin. Alle kolmen sekunnin kuvav‰lit ja toiminnan vakaus pit‰‰ viel‰ varmistaa kameralla. K‰yt‰ yksitt‰iskuvausta ilman salamaa. Pre-AF ja silm‰nseuranta ovat erillisi‰ ARM-kokeita.
 

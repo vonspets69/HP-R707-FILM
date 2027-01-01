@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.4 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.4/R707-FILM-v13.4-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.4) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.5 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.5/R707-FILM-v13.5-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.5) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.5 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-770e01c86fffbf903d13a714494b9e0d799b4e9782ae281949f450b12d066967
+7f50dd05b0bf5617108d0f9a57d6b6b07ca9093b979d7dab4b7e770895579b91
 ```
+
+## v13.5 SPEED
+
+In Analog Mode with Live View active and the camera ready, press Movie once to show the current film in the HP status window. Press again within two seconds to cycle films. Live View should resume two seconds after the last press. Tested in ARM emulation only. Eye tracking on tilted synthetic faces remains a separate experiment.
+
+The v13.4 camera log showed intervals of 1.858 and 2.879 seconds followed by 16.592 seconds. No four-shot sequence met the three-second target. The fourth request was forwarded without a recorded acceptance.
 
 ## v13.4 SPEED
 
