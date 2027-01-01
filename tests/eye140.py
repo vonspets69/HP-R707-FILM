@@ -35,7 +35,7 @@ def hp(cpu,pc,*args):
 for a in [0x2ee210,0x2b08f4,0x2b07b0,0x2b0990]:
  u.hook_add(UC_HOOK_CODE,hp,begin=E+a,end=E+a)
 j,i=np.mgrid[:240,:320]
-def frame(n,x=140,hide=False,**changes):
+def frame(n,x=140,hide=False,old=(0,0,320,240),**changes):
  a=np.full((240,320,2),128,dtype='uint8')
  y=a[:,:,1];y[:]=135
  for cx in (x,x+60):
@@ -47,7 +47,6 @@ def frame(n,x=140,hide=False,**changes):
  args=dict(ptr=0x40000,size=153600,width=320,height=240,pitch=640,fmt=0x59565955,stamp=n*48,now=n*48,id=n,idle=1)
  args.update(changes)
  put(u,RESULT,'10I',*args.values())
- old=(4,6,128,100)
  put(u,LENS,'4I',*old)
  u.reg_write(SP,STACK);u.reg_write(LR,STOP)
  for k,v in enumerate([state,RESULT,LENS]):u.reg_write(R+k,v)
@@ -76,3 +75,9 @@ assert not frame(18,ptr=0)
 assert not frame(19,stamp=0xffffffe0,now=0xffffffe1)
 assert frame(20,stamp=16,now=17)
 print('ARM bytes',len(code),'reserved state 544, spare',end-state-544,'ROI, handoff, invalid frames, clock wrap and HP focus header OK')
+
+for n,rect in enumerate([(4,6,128,100),(0,0,0,0),(0,0,321,240),(0xffffffff,0,320,240),(130,78,24,24)],21):
+ assert not frame(n,old=rect)
+assert frame(26,old=(128,78,24,24))==(128,78,24,24)
+assert frame(27,old=(104,64,80,80))==(128,78,24,24)
+print("HP crop containment and unchanged fallback OK")

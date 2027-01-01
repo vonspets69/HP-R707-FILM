@@ -538,14 +538,17 @@ def check(fw, sym):
             assert all(im.getpixel(pt)==16 for pt in [(45,75),(136,35),(221,35),(54,91),(54,148)])
             assert im.getpixel((180,120))==16
         put(u,sym["roll"]+7,"B",1)
-        for state,col,edge in [(100,140,23),(101,140,19),(0,36,23),(6,20,23),(102,16,23)]:
-            put(u,sym["af122"],"I",state)
-            put(u,sym["opt"],"BB",0,0)
-            u.mem_write(UI,bytes([16])*(384*240))
-            simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
-            im=save(u,f"af{state}.png")
-            assert im.getpixel((179-edge,120-edge))==col,(state,col)
-            assert im.getpixel((179,120))==(36 if not state else 16)
+        for active in (0,1):
+            put(u,sym["roll"]+6,"B",active)
+            for state,col,edge in [(100,140,23),(101,140,19),(0,36,23),(6,20,23),(102,16,23)]:
+                put(u,sym["af122"],"I",state)
+                put(u,sym["opt"],"BB",1-active,1-active)
+                u.mem_write(UI,bytes([16])*(384*240))
+                simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+                im=save(u,f"af{state}-{active}.png")
+                assert im.getpixel((179-edge,120-edge))==col,(state,col)
+                assert im.getpixel((179,120))==(36 if not state else 16)
+                assert im.getpixel((119,35))==16 and im.getpixel((12,212))==16
         put(u,sym["roll"]+7,"B",2)
         for event in (0x10000020,0x20000002,0x40002040,0x4000c000,0x4000b000,0x4000d000):
             call(u,sym["af_key122"]-E,0x28000002)

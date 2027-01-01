@@ -292,7 +292,7 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     void *dev=*(void**)0x8365b58;
     short *r=*(short**)(w+0x38);
     if(((U*)w)[3]||((U*)w)[4]!=(357u|(239u<<16)))return;
-    if(!roll.active||!dev||!r)return;
+    if(!dev||!r)return;
     if(r[0]>0||r[1]>0||r[2]<357||r[3]<239){
         /* Draw only when the clip includes the complete outline. */
         if(busy129()){
@@ -307,6 +307,7 @@ __attribute__((section(".speed"))) void live_paint(B *w){
         return;
     }
     hp_begin(dev,w);
+    if(roll.active){
     if(opt[0]){
         /* Rule of thirds on the 358 x 240 viewport. */
         hp_vertical(dev,0,239,119,140,1);
@@ -315,6 +316,7 @@ __attribute__((section(".speed"))) void live_paint(B *w){
         hp_horizontal(dev,0,357,159,140,1);
     }
     plot_hist(dev);
+    }
     if(busy129())glass129(dev);else frame122(dev);
     hp_finish(dev);
 }

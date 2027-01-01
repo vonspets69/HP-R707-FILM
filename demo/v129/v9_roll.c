@@ -857,7 +857,7 @@ SPEED void preview127(U k){
 /* Match copied descriptors by the exact graphic payload as well as geometry.
  * Non-bitmap fallback calls must bypass this check before dereferencing. */
 SPEED int stock_af128(const U *p){
-    if(!roll.active || !p || ((U)p&3))return 0;
+    if(!p || ((U)p&3))return 0;
     const U *base;
     if(p[0]==0x00110811)base=(const U*)(E+0x15f3b8);
     else if(p[0]==0x000b0811)base=(const U*)(E+0x1612a8);

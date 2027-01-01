@@ -111,8 +111,8 @@ for active in (0,1):
    u.reg_write(SP,STACK)
    u.reg_write(LR,STOP)
    u.reg_write(R+3,d)
-   u.emu_start(E+0x22e660,STOP if active and 0<=i<6 else E+0x22e664,count=200)
-   assert u.reg_read(PC)==(STOP if active and 0<=i<6 else E+0x22e664)
+   u.emu_start(E+0x22e660,STOP if 0<=i<6 else E+0x22e664,count=200)
+   assert u.reg_read(PC)==(STOP if 0<=i<6 else E+0x22e664)
 # Direct and copied glyphs at the two virtual bitmap dispatch sites.
 for active in (0,1):
  put(u,sym['roll']+6,'B',active)
@@ -127,7 +127,7 @@ for active in (0,1):
      u.reg_write(R+3,desc)
      u.reg_write(R+12,E+0x22e664)
      u.reg_write(LR,STOP)
-     stop=(STOP if site==0x22e660 else E+site+4) if active and 0<=i<6 else E+0x22e664
+     stop=(STOP if site==0x22e660 else E+site+4) if 0<=i<6 else E+0x22e664
      u.emu_start(E+site,stop,count=200)
      assert u.reg_read(PC)==stop and u.reg_read(SP)==STACK
      assert u.reg_read(R+3)==desc
@@ -181,7 +181,7 @@ with Image.open("demo/v129/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v13.9-SPEED-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v13.9.1-SPEED-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

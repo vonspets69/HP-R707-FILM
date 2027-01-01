@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.9 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9/R707-FILM-v13.9-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.9.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9.1/R707-FILM-v13.9.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.1) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,12 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-e665e01547db0377b110359ce38093e120cee7fe01ac161cd9c075cbd7e11b6d
+8bfb4b32e7341ad93c251121bd581d155739eb5923a6e99d1df5b2f0fddb24f2
 ```
+
+## v13.9.1 SPEED
+
+The Live View focus frame now works in both digital and Analog modes. White, green and red states use the same frame in both modes. Analog guides remain optional and only appear in Analog Mode. For AF diagnostics, switch **Analog Mode On** before taking both test shots. Full Color shots outside Analog Mode do not refresh the two roll journals. The experimental eye detector remains offline.
 
 ## v13.9 SPEED
 

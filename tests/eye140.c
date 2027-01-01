@@ -26,6 +26,11 @@ int eye140(Session *s,const Input *f,Area *out){
  int x=t->xy[0],y=t->xy[1];
  if(!out || !t->locked || t->miss || !t->sharp || t->tracked!=f->stamp ||
     x<12 || y<12 || x>308 || y>228)return 0;
- out->x=(x-12)&~1;out->y=(y-12)&~1;out->w=out->h=24;
+ /* Do not replace a custom HP crop with an unrelated target. Only
+    accept an explicit full-frame coordinate system or a containing ROI. */
+ U left=(x-12)&~1,top=(y-12)&~1;
+ if(out->x>left || out->y>top || out->w>320-out->x || out->h>240-out->y ||
+    left+24>out->x+out->w || top+24>out->y+out->h)return 0;
+ out->x=left;out->y=top;out->w=out->h=24;
  return 1;
 }

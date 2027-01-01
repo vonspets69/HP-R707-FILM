@@ -3,8 +3,10 @@ import sys,struct,zlib
 from pathlib import Path
 sites=(0x2e91b8,0x2ec204,0x2f7ebc)
 def decode(b):
-    if len(b)!=512 or b[:4]!=b'R9A2' or b[272:276]!=b'EY38' or zlib.crc32(b[:508])!=struct.unpack_from('<I',b,508)[0]:
-        raise ValueError("Missing or invalid v13.8 record")
+    if len(b)!=512 or b[:4]!=b'R9A2' or zlib.crc32(b[:508])!=struct.unpack_from('<I',b,508)[0]:
+        raise ValueError("Invalid journal size, identity or CRC")
+    if b[272:276]!=b'EY38':
+        raise ValueError("Valid journal but no AF snapshot")
     for i,site in enumerate(sites):
         n,stride,xy,wh,kind,alignment,pc,end=struct.unpack_from('<8I',b,368+32*i)
         if not n or n!=end or pc!=0x8000000-0x2984+site+4:continue
@@ -39,4 +41,9 @@ def check(fw,sym):
 if __name__=="__main__":
     for p in sys.argv[1:]:
         b=Path(p).read_bytes()[-512:]
-        print(p,struct.unpack_from('<I',b,4)[0],list(decode(b)))
+        try:
+            rows=list(decode(b))
+            result=rows or "AF snapshot present, no complete observations"
+        except ValueError as exc:
+            result=str(exc)
+        print(p,struct.unpack_from('<I',b,4)[0] if len(b)==512 else None,result)
