@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.0 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.0/R707-FILM-v14.0-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.0) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.1/R707-FILM-v14.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.1) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.0 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,16 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-fa12fad83f6cfde87430ccb68f5858eabe5af6ea8c6ed6c9d6a7c57d31bb67f0
+4f75bb98aa7dd39c01b3ced4bfd70b62a2a739db41aeed4f0f473323d6e63155
 ```
+
+## v14.1 SPEED
+
+Half-press the shutter in Analog Mode using Normal Focus. After a successful focus, press Mode to retain the distance. A small padlock appears in Live View. Press Mode again to unlock. Flash starts Off and can be changed normally. Hardware confirmation pending.
+
+Acros filters are now immediately below Film. The EXIF ImageDescription includes the filter name and, when applicable, a recipe slot digit and strength. R129LOG.BIN records the selected filter per shot. The previous R94 snapshots did not retain the entire series.
+
+The v14.0 camera reported 320 x 240 with a 640-byte stride. The 2608 x 1968 CCD descriptor was queried once, with no evidence of pre-shutter access to full frames. v14.1 records the latest S1 and S2 query counts and ticks in R94 for comparison. Eye detection remains offline.
 
 ## v14.0 SPEED
 

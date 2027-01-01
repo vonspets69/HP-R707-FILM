@@ -1,7 +1,7 @@
-# R707 Live View handoff on v14.0
+# R707 Live View handoff on v14.1
 
 Run `python tests/live140.py` from the repository with local
-v14.0 builds. Addresses below are application file offsets.
+v14.1 builds. Addresses below are application file offsets.
 
 * 0x1c31d8 handles the producer callback. Initialization calls 0x1b86d0
   at 0x1c32c4 for each LiveviewDisplayBuffer. Load mode from 0x0834d288.
@@ -20,11 +20,13 @@ v14.0 builds. Addresses below are application file offsets.
   The fixture supplies 320x240 UYVY, pitch, capacity and timing. None of
   these fixture values establish the camera's active geometry or format.
 
-v14.0 uses 256 bytes at 0x56c58. The separate ARM tracker test starts
-at 0x58058 after the menu and camera hooks. Only the passive probe ships. No pixel pointer is recorded.
+v14.1 uses 256 bytes at 0x56c58. The separate ARM tracker test starts
+at 0x58558 after the menu and camera hooks. Only the passive probe ships. No pixel pointer is recorded.
 The journal at offset 276 contains LV40 and 12 little-endian words
 for slot, seen mask, producer offset, alignment, span, pitch, metadata,
 kind, two geometry pairs, extra flags and presentation count. Geometry
 and kind are hypotheses until checked against hardware. A mismatched
 sequence leaves the record unmarked. Counters are per boot.
 Run `python tests/lvprobe140.py D:/R94FILMA.DAT D:/R94FILMB.DAT`.
+
+Camera v14.0 R94 sequences 391 and 392 reported all three slots, span 153692, 320 x 240 and stride 640. CCD calls changed from 98/3/5/1 to 104/5/7/1. This counts queries, not frames. CP14 at byte 504 identifies two groups at 464 and 484, each with four counters and one tick for the most recent S1 and S2. Compare only within one boot and account for overlapping saves.

@@ -1,8 +1,12 @@
 # R707 FILM
 
-## [FILM v14.0 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.0)
+## [FILM v14.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.1)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v14.1 käynnistyy salama pois päältä. Valitse Analog Mode ja normaali automaattitarkennus. Tarkenna laukaisimen puolipainalluksella. Kun tarkennus onnistuu, paina Mode. Live View näyttää lukon. Toinen Mode-painallus vapauttaa tarkennuksen.
+
+Acros-suodatin on heti Film-rivin alla. Suodattimen nimi tallentuu kuvan EXIF-kuvaukseen ja kuvalokiin. Reseptin nimi on lyhennetty paikan numeroksi. Eye AF:n mittaus jatkuu.
 
 v14.0 tuo kokeellisen Instant AF:n. Valitse Analog Mode On, Live View ja MF. Pidä Mode pohjassa vihreään kehykseen asti ja vapauta. Tarkista MF ennen seuraavaa kuvaa. Jos tarkennus ei onnistu, valitse MF uudelleen.
 

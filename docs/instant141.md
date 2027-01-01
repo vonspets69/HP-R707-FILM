@@ -1,6 +1,6 @@
 # R707 experimental focus and ACROS paths
 
-Run tests/ccd141.py with the local v14.0 release. Run tests/trial141.py after the standard build for additional emulation of the linked Instant AF and ACROS paths.
+Run tests/ccd141.py with the local v14.1 release. Run tests/trial141.py after the standard build for additional emulation of the linked Instant AF and ACROS paths.
 
 ## Instant AF
 
@@ -8,12 +8,7 @@ HP R707 manual p. 40 describes switching from Normal to Manual to retain
 the last focus distance. Firmware 0x1a254c creates the still focus list
 0,1,3,4. The firmware assumes 0 Normal and 4 Manual. The actual list selector
 0x1c5034 checks membership before calling the driver at 0x2cc8d8.
-In Analog Mode and Live View, Mode down from Manual requests Normal and
-a half-press. Release after a green result requests Manual on return to
-Live View. Failure leaves Normal. The emulator stubs the driver, focus
-result and UI transitions. Confirm actual S1 acceptance, result ordering,
-mode IDs, focus retention across shots and status icon during camera testing.
-No direct motor commands. No stored distance across power cycles.
+Normal shutter S1 owns focus. Mode toggles the selector between Normal and Manual following a successful result. The emulator tests button bounce, both held and released S1, failed focus, icon pixels, startup strobe state and release. Driver and physical lens behavior remain to be tested.
 
 ## CCD
 

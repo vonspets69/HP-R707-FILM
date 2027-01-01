@@ -138,6 +138,7 @@ static SPEED void setup125(volatile Shot *s){
     p[0]=half125;p[1]=af_tick125;half125=af_tick125=0;
     p[2]=roll.recipe;p[3]=!opt[4];p[4]=previous_commit;
     p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=film.fx[7]&255;
+    if((roll.recipe&255)==5)p[7]|=0x41000000u|((nav[11]&3u)<<16);
 }
 __attribute__((noinline,section(".fav"))) static void start_shot(void){
     U ix=(oldest+count)&3;

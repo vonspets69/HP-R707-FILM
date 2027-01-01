@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='fa12fad83f6cfde87430ccb68f5858eabe5af6ea8c6ed6c9d6a7c57d31bb67f0'
-IMAGES[digest(fw)]='14.0'
+assert digest(fw)=='4f75bb98aa7dd39c01b3ced4bfd70b62a2a739db41aeed4f0f473323d6e63155'
+IMAGES[digest(fw)]='14.1'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)

@@ -479,13 +479,42 @@ fn enter_rows
  b rows_back
 .ltorg
 
-.section .speed,"ax"
+.section .reviewexif,"ax",%progbits
 fn exif_mix
  push {r0-r2,ip}
  ldr ip,=roll
  ldrb ip,[ip,#6]
  cmp ip,#0
  beq 2f
+ ldr ip,=roll
+ ldrb r0,[ip]
+ cmp r0,#5
+ bne 8f
+ ldr ip,=nav
+ ldrb r0,[ip,#11]
+ and r0,r0,#3
+ adr ip,filter_names
+ add ip,ip,r0,lsl #4
+ mov r1,#0
+9:
+ ldrb r2,[ip,r1]
+ strb r2,[r3,r1]
+ add r1,r1,#1
+ cmp r2,#0
+ bne 9b
+ str r1,[sp,#4]
+ ldr ip,=film+12
+ ldrh r0,[ip]
+ cmp r0,#0
+ beq 2f
+ sub r1,r1,#1
+ add ip,r3,r1
+ ldr r2,=nav
+ ldrb r0,[r2,#6]
+ add r0,r0,#48
+ strb r0,[ip],#1
+ b 5f
+8:
  ldr ip,=film+12
  ldrh r0,[ip]
  cmp r0,#0
@@ -493,6 +522,7 @@ fn exif_mix
  sub r1,r1,#1
  cmp r1,#7
  movhi r1,#7
+6:
  mov r2,#47
  strb r2,[r3,r1]
 1:
@@ -504,6 +534,7 @@ fn exif_mix
  cmp r0,#0
  bne 1b
  add ip,r3,r1
+5:
  mov r0,#32
  strb r0,[ip],#1
  ldr r2,=nav
@@ -537,6 +568,15 @@ fn exif_mix
  pop {r0-r2,ip}
  b exif_back
 .ltorg
+filter_names:
+ .asciz "Acros Standard"
+ .space 1
+ .asciz "Acros Yellow"
+ .space 3
+ .asciz "Acros Red"
+ .space 6
+ .asciz "Acros Green"
+ .balign 4
 
 /* Keep HP tab IDs for actions and cursor memory. Physical order 2,0,1,3. */
 .section .nav,"ax"
@@ -962,5 +1002,15 @@ fn ccd_copy
  bpl 1b
  ldr r3,=0x34314443
  str r3,[r0,#32]
+ add r0,r0,#136
+ ldr r1,=ccd_before
+ mov r2,#36
+2:
+ ldr r3,[r1,r2]
+ str r3,[r0,r2]
+ subs r2,r2,#4
+ bpl 2b
+ ldr r3,=0x34315043
+ str r3,[r0,#40]
  bx lr
  .ltorg

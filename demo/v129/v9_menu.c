@@ -62,6 +62,12 @@ static void filter_row(H *p){
         u"ACROS    Standard",u"ACROS    Yellow",u"ACROS    Red",u"ACROS    Green"};
     append(p,names[nav[11]&3]);
 }
+/* Only Acros moves Color to position 1. Other rows retain logical IDs. */
+__attribute__((section(".reviewmenu"),noinline))
+static U row_id(U j,U r){
+    if((r&255)!=5 || !j || j>COLOR)return j;
+    return j==1?COLOR:j-1;
+}
 __attribute__((section(".reviewmenu"),noinline))
 void analog_refresh(Tab *t){
     if(!t->rows) return;
@@ -71,7 +77,7 @@ void analog_refresh(Tab *t){
     U val[]={0,0,4+(r>>8&3),7+(r>>16&3),
              g?9+g:0,v?11+v:0,!(r>>30&1),r>>29&1};
     for(U j=0;j<t->n;++j){
-        U i=t->n==7?quick_rows[j]:j;
+        U i=t->n==7?quick_rows[j]:row_id(j,r);
         Row *row=t->rows[j];
         row->dim=(!opt[4] && i>=CHROME && i<=CLARITY) /* analog_action guards edits during save */;
         if(i==COLOR && (r&255)==5){filter_row(row->label);continue;}
@@ -192,7 +198,7 @@ void toggle_mode(void){
     if(roll.active){
         draft=roll.recipe;
         if(!roll_mode(0)) failed=1;
-        else CURRENT[0]=digital;
+        else {extern void unlock141(void);unlock141();CURRENT[0]=digital;}
     }else{
         digital=CURRENT[0];
         if(!draft) draft=norm(roll.frames?roll.recipe:0x10000005u);
@@ -214,7 +220,7 @@ static U step(U *head,U reverse){
 }
 U mode_right(U *head){return step(head,0);}
 U mode_left(U *head){return step(head,1);}
-void analog_action(U *w,int d){
+__attribute__((section(".reviewmenu"))) void analog_action(U *w,int d){
     int i=(int)w[0x100/4];
     Tab *t=(Tab*)w[0x110/4];
     int row=i;
@@ -224,6 +230,7 @@ void analog_action(U *w,int d){
         hp_send(0,0x3b); return;
     }
     if(t->rows[row]->dim) return;
+    if(t->n==COUNT)i=row_id(row,roll.active?roll.recipe:draft);
     extern void nav_save(U*);nav_save(w);
     if(d && ((i>=SAVE1 && i<LENGTH)||i>=MODE)) return;
     if(i==MODE) {
@@ -278,7 +285,20 @@ __attribute__((section(".speed"))) void af_key122(U code){
     if(code==0x28000002)af122=102;
 }
 
-__attribute__((section(".speed"),noinline))
+extern U focus_locked;
+__attribute__((section(".reviewmenu"),noinline))
+void lock_icon(void *dev){
+    if(!roll.active || !focus_locked)return;
+    hp_horizontal(dev,169,189,111,16,19);
+    hp_horizontal(dev,175,183,105,16,7);
+    hp_horizontal(dev,176,182,105,140,2);
+    hp_vertical(dev,106,113,175,140,2);
+    hp_vertical(dev,106,113,183,140,2);
+    hp_horizontal(dev,172,186,113,140,12);
+    hp_horizontal(dev,177,181,116,16,4);
+    hp_vertical(dev,119,122,179,16,2);
+}
+__attribute__((section(".reviewmenu"),noinline))
 void frame122(void *dev){
     U a=af122;
     if(a==102)return;
@@ -294,6 +314,7 @@ void frame122(void *dev){
             hp_vertical(dev,y-((i&2)?len:0)-off,y+((i&2)?0:len)+off,x-off,c,n);
         }
     }
+    if(focus_locked){lock_icon(dev);return;}
     if(lock){hp_horizontal(dev,176,182,120,36,1);hp_vertical(dev,117,123,179,36,1);}
 }
 __attribute__((section(".speed"))) void live_paint(B *w){

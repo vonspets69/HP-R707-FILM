@@ -5,8 +5,8 @@ from probe_analog_ui import *
 from probe_af_ae import R,SP,STOP,STACK,run
 import struct
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='fa12fad83f6cfde87430ccb68f5858eabe5af6ea8c6ed6c9d6a7c57d31bb67f0'
-IMAGES[digest(fw)]='14.0'
+assert digest(fw)=='4f75bb98aa7dd39c01b3ced4bfd70b62a2a739db41aeed4f0f473323d6e63155'
+IMAGES[digest(fw)]='14.1'
 u=machine(fw)
 prepare(u)
 probe=E+0x56d58
@@ -50,3 +50,23 @@ def cycle():
 simulate(u,{0x2cc8d8:driver},cycle)
 assert calls==[1,3,4,0,4,0,4] and mode()==4
 print('HP focus list 0,1,3,4. Direct selections 4->0->4 and unsupported 2 rejected.')
+
+# Startup always selects Off even if settings held Auto. Use stock selector.
+put(u,ROOT+0x1a4,'I',0x24500)
+put(u,controller,'I',0x24500)
+put(u,controller+0x1c,'I',0x28000)
+put(u,0x28000,'4I',0,0x28008,1,0x28000)
+put(u,0x24580,'I',0)
+u.reg_write(R+2,ROOT)
+u.reg_write(R,0x24500)
+u.reg_write(R+4,0x26000)
+put(u,0x26000,'I',ROOT)
+u.reg_write(SP,STACK)
+calls.clear()
+def flash():
+    run(u,E+0x176620,E+0x17662c)
+    assert calls==[1] and get(u,0x24580,'I')==1
+    start(u,0x1c4dd0,controller,0)
+    assert calls==[1,0] and get(u,0x24580,'I')==0
+simulate(u,{0x2cc6b4:driver,0x2cca78:lambda *_:0,0x2cca54:lambda *_:0},flash)
+print('Power-on flash Off and subsequent Auto selection OK')

@@ -26,29 +26,38 @@ def driver(_,value,*args):
     return 0
 def mode():return get(u,get(u,ctrl+44,'I'),'I')
 def test():
-    for result in (0,0,1):
-        assert mode()==4
-        assert c.fire(0x2800003b)==0x28000001 and mode()==0
+    put(u,ctrl+44,'I',0x28600)
+    def tap():
         assert not c.fire(0x2800003b)
+        assert not c.fire(0x2800003b)
+        assert not c.fire(0x2000003b)
+    tap()
+    assert not calls
+    for result,held in [(1,False),(0,True),(0,False)]:
+        assert c.fire(0x28000001)==0x28000001
         c.fire(0x10000030)
-        c.clock+=120
         put(u,s['af122'],'I',result)
-        assert c.fire(0x2000003b)==0x20000001
-        assert c.fire(lv)==lv and mode()==(0 if result else 4)
-    assert calls==[0,4,0,4,0],calls
-    assert not c.fire(0x2800003b) and not c.fire(0x2000003b)
-    assert mode()==0
-    for cancel in (0x10000060,0x10000050,0x10000010):
+        if held:tap()
+        assert c.fire(0x20000001)==0x20000001
         c.fire(lv)
-        c.invoke(0x1c5034,ctrl,4,end=model.STOP-E)
-        assert c.fire(0x2800003b)==0x28000001
-        put(u,s['af122'],'I',0)
-        assert c.fire(0x2000003b)==0x20000001
-        c.fire(cancel)
-        c.fire(lv)
-        assert mode()==0
-    print('Manual to Normal, simulated lock and repeat, failed AF stays Normal OK')
+        if not held:tap()
+        assert mode()==(0 if result else 4)
+        assert get(u,s['focus_locked'],'I')==int(not result)
+        if not result:
+            c.fire(lv)
+            tap()
+            assert mode()==0 and not get(u,s['focus_locked'],'I')
+    assert calls==[4,0,4,0],calls
+    print('Shutter AF, failed focus, Mode lock held/released and unlock OK')
 simulate(u,{0x2cc8d8:driver},test)
+from read_log129 import records
+for index,name in enumerate(("Standard","Yellow","Red","Green")):
+    put(u,s['nav']+11,'B',index)
+    c.start_capture()
+    c.jpeg()
+    c.fire(0x4000c000,model.TOKEN)
+    row=records(c.card[rb"B:\R129LOG.BIN"])[-1]
+    assert row['acros_filter']==name,row['acros_filter']
 w=v.boot(fw)
 w.mem_write(s['opt']+1,bytes([0]))
 w.mem_write(s['roll']+6,b'\x01')
@@ -65,6 +74,16 @@ for m in (v.IDENTITY,v.CAST):
             if f==5:
                 assert mat[:3]==mat[3:6]==mat[6:]
                 assert curves[0]==curves[1]==curves[2],(k,[row[:6] for row in curves])
+                x=v.Image.Exif()
+                x.load(v.exif(w))
+                assert x[270]=="Acros "+("Standard","Yellow","Red","Green")[k],x[270]
+                from films118 import pack
+                w.mem_write(s["film"],pack()[:48])
+                w.mem_write(s["nav"]+6,bytes([1,0,11]))
+                y=v.Image.Exif()
+                y.load(v.exif(w))
+                assert y[270]==x[270]+"1 100%",y[270]
+                w.mem_write(s["film"],bytes(48))
             rows.append(mat[:3])
         if f==5:
             print('ACROS Standard, Yellow, Red, Green',rows)

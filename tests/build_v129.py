@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v14-0-instant")
+BUILD = Path("build/film-v14-1-lock")
 BOUNDS = {
     ".lv":(0x56c58,0x5ade0),
     ".speed":(0x495c0,0x4cdf0),
@@ -267,6 +267,8 @@ def assemble(path):
     patch(0x1ac9c-0x14c,0xe3a01001,0xe3a01003)
     patch(0x1aca0-0x14c,0xe1a02001,0xe3a02001)
     assert struct.unpack_from('<I',fw,0x1abe0-0x14c)[0]==0xe3a01000
+    # Boot only. HP mode 1 disables the strobe. Keep button 17 native.
+    patch(0x176620,0xe1d018b0,0xe3a01001)
     patch(0x261400,0xeaf7aed1,0xe5945020)
     patch(0x260c44,0xe3a00044,0xe3a00040)
     # Truncate the copy used by Color, never the film profile table.

@@ -172,9 +172,9 @@ def check(fw, sym):
             put(u, WIN + 0x100, "i", i)
 
         start(u, 0x262C90, t, CONFIG)
-        assert label(1)=="Recipe    Off"
+        assert label(1)=="ACROS    Standard" and label(2)=="Recipe    Off"
         assert all("Stamp" not in label(i) for i in range(30))
-        assert label(6).startswith("Live Preview")
+        assert label(7).startswith("Live Preview")
         assert label(0) == "Film    Acros"
         assert bytes(u.mem_read(sym["opt"],6))==bytes([0,1,2,1,0,1])
         assert get(u,sym["draft"],"I")==0x10000005
@@ -222,9 +222,9 @@ def check(fw, sym):
                 assert get(u,sym["draft"],"B")==expected
             if "acros141" in sym:
                 key(0x260)
-                at(15)
+                at(1)
                 for name in ("Standard","Yellow","Red","Green","Standard"):
-                    assert label(15)=="ACROS    "+name,label(15)
+                    assert label(1)=="ACROS    "+name,label(1)
                     key(0x261)
                 key(0x260)
                 at(0)
@@ -263,13 +263,15 @@ def check(fw, sym):
             at(1)
             for _ in range(13):
                 base_label=label(0)
+                sdrow=2 if base_label.endswith("Acros") else 1
+                at(sdrow)
                 for name, _, strength, *fx in films:
                     key(0x261)
-                    assert label(1).endswith(name) and label(0)==base_label
+                    assert label(sdrow).endswith(name) and label(0)==base_label
                     assert (get(u,sym["draft"],"I")>>8)&255==strength
                     assert bytes(u.mem_read(sym["film"]+4,8))==bytes(v&255 for v in fx)
                 key(0x261)
-                assert label(1).endswith("Off") and label(2).endswith("50%")
+                assert label(sdrow).endswith("Off") and label(sdrow+1).endswith("50%")
                 at(0)
                 key(0x261)
                 at(1)
@@ -350,7 +352,7 @@ def check(fw, sym):
             at(0)
             for _ in range(13):
                 key(0x261)
-                assert label(1).endswith("Sunlit 100")
+                assert label(2 if b.state()[0]&255==5 else 1).endswith("Sunlit 100")
             at(1)
             key(0x260)
             del b.card[path]
@@ -558,6 +560,13 @@ def check(fw, sym):
                 assert im.getpixel((179-edge,120-edge))==col,(state,col)
                 assert im.getpixel((179,120))==(36 if not state else 16)
                 assert im.getpixel((119,35))==16 and im.getpixel((12,212))==16
+        put(u,sym["focus_locked"],"I",1)
+        put(u,sym["af122"],"I",100)
+        u.mem_write(UI,bytes([16])*(384*240))
+        simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+        im=save(u,"lock141.png")
+        assert im.getpixel((173,117))==140 and im.getpixel((179,118))==16
+        put(u,sym["focus_locked"],"I",0)
         put(u,sym["roll"]+7,"B",2)
         for event in (0x10000020,0x20000002,0x40002040,0x4000c000,0x4000b000,0x4000d000):
             call(u,sym["af_key122"]-E,0x28000002)

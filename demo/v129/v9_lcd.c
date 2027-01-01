@@ -154,52 +154,61 @@ REVIEW static int auto_key(U *e){
     }
     return 1;
 }
-/* Instant AF. Only HP's selector and normal S1 events are used.
- * No lens writes. Commit a successful lock on return to Live View. */
+/* The shutter owns S1. Mode only changes the native focus selector. */
 extern void hp_focus141(void *,U);
 extern volatile U af122;
-static U instant_state,instant_at;
+static U lock_down,focused,held_s1;
+U focus_locked;
+extern volatile U ccd_stats[8];
+U ccd_before[10];
+REVIEW static void sample_before(U slot){
+    for(U i=0;i<4;i++)ccd_before[slot+i]=ccd_stats[2*i+1];
+    ccd_before[slot+4]=hp_time();
+}
 static U *focus_node(B *controller){
     if(!controller)return 0;
     H *params=*(H**)(controller+20);
     if(!params || (params[2]&0xf0))return 0;
     return *(U**)(controller+44);
 }
+REVIEW void unlock141(void){
+    B *controller=ROOT?SLOT(ROOT+0x1b0):0;
+    U *p=focus_locked?focus_node(controller):0;
+    if(p && *p==4)hp_focus141(controller,0);
+    focus_locked=held_s1=focused=0;
+}
 REVIEW void instant141(U *e){
     U code=e[0];
+    if(code==0x2000003b && lock_down){lock_down=0;e[0]=0;return;}
+    if(!roll.active){focused=held_s1=focus_locked=0;return;}
+    if(code==0x28000001 || code==0x28000002)sample_before(code==0x28000001?0:5);
+    if(code==0x28000001){held_s1=1;focused=0;}
+    if(code==0x20000001){
+        if(held_s1 && af122==0)focused=1;
+        held_s1=0;
+    }
+    if(code==0x28000002 && held_s1 && af122==0)focused=1;
+    if(code==0x28000003 || code==0x28000004 || code==0x28000013 ||
+       code==PLAY || code==0x10000060)focused=held_s1=0;
+    if(code==0x2000003b){e[0]=0;return;}
+    if(code!=0x2800003b && !(focus_locked && code==LIVE))return;
     B *controller=ROOT?SLOT(ROOT+0x1b0):0;
-    if(instant_state==2){
-        if(code==LIVE){
-            U *p=focus_node(controller);
-            if(roll.active && roll.status==ROLL_READY && p && *p==0 &&
-               hp_time()-instant_at<240)hp_focus141(controller,4);
-            instant_state=0;
-        }else if(code!=0x2000003b)instant_state=0;
-    }
-    if(!roll.active){instant_state=0;return;}
-    if(code==0x2800003b){
-        e[0]=0;
-        if(instant_state || !live || !shooting || show || waiting ||
-           roll.status!=ROLL_READY || leaving132)return;
-        U *p=focus_node(controller);
-        if(!p || *p!=4)return;
+    U *p=focus_node(controller);
+    if(focus_locked && (!p || *p!=4))focus_locked=0;
+    if(code==LIVE)return;
+    e[0]=0;
+    if(lock_down)return;
+    lock_down=1;
+    if(!p || (!shooting && !held_s1) || waiting || leaving132 || roll.status!=ROLL_READY)return;
+    if(focus_locked){
         hp_focus141(controller,0);
-        p=focus_node(controller);
-        if(!p || *p!=0)return;
-        instant_state=1;
-        instant_at=hp_time();
-        e[0]=0x28000001;
-    }else if(code==0x2000003b){
-        e[0]=0;
-        if(instant_state!=1)return;
-        U now=hp_time();
-        instant_state=(af122==0 && now-instant_at<1200 && roll.status==ROLL_READY)?2:0;
-        instant_at=now;
-        e[0]=0x20000001;
-    }else if(instant_state==1 && (code==0x28000001 || code==0x28000002 ||
-            code==PLAY || code==OFF || code==0x10000060 || code==LIVE)){
-        instant_state=0;
+    }else{
+        if(*p!=0 || !(held_s1?af122==0:focused))return;
+        hp_focus141(controller,4);
     }
+    p=focus_node(controller);
+    focus_locked=p && *p==4;
+    focused=held_s1=0;
 }
 void analog_ui_event(U *e){
     if(auto_key(e))return;
