@@ -1,7 +1,7 @@
-# R707 Live View handoff on v13.9.2
+# R707 Live View handoff on v13.9.3
 
-Run `python tests/live140.py` from the repository with local v13.9 and
-v13.9.2 builds. Addresses below are application file offsets.
+Run `python tests/live140.py` from the repository with local
+v13.9.3 builds. Addresses below are application file offsets.
 
 * 0x1c31d8 handles the producer callback. Initialization calls 0x1b86d0
   at 0x1c32c4 for each LiveviewDisplayBuffer. Load mode from 0x0834d288.
@@ -20,7 +20,11 @@ v13.9.2 builds. Addresses below are application file offsets.
   The fixture supplies 320x240 UYVY, pitch, capacity and timing. None of
   these fixture values establish the camera's active geometry or format.
 
-Next camera probe should record descriptor words +8 through +0x1b,
-the allocation span, slot, tick and r7 offset at submission without reading
-pixels. Validate the format independently and reject unknown layouts.
-The 688 by 22 AF setup must remain separate. No tracker runs on camera yet.
+v13.9.3 uses 256 bytes at 0x56c58. The separate ARM tracker test starts
+at 0x56d58. Only the passive probe ships. No pixel pointer is recorded.
+The journal at offset 276 contains LV40 and 12 little-endian words
+for slot, seen mask, producer offset, alignment, span, pitch, metadata,
+kind, two geometry pairs, extra flags and presentation count. Geometry
+and kind are hypotheses until checked against hardware. A mismatched
+sequence leaves the record unmarked. Counters are per boot.
+Run `python tests/lvprobe140.py D:/R94FILMA.DAT D:/R94FILMB.DAT`.

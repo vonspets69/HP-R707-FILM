@@ -809,3 +809,66 @@ eye_save138:
  pop {r0-r3}
  b hp_focus138
 .ltorg
+
+/* HP LiveviewDisplayBuffer handoff. No frame reads, calls or I/O.
+   r0 = descriptor, sl = slot*4, r7 = producer offset. */
+.section .lv,"ax",%progbits
+.balign 4
+fn lv140
+ push {r1-r3,ip}
+ adr r1,lvstat140
+ ldr r2,[r1]
+ add r2,r2,#1
+ str r2,[r1]
+ mov ip,sl,lsr #2
+ str ip,[r1,#4]
+ ldr r3,[r1,#8]
+ mov r2,#1
+ orr r3,r3,r2,lsl ip
+ str r3,[r1,#8]
+ str r7,[r1,#12]
+ ldr ip,[r0,#4]
+ and r3,ip,#31
+ str r3,[r1,#16]
+ ldr r3,[r0,#-4]
+ sub r3,r3,ip
+ str r3,[r1,#20]
+ ldr r3,[r0,#12]
+ str r3,[r1,#24]
+ ldrh r3,[r0,#16]
+ str r3,[r1,#28]
+ ldrb r3,[r0,#18]
+ str r3,[r1,#32]
+ ldr r3,[r0,#20]
+ str r3,[r1,#36]
+ ldr r3,[r0,#24]
+ str r3,[r1,#40]
+ ldr r3,[r0,#44]
+ str r3,[r1,#44]
+ ldr r3,[r1]
+ str r3,[r1,#48]
+ pop {r1-r3,ip}
+ b hp_present140
+/* Read the completion counter FIRST, the start counter LAST.
+   A concurrent handoff invalidates this snapshot without blocking. */
+fn lv_copy140
+ adr r1,lvstat140
+ ldr ip,[r1,#48]
+ cmp ip,#0
+ bxeq lr
+ mov r2,#44
+1:
+ ldr r3,[r1,r2]
+ str r3,[r0,r2]
+ subs r2,r2,#4
+ bne 1b
+ ldr r2,[r1]
+ cmp r2,ip
+ bxne lr
+ str ip,[r0,#48]
+ ldr r3,=0x3034564c
+ str r3,[r0]
+ bx lr
+ .ltorg
+.global lvstat140
+lvstat140: .space 52

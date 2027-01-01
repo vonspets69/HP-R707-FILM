@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v13.9.2 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.2)
+## [FILM v13.9.3 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.3)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v13.9.3 mittaa Live View -kuvapuskurin ominaisuuksia. Valitse Analog Mode On ja ota Live View -tilassa kaksi kuvaa muutaman sekunnin v‰lein. Mittaustiedot tallentuvat R94FILMA.DAT- ja R94FILMB.DAT-tiedostoihin. Tarkennusta ohjaa edelleen HP.
 
 v13.9.2 avaa kuvaustilassa kirjekuoripainikkeella koko Fujifilm-valikon. Analog-tilassa Display avaa pikavalikon. Filmin vaihto pyyt‰‰ Live View -esikatselun uudelleenk‰ynnistyst‰ myˆs valikosta palatessa. Kameratesti on viel‰ tekem‰tt‰.
 

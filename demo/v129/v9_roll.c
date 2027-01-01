@@ -476,6 +476,8 @@ static int store(U seq, int create, int proof, const volatile Roll *next) {
     p->state = *next;
     p->profile=film;
     p->spare[0]=(ring121+proof)&31;
+    extern void lv_copy140(U*);
+    lv_copy140(&p->reserved[1]);
     p->reserved[0]=0x38335945; /* EY38 */
     for(U k=0;k<24;k++)((U*)(p->spare+4))[k]=eye138[k];
     for(U k=0;k<8;k++)p->options[k]=opt[k];

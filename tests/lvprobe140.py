@@ -1,0 +1,74 @@
+"""Passive Live View measurements. Read only the existing R94 journals."""
+import struct,sys,zlib
+from pathlib import Path
+
+def decode(b):
+    if len(b)!=512 or b[:4]!=b'R9A2' or zlib.crc32(b[:508])!=struct.unpack_from('<I',b,508)[0]:
+        raise ValueError('bad R94 journal')
+    if b[276:280]!=b'LV40':return None
+    slot,mask,offset,align,span,pitch,flags,kind,wh,region,extra,n=struct.unpack_from('<12I',b,280)
+    return dict(frames=n,slot=slot,mask=mask,offset=offset,alignment=align,
+        span=span,pitch=pitch,flags=flags,kind=kind,wh=(wh&65535,wh>>16),
+        region=(region&65535,region>>16),extra=hex(extra))
+
+def check(fw,sym):
+    from check_v129 import Camera,model,OFF
+    from probe_analog_ui import machine,prepare,ROOT,MODE,get,put,simulate,start
+    from probe_af_ae import R,E
+    u=machine(fw)
+    prepare(u)
+    stats=sym['lvstat140']
+    assert sym['lv140']==E+0x56c58 and stats+52==E+0x56d58
+    assert not any(fw[stats-E:0x5ade0])
+    u.mem_protect(stats&~4095,4096,7)
+    objs=[0x24000,0x25000,0x26000]
+    # Intentionally unmapped. Even a single pixel read fails the test.
+    buffers=[0xdead0000,0xdea90000,0xdea50000]
+    put(u,0x0834d288,'I',MODE)
+    put(u,MODE+0x27c,'B',1)
+    put(u,MODE+0x24c,'3I',*objs)
+    put(u,MODE+0x258,'3I',2,0,1)
+    for o,p in zip(objs,buffers):
+        put(u,o+12,'2I',p,p+153600)
+    src=get(u,ROOT+0x1ac,'I')
+    put(u,src+12,'I',640)
+    put(u,src+16,'HBB',7,4,0)
+    put(u,src+20,'4H',320,240,12,16)
+    seen=[]
+    def show(d,on,*args):
+        k=len(seen)%3
+        assert d==objs[k]+20 and on==1 and get(u,d+4,'I')==buffers[k]
+        seen.append(k)
+        return 0
+    c=Camera(fw,sym,{})
+    c.fire(OFF)
+    assert c.invoke('roll_load',5,1)
+    def save():
+        c.u.mem_protect(stats&~4095,4096,7)
+        c.u.mem_write(stats,bytes(u.mem_read(stats,52)))
+        c.start_capture()
+        c.jpeg()
+        c.fire(0x4000c000,model.TOKEN)
+        b=max((c.card[path][-512:] for path in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
+        assert b[272:276]==b'EY38'
+        return decode(b)
+    assert save() is None
+    for i in range(6):
+        simulate(u,{0x696c:show},lambda:start(u,0x1c31d8,1,buffers[i%3],1))
+        assert u.reg_read(R)==buffers[(i+1)%3]
+        assert get(u,stats+48,'I')==i+1
+        if i in (1,5):
+            row=save()
+            assert row==dict(frames=i+1,slot=i%3,mask=3 if i==1 else 7,
+                offset=0,alignment=0,span=153600,pitch=640,flags=7,kind=4,
+                wh=(320,240),region=(12,16),extra='0x0'),row
+    simulate(u,{0x696c:show},lambda:start(u,0x1c31d8,0,buffers[0],1))
+    assert seen==[0,1,2]*2 and get(u,stats,'I')==6
+    put(u,stats,'I',7)
+    assert save() is None
+    print('LV40: two HP rotations, unmapped buffers, no display, torn sample, journal CRC OK')
+
+if __name__=='__main__':
+    for name in sys.argv[1:]:
+        b=Path(name).read_bytes()[-512:]
+        print(name,decode(b))

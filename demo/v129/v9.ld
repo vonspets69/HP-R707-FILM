@@ -47,8 +47,10 @@ hp_timer = E + 0x1bf7a4;
 initial_back = E + 0x263990;
 list_back = E + 0x285658;
 save_back = E + 0x286138;
+hp_present140 = E + 0x696c;
 SECTIONS {
  .speed (E + 0x14c + 0x495c0) : { *(.speed) *(.flight) *(.sq125) }
+ .lv (E + 0x56c58) : { *(.lv) }
  .nav (E + 0x5ade0) : { *(.nav) *(.navdata) }
  .extra (E + 0x142918) : { *(.extra) }
  .menu (E + 0x142C18) : { *(.banner) *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata* .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) }
