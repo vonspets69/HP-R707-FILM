@@ -5,9 +5,9 @@ from check_v129 import Camera,OFF,model,put,get,E
 from probe_analog_io import simulate
 import check_v8 as v
 import struct
-b.BUILD=b.Path('build/trial141')
+
 fw,s=b.assemble("build/film-next/R707-FILM-v8.2-EXPERIMENTAL.fwi")
-IMAGES[b.digest(fw)]='13.9.4 trial'
+IMAGES[b.digest(fw)]='14.0'
 c=Camera(fw,s,{})
 u=c.u
 c.fire(OFF)

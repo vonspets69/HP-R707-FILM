@@ -478,6 +478,8 @@ static int store(U seq, int create, int proof, const volatile Roll *next) {
     p->spare[0]=(ring121+proof)&31;
     extern void lv_copy140(U*);
     lv_copy140(&p->reserved[1]);
+    extern void ccd_copy(U*);
+    ccd_copy(&p->reserved[14]);
     p->reserved[0]=0x38335945; /* EY38 */
     for(U k=0;k<24;k++)((U*)(p->spare+4))[k]=eye138[k];
     for(U k=0;k<8;k++)p->options[k]=opt[k];
@@ -708,12 +710,8 @@ static SPEED void complete120(U app,U code){
 SPEED void roll_dequeue(U app, U *event) {
     FN(0x1bd420, void, U, U *)(app, event);
     /* Camera Mode Btn (59), both edges. Do not wake the mode picker. */
-#ifdef FILM_TRIAL
     extern void instant141(U*);
     instant141(event);
-#else
-    if((event[0]&~0x08000000u)==0x2000003b && roll.active){event[0]=0;return;}
-#endif
     extern void movie132(U*);
     if((event[0]&~0x08000000u)==0x2000002e){movie132(event);return;}
     int native=follow(app,event);

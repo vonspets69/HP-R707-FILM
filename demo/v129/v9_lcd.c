@@ -154,8 +154,7 @@ REVIEW static int auto_key(U *e){
     }
     return 1;
 }
-#ifdef FILM_TRIAL
-/* Emulator candidate. Only HP's selector and normal S1 events are used.
+/* Instant AF. Only HP's selector and normal S1 events are used.
  * No lens writes. Commit a successful lock on return to Live View. */
 extern void hp_focus141(void *,U);
 extern volatile U af122;
@@ -202,7 +201,6 @@ REVIEW void instant141(U *e){
         instant_state=0;
     }
 }
-#endif
 void analog_ui_event(U *e){
     if(auto_key(e))return;
     /* Route physical keys before Print generates synthetic DISPLAY.

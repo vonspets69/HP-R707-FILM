@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.9.4 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.9.4/R707-FILM-v13.9.4-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.4) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.0 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.0/R707-FILM-v14.0-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.0) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.9.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.0 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-cb60be76ecae89fd585c55ebf409be84c9e307b408e0806855c9ac098954e65b
+fa12fad83f6cfde87430ccb68f5858eabe5af6ea8c6ed6c9d6a7c57d31bb67f0
 ```
+
+## v14.0 SPEED
+
+* Instant AF experiment in Analog Mode with Live View and Manual Focus. Hold the top Mode button until the green frame appears and release. A successful return to Live View requests Manual Focus. If it fails, reselect MF. Verify focus retention on the camera before relying on it.
+* With Acros selected, the Color row becomes ACROS. Select Standard, Yellow, Red or Green. These experimental weights affect the saved image. Live preview matching is unverified.
+* Eye AF research adds four CCD geometry counters to R94 journals. The firmware does not detect eyes or read raw pixels from these addresses.
 
 ## v13.9.4 SPEED
 

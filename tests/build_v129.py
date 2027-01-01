@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v13-9-4-review")
+BUILD = Path("build/film-v14-0-instant")
 BOUNDS = {
     ".lv":(0x56c58,0x5ade0),
     ".speed":(0x495c0,0x4cdf0),
@@ -23,6 +23,10 @@ BOUNDS = {
     ".roll": (0x28F7D4, 0x291224),
 }
 HOOKS = {
+    0x2d8320:(0xe59400e4,"ccd_crop"),
+    0x2d853c:(0xe59010f0,"ccd_line"),
+    0x2d85ec:(0xe59010fc,"ccd_alt"),
+    0x2d8640:(0xe5901108,"ccd_full"),
     0x1c3438:(0xebf90d4b,"lv140"),
     0x2e91b8:(0xeb001376,"eye_a138"),
     0x2ec204:(0xeb000763,"eye_b138"),
@@ -112,7 +116,7 @@ def digest(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def compile_arm(zig="zig",trial=False):
+def compile_arm(zig="zig"):
     BUILD.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     for setting, name in [
@@ -132,7 +136,6 @@ def compile_arm(zig="zig",trial=False):
                 "arm-freestanding-eabi",
                 "-mcpu=arm9tdmi",
                 "-marm",
-                *(["-DFILM_TRIAL"] if trial else []),
                 "-Oz",
                 "-ffreestanding",
                 "-fno-stack-protector",

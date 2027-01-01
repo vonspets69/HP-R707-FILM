@@ -118,3 +118,8 @@ tstart_back = E + 0x21ef74;
 tend_back = E + 0x21efa4;
 
 hp_focus138 = E + 0x2edf98;
+
+ccd_back0 = E + 0x2d8324;
+ccd_back1 = E + 0x2d8540;
+ccd_back2 = E + 0x2d85f0;
+ccd_back3 = E + 0x2d8644;

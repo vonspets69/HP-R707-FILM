@@ -878,7 +878,6 @@ fn lv_copy140
  .ltorg
 .global lvstat140
 lvstat140: .space 52
-#ifdef FILM_TRIAL
 .section .reviewmat,"ax",%progbits
 .balign 4
 fn acros141
@@ -928,4 +927,40 @@ green141:
  .rept 3
  .short 180,780,40
  .endr
-#endif
+
+/* Read only the same width/height fields HP is returning. */
+.section .lv,"ax",%progbits
+.balign 4
+.global ccd_stats
+ccd_stats: .space 32
+.macro ccd_sample name,obj,off,idx,dst,back
+fn \name
+ push {r2,r3,ip}
+ adr ip,ccd_stats
+ ldr r2,[\obj,#\off]
+ ldr r3,[\obj,#(\off+4)]
+ orr r2,r2,r3,lsl #16
+ str r2,[ip,#(\idx*8)]
+ ldr r3,[ip,#(\idx*8+4)]
+ add r3,r3,#1
+ str r3,[ip,#(\idx*8+4)]
+ pop {r2,r3,ip}
+ ldr \dst,[\obj,#\off]
+ b \back
+.endm
+ccd_sample ccd_crop,r4,0xe4,0,r0,ccd_back0
+ccd_sample ccd_line,r0,0xf0,1,r1,ccd_back1
+ccd_sample ccd_alt,r0,0xfc,2,r1,ccd_back2
+ccd_sample ccd_full,r0,0x108,3,r1,ccd_back3
+fn ccd_copy
+ adr r1,ccd_stats
+ mov r2,#28
+1:
+ ldr r3,[r1,r2]
+ str r3,[r0,r2]
+ subs r2,r2,#4
+ bpl 1b
+ ldr r3,=0x34314443
+ str r3,[r0,#32]
+ bx lr
+ .ltorg

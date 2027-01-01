@@ -4,11 +4,13 @@ from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 from probe_af_ae import R,SP,STOP,STACK,run
 import struct
-fw=next((BUILD.parent/'film-v13-9-4-review').glob('*.fwi')).read_bytes()
-assert digest(fw)=='cb60be76ecae89fd585c55ebf409be84c9e307b408e0806855c9ac098954e65b'
-IMAGES[digest(fw)]='13.9.4'
+fw=next(BUILD.glob('*.fwi')).read_bytes()
+assert digest(fw)=='fa12fad83f6cfde87430ccb68f5858eabe5af6ea8c6ed6c9d6a7c57d31bb67f0'
+IMAGES[digest(fw)]='14.0'
 u=machine(fw)
 prepare(u)
+probe=E+0x56d58
+u.mem_protect(probe&~4095,4096,7)
 obj,req,crop,dims=0x23000,0x25000,0x26000,0x26100
 def geometry(getter,mode=0):
     start(u,getter,obj,crop,dims,mode)
@@ -24,6 +26,7 @@ for mode,height in [(0,66),(2,132),(3,264),(4,528)]:
     put(u,req,'4H',960,688,888,height)
     assert start(u,0x2d80c8,obj,req,mode)==0
     assert geometry(0x2d82bc,mode)==((960,688,888,height),(688,22,688))
+assert struct.unpack('<16H',u.mem_read(probe,32))==(688,22,4,0,2608,218,1,0,2608,218,1,0,2608,1968,1,0)
 print('CCD: four different input windows produce 688 x 22. Physical mode unknown.')
 # Construct the actual HP focus list. Replace only allocation and the driver.
 nodes=iter(range(0x28000,0x28020,8))

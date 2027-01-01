@@ -1,25 +1,18 @@
 # R707 experimental focus and ACROS paths
 
-Run tests/ccd141.py with the local v13.9.4 release. For the separate RAM
-trial use the repository Python environment and Zig, from the project root.
-
-    python -c "import build_v129 as b; b.BUILD=b.Path('build/trial141'); b.compile_arm(trial=True)"
-    python tests/trial141.py
-
-The release configuration leaves FILM_TRIAL undefined. Do not mix the
-trial ELF with release assets. The trial does not produce an update file.
+Run tests/ccd141.py with the local v14.0 release. Run tests/trial141.py after the standard build for additional emulation of the linked Instant AF and ACROS paths.
 
 ## Instant AF
 
 HP R707 manual p. 40 describes switching from Normal to Manual to retain
 the last focus distance. Firmware 0x1a254c creates the still focus list
-0,1,3,4. The trial assumes 0 Normal and 4 Manual. The actual list selector
+0,1,3,4. The firmware assumes 0 Normal and 4 Manual. The actual list selector
 0x1c5034 checks membership before calling the driver at 0x2cc8d8.
 In Analog Mode and Live View, Mode down from Manual requests Normal and
 a half-press. Release after a green result requests Manual on return to
-Live View. Failure leaves Normal. The experiment stubs the driver, focus
+Live View. Failure leaves Normal. The emulator stubs the driver, focus
 result and UI transitions. Confirm actual S1 acceptance, result ordering,
-mode IDs, focus retention across shots and status icon before deployment.
+mode IDs, focus retention across shots and status icon during camera testing.
 No direct motor commands. No stored distance across power cycles.
 
 ## CCD
@@ -31,7 +24,7 @@ the aligned height by nine. The separate 0x2d80c8 crop path can yield
 the AF setup codes. The 0x2e04ac loop allocates three LiveviewCaptureBuffer
 objects via 0x33c9c8. The 0x1ce614 caller belongs to video playback.
 The actual capture descriptor, pre-trigger sample encoding and timing
-remain unknown. LV40 measures the display side only. Next trace the
+remain unknown. LV40 measures the display side only. CD14 at offset 360 identifies four CCD result pairs at 328, 336, 344 and 352. Each contains little-endian width, height (16 bits each) and a 32-bit call count. These include requests during capture. Next trace the
 producer behind 0x33d978 before assuming any full-size access.
 
 ## ACROS

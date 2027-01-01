@@ -19,7 +19,7 @@ def check(fw,sym):
     prepare(u)
     stats=sym['lvstat140']
     assert sym['lv140']==E+0x56c58 and stats+52==E+0x56d58
-    assert not any(fw[stats-E:0x56d58]) and not any(fw[0x57558:0x5ade0])
+    assert not any(fw[stats-E:0x56d58]) and not any(fw[0x58058:0x5ade0])
     u.mem_protect(stats&~4095,4096,7)
     objs=[0x24000,0x25000,0x26000]
     # Intentionally unmapped. Even a single pixel read fails the test.
@@ -50,7 +50,7 @@ def check(fw,sym):
         c.jpeg()
         c.fire(0x4000c000,model.TOKEN)
         b=max((c.card[path][-512:] for path in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
-        assert b[272:276]==b'EY38'
+        assert b[272:276]==b'EY38' and b[360:364]==b'CD14'
         return decode(b)
     assert save() is None
     for i in range(6):
@@ -72,3 +72,7 @@ if __name__=='__main__':
     for name in sys.argv[1:]:
         b=Path(name).read_bytes()[-512:]
         print(name,decode(b))
+        if b[360:364]==b'CD14':
+            for j,label in enumerate(('crop','line','alternate','full')):
+                w,h,n=struct.unpack_from('<HHI',b,328+j*8)
+                print(label,w,h,n)

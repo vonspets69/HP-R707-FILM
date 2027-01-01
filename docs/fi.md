@@ -1,8 +1,12 @@
 # R707 FILM
 
-## [FILM v13.9.4 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.9.4)
+## [FILM v14.0 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.0)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+v14.0 tuo kokeellisen Instant AF:n. Valitse Analog Mode On, Live View ja MF. Pidä Mode pohjassa vihreään kehykseen asti ja vapauta. Tarkista MF ennen seuraavaa kuvaa. Jos tarkennus ei onnistu, valitse MF uudelleen.
+
+Acros-filmin Color-rivillä valitaan Standard, Yellow, Red tai Green. Suodatus tehdään tallennettavan kuvan värimatriisissa. Eye AF:n CCD-mittaus on mukana. Silmäntunnistus toimii vasta emulaattorissa.
 
 v13.9.4 vaihtaa Analog-tilassa takaseinän oikean yläpainikkeen toiminnoksi Auto Play On/Off. On näyttää juuri otetun kuvan. Oletusarvo Off ohittaa esikatselun. Asetus tallentuu seuraavan lokipäivityksen yhteydessä. Kirjekuori avaa koko Fujifilm-valikon.
 
