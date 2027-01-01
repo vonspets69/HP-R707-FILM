@@ -83,3 +83,13 @@ before=state()
 assert step(0,dt=0)==0 and state()==before
 assert step(mode=0,dt=0)==0 and not state()[2]
 print('Repeated samples ignored, immediate priority override OK')
+
+reset()
+assert not any(step(130) for _ in range(6))
+for x in [135,144,153,162,171,166]:
+ assert not step(x,55)
+ assert state()[0:3]==(x,90,1),state()
+assert step(166,dt=145)==0 and not state()[2]
+assert not step(166) and not state()[2]
+assert not step(166) and state()[2]
+print('Predictive 9 px steps, reversal, stale frame and fresh pair reacquisition OK')

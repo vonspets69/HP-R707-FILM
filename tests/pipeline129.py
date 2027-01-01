@@ -22,11 +22,11 @@ def check(fw,sym):
  c.start_capture()
  c.fire(0x40002040)
  def early(self):
-  trace=sym['flights']+240
-  put(u,sym['sample121'],'I',trace+124)
+  trace=sym['flights']+148
+  put(u,sym['sample121'],'I',trace)
   put(u,timer,'I',500)
   assert c.invoke(0x219240,1,2,3,result)==99
-  assert get(u,trace+480,'I')==500 and get(u,trace+484,'I')==511
+  assert get(u,trace+356,'I')==500 and get(u,trace+360,'I')==511
   assert self.fire(model.PRESS)==model.PRESS
   assert self.fire(model.STILL)==model.STILL
   assert self.fire(model.STILL)==0

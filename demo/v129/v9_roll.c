@@ -26,11 +26,11 @@ typedef struct {
 typedef struct {
     U version,registered,prod,parts,wait,throttle,writes,gap,prior_commit;
     U requested,forwarded,accepted,overlap,queued,replayed,recipe,level;
-    U part[24];
+    U first_part;
 } Stats;
 typedef struct { U bytes; unsigned short duration,wait,cache,request,signal,receive; } Part;
-typedef struct {U header[31];Part part[12];unsigned short taps[32];U phase[24];U start,command,ack,timeout,first_wait,requested,finished,attempts;U crc;} Trace;
-_Static_assert(sizeof(Trace)==512,"one telemetry sector");
+typedef struct {Part part[12];unsigned short taps[32];U phase[24];U start,command,ack,timeout,first_wait,requested,finished,attempts;} Trace;
+_Static_assert(sizeof(Trace)==384,"telemetry body");
 typedef struct {
     Proof jpg;
     U owner,token,bound,error,closed,final;
@@ -39,7 +39,8 @@ typedef struct {
 } Shot;
 #define RAM __attribute__((section(".flight")))
 #define SPEED __attribute__((section(".speed"),noinline))
-static RAM volatile Shot flights[3];
+_Static_assert(sizeof(Shot)==532,"bounded tracking record");
+static RAM volatile Shot flights[4];
 static volatile U oldest,writing,capturing;
 
 static U count,pass,stamp,replay_stamp;
@@ -74,7 +75,7 @@ typedef struct {
     Roll state;
     Film profile;
     U timing[8];
-    B options[8]; U write_ticks,bytes; B navigation[64]; U first_write,last_write,closing; Stats stats; B spare[308-sizeof(Stats)];
+    B options[8]; U write_ticks,bytes; B navigation[64]; U first_write,last_write,closing; Stats stats; U reserved[23]; B spare[144];
     U checksum;
 } Record;
 _Static_assert(sizeof(Record) == 512, "journal sector");
@@ -138,8 +139,7 @@ static SPEED void setup125(volatile Shot *s){
     p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=film.fx[7]&255;
 }
 __attribute__((noinline,section(".fav"))) static void start_shot(void){
-    U ix=oldest+count;
-    if(ix>=3)ix-=3;
+    U ix=(oldest+count)&3;
     U pending_tick=CAP.perf.queued;
     volatile Shot *s=&flights[ix];
     volatile U *a=(volatile U*)s;
@@ -180,9 +180,13 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
 static SPEED int available127(void){
     /* Admit at most one more ordinary still. Never manufacture an HP
        buffer. Require a live first writer and distinct second owner. */
-    if(count==2 && (!FRONT.token || FRONT.closed || FRONT.error ||
+    if(count>=2 && (!FRONT.token || FRONT.closed || FRONT.error ||
        FRONT.owner==CAP.owner || hp_time()-CAP.tick[2]<120))return 0;
-    return count && count<3 && !pass && !staged && exposure && CAP.owner &&
+    if(count==3){
+        volatile Shot *middle=&flights[(oldest+1)&3];
+        if(!middle->owner || middle->owner==CAP.owner || middle->error)return 0;
+    }
+    return count && count<4 && !pass && !staged && exposure && CAP.owner &&
            CAP.perf.registered && !CAP.error && !CAP.closed;
 }
 static SPEED int fresh127(void){
@@ -242,7 +246,7 @@ static SPEED int follow(U app,U *e){
     }
     if(code==0x10000050 || code==0x10000060 || (code>>24==0x28 && code>0x28000002))
         waiting=armed=pass=0;
-    return pass && count && count<3 && roll.status==ROLL_SAVING;
+    return pass && count && count<4 && roll.status==ROLL_SAVING;
 }
 static SPEED void dispatch(U app){
     if(waiting==1 && fresh127() && (roll.status==ROLL_READY || available127())){
@@ -321,15 +325,19 @@ SPEED U request121(U a,U b){
 }
 static SPEED void log121(void){
     volatile Shot *s=&FRONT;
-    volatile Trace *t=&s->trace;
-    volatile U *w=t->header;
+    /* The other journal RAM slot is idle after verified commit. It is
+       cleared by store or re-read by fetch before journal use. Assemble
+       the sector here once instead of reserving four header copies. */
+    volatile U *w=(volatile U*)&slots[(head^1)&1];
+    const volatile U *body=(const volatile U*)&s->trace;
+    for(U i=0;i<96;i++)w[31+i]=body[i];
     w[0]=0x39323152;w[1]=head;w[2]=roll.shots;
     w[3]=s->jpg.size;w[4]=s->jpg.write_ticks;
     for(U i=0;i<8;i++)w[5+i]=s->tick[i];
     w[13]=s->first_write;w[14]=s->last_write;w[15]=s->closing;
     volatile U *stats=(volatile U*)&s->perf;
     for(U i=1;i<=16;i++)if(i!=8)w[15+i-(i>8)]=stats[i];
-    t->crc=crc(0,(const void*)t,508);
+    w[127]=crc(0,(const void*)w,508);
     const char *path="B:\\R129LOG.BIN";
     int fd=hp_open(path,1,0);
     if(fd<0)fd=hp_open(path,0x101,0);
@@ -338,13 +346,13 @@ static SPEED void log121(void){
     if(end>=0)end=hp_seek(fd,0,1);
     if(end>=0 && end<=16384){
         int pos=end==16384?ring121*512:end&~511;
-        if(hp_seek(fd,pos,0)>=0)hp_write(fd,(const void*)t,512);
+        if(hp_seek(fd,pos,0)>=0)hp_write(fd,(const void*)w,512);
     }
     hp_close(fd);
 }
 static SPEED volatile Shot *producer128(void){
     U i=oldest;
-    for(U n=1;n<count && n<3 && flights[i].trace.finished;n++)i=i==2?0:i+1;
+    for(U n=1;n<count && n<4 && flights[i].trace.finished;n++)i=(i+1)&3;
     return &flights[i];
 }
 SPEED U produce121(U a,U b,U c,U d){
@@ -369,7 +377,7 @@ SPEED U produce121(U a,U b,U c,U d){
             if(d>=0x10000 && !(d&3))p->bytes=*(U*)d;
         }
         sht->perf.prod+=duration;
-        if(k<24)sht->perf.part[k]=duration;
+        if(!k)sht->perf.first_part=duration;
         sht->perf.parts++;
     }
     return rc;
@@ -616,7 +624,7 @@ void roll_register(U generator, U callback) {
     FN(0x201c2c, void, U, U)(generator, callback);
 }
 SPEED U roll_begin(U writer, U manager, U *out, U p, U q, U r) {
-    for(U i=0;i<3;i++){
+    for(U i=0;i<4;i++){
         if(flights[i].owner && (U)out==flights[i].owner+0xa9c){writing=i;break;}
     }
     if(WR.owner && (U)out==WR.owner+0xa9c) WR.tick[5]=hp_time();
@@ -691,7 +699,7 @@ static SPEED void complete120(U app,U code){
     FRONT.owner=FRONT.token=0;
     if(--count){
         previous_commit=hp_time()-FRONT.tick[7];
-        oldest=oldest==2?0:oldest+1;
+        oldest=(oldest+1)&3;
         if(!WR.owner)writing=oldest; /* retain second owner even before its FileManager open */
         if(waiting==1 && available127())dispatch(app);
         roll.status=ROLL_SAVING;

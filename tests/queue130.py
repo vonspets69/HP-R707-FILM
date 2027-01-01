@@ -36,7 +36,7 @@ src=inspect.getsource(s.overlap).split(" def interleave(self):")[0]+''' def inte
    assert self.fire(model.PRESS)==(0 if i else model.PRESS)
    self.fire(model.RELEASE)
   assert self.fire(model.STILL)==model.STILL
-  assert get(self.u,sym["flights"]+752+36,"I")==self.clock-720
+  assert get(self.u,sym["flights"]+532+36,"I")==self.clock-720
   assert get(self.u,sym["waiting"],"B")==1
   print("Delayed STILL timestamp and pending tap OK")
  ctx=dict(vars(model),interleave=interleave)

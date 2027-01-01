@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v13.3 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.3/R707-FILM-v13.3-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.3) · [Suomeksi](docs/fi.md)
+**[Download FILM v13.4 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v13.4/R707-FILM-v13.4-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v13.4) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.3 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v13.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-3d29f76b8b6680f8e6c59a005f8109d801e1782acc82825f797bbf596c6524ec
+770e01c86fffbf903d13a714494b9e0d799b4e9782ae281949f450b12d066967
 ```
+
+## v13.4 SPEED
+
+FILM now tracks up to four concurrent ordinary stills. The fourth can be forwarded while the first JPEG is still open, subject to HP buffer availability and the earlier image events. Burst remains disabled. The ARM harness accepted direct and queued fourth shots at simulated 1.5 s intervals in all three finder modes. Physical speed and stability are unverified. A full buffer can still cause long pauses.
+
+R129LOG.BIN retains per-part measurements. The paired journal retains the first part duration and reserves the remaining duplicate timing space. Standalone Pre-AF and Eye AF experiments now test motion prediction, reversal and reacquisition after a stale frame. These experiments do not operate the camera lens.
 
 ## v13.3 SPEED
 

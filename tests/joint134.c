@@ -10,8 +10,11 @@ typedef struct {
  State af;
  B ref[256];
  int candidate[4],pending;
- U seen;
+ U seen,tracked;
+ int dx,dy;
 } Joint;
+_Static_assert(sizeof(Joint)<=512,"tracking state");
+static int predict(int d){return d>4?4:d< -4?-4:d;}
 int joint134(Joint *s,const B *im,U now,U mode,U result){
  if(!mode || !im){
   s->pending=0;
@@ -39,15 +42,27 @@ int joint134(Joint *s,const B *im,U now,U mode,U result){
    for(int k=0;k<256;k++)
     s->ref[k]=im[(s->xy[1]-8+(k>>4))*640+2*(s->xy[0]-8+(k&15))+1];
    pre133(&s->af,0,now,0,0);
-   s->locked=1;
+   s->locked=1;s->tracked=now;s->dx=s->dy=0;
   }else s->pending=0;
  }
  if(!s->locked)return pre133(&s->af,im,now,1,result);
  int x=s->xy[0],y=s->xy[1];
- if(!eye131(im,s->ref,s->xy,&s->sharp)){
+ /* Predict only over one normal sample interval. Retry the last
+    measured location on a reversal. Never focus from prediction alone. */
+ U gap=now-s->tracked;
+ int predicted=gap>=48 && gap<=72 && (s->dx||s->dy);
+ if(predicted){s->xy[0]+=s->dx;s->xy[1]+=s->dy;}
+ int found=gap<=144 && eye131(im,s->ref,s->xy,&s->sharp);
+ if(!found && predicted){
+  s->xy[0]=x;s->xy[1]=y;
+  found=eye131(im,s->ref,s->xy,&s->sharp);
+ }
+ if(!found){
   s->locked=0;
   return pre133(&s->af,0,now,0,0);
  }
+ s->tracked=now;
+ s->dx=predict(s->xy[0]-x);s->dy=predict(s->xy[1]-y);
  /* Do not hunt during fast movement across the frame. */
  if(!s->af.active && !s->af.verify && (mag(s->xy[0]-x)>3 || mag(s->xy[1]-y)>3)){
   s->af.stable=0;s->af.last=now;
