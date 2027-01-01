@@ -1,12 +1,12 @@
 # HP R707 FILM · Fujifilm Edition
 
-![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v126/fuji.png)
+![R707 Fujifilm Edition startup artwork with Mount Fuji and a red sun](demo/v127/fuji.png)
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.6 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.6/R707-FILM-v12.6-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.6) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.7 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.7/R707-FILM-v12.7-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.7) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.6 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.7 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,14 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-494d56016ad044aed63dd57ac067242c0206111132f455beaf150ac49c8dee64
+a226147e1f88312c0606a74e41459d2010d64d6095cc48d1bff3f31fa1380153
 ```
+
+## Queue changes in v12.7
+
+FILM tracks two captures and one pending shutter request. When the oldest JPEG completes, a pending tap can reach HP while the next file is still saving. A tap can also be reconsidered after generator registration. The pending request expires after 240 camera ticks (one second). Play and Menu cancel it. A queued shot can fire after you release the button.
+
+Fast Save skips Grain and Vignette on the 320 � 240 preview. The saved frame retains both effects. The Grain-only loop skips radial math. The next DM310 strip request precedes the timing update. HP cache barriers, queue limits and buffer ownership checks remain in place. The log separates the preview callback and optional 0x980 stage. Producer and writer window overlap includes waits. Sub-three-second spacing needs camera verification.
 
 ## AF fix in v12.6
 
@@ -49,15 +55,15 @@ Open **FUJIFILM Analog Mode**, choose **Film**, optionally select **Recipe**, th
 
 The firmware works without an external recipe bank. To create the optional eight-recipe bank, run `python tests/films118.py` from a checkout in a directory without an existing `FILMS.BIN`. Place the generated file at the card root.
 
-## JPEG timing in v12.6
+## JPEG timing in v12.7
 
-`R126LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 16 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
+`R127LOG.BIN` retains up to 32 completed Analog Mode shots in a 16 KiB circular log. Each record includes capture and write timings, queue events and up to 16 JPEG parts. Measurements cover byte count, event wait, cache maintenance, notification time and the next request. Producer and writer times overlap. A zero-tick interval can be shorter than the clock resolution.
 
 The reader reports AF, HP exposure event, Retinex path, preview, FILM tables, spatial effects, JPEG command, journal and previous commit timings where available. Hardware sensor readout and physical shutter motion are not independently measured. An absent timestamp is not proof that a feature was off. Compare intervals within one uninterrupted session. Avoid mixing flash and non-flash shots.
 
 Two full-resolution v12.3 files had nine middle segments of approximately 256 encoded rows apiece despite variable byte sizes. The notification cadence near 500 ms is consistent with strip processing. A fixed delay remains unproven. HP buffer readiness checks remain intact.
 
-Read the log with `python tests/read_log126.py path/to/R126LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v126/) · [Build script](tests/build_v126.py) · [Release tests](tests/release_v126.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
+Read the log with `python tests/read_log127.py path/to/R127LOG.BIN`. The reader verifies each record's CRC and prints one JSON object per shot. [Firmware sources](demo/v127/) · [Build script](tests/build_v127.py) · [Release tests](tests/release_v127.py). Rebuilding requires the pinned FILM v8.2 base and the ARM toolchain.
 
 ## Desktop RAW tools
 

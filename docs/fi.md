@@ -1,18 +1,18 @@
 # R707 FILM
 
-## [FILM v12.6 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.6)
+## [FILM v12.7 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.7)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen p√§ivitys voi est√§√§ kameran k√§ynnistymisen. Emulaatiotestit l√§p√§isty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
 Valitse FUJIFILM Analog Mode -valikosta filmi ja halutessasi resepti. Aseta Mode p√§√§lle. Strength 50 % vastaa reseptin perusvoimakkuutta. Grid n√§ytt√§√§ 3√ó3-ruudukon. P√§iv√§ysleima valitaan HP:n omasta valikosta. Jonotettu laukaisu voi tapahtua viiveell√§.
 
-v12.6 palauttaa Live View -tarkennuskehyksen myˆs tallennuksen aikana. Korjaus on testattu emulaattorissa.
+v12.7 voi v‰litt‰‰ odottavan painalluksen heti, kun ensimm‰inen kuva valmistuu ja seuraavan kuvan k‰sittely on edennyt riitt‰v‰sti. Jonossa s‰ilyy yksi painallus enint‰‰n sekunnin ajan. Kuva voi laueta painikkeen vapauttamisen j‰lkeen. Menu ja Play peruuttavat odottavan pyynnˆn. Alle kolmen sekunnin kuvav‰li odottaa kameratesti‰.
 
-Kuvanlaadun oletus on Custom, 5 MP, nelj‰ t‰hte‰. Aiempi tallennettu valinta s‰ilyy. SPEED v‰litt‰‰ toisen laukaisupyynnˆn aiemmin, mutta alle kolmen sekunnin kuvav‰li‰ ei ole vahvistettu kamerassa.
+Fast Save ohittaa rakeen ja vinjetoinnin esikatselussa. Tallennetussa kuvassa valitut tehosteet s‰ilyv‰t. Pelk‰n rakeen laskenta on kevyempi.
 
-N‰ytˆn kirkkauden oletus on High ja ‰‰nenvoimakkuuden Low. Tallennetut valinnat s‰ilyv‰t. Analog Modessa on uusi AF-kehys. Setup-valikon viimeiselt‰ rivilt‰ p‰‰see alas-painikkeella alkuun.
+Oletuksina ovat Custom, 5 MP, nelj‰ t‰hte‰, n‰ytˆn kirkkaus High ja ‰‰nenvoimakkuus Low. Aiemmin tallennetut valinnat s‰ilyv‰t.
 
-Kortin R126LOG.BIN s√§ilytt√§√§ viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log126.py) tarkistaa tietueiden CRC-arvot.
+Kortin R127LOG.BIN s√§ilytt√§√§ viimeisten 32 kuvan ajoitustiedot. [Lokuskripti](../tests/read_log127.py) tarkistaa tietueiden CRC-arvot.
 
 ## Aiempien versioiden tutkimus
 
