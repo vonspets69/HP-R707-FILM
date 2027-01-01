@@ -15,11 +15,12 @@ put(u,MODE+0x27c,'B',1)
 put(u,MODE+0x24c,'3I',*objs)
 put(u,MODE+0x258,'3I',2,0,1)
 for o,p in zip(objs,buffers):
-    put(u,o+12,'2I',p,p+0x25800)
+    put(u,o+12,'2I',p,p+153692)
     put(u,o+32,'I',640)
-# Synthetic geometry only. HP copies ROOT+0x1ac descriptor at 0x5fd0.
+# R94 records 391/392, measured geometry. Pixel encoding is synthetic. HP copies ROOT+0x1ac descriptor at 0x5fd0.
 source=get(u,ROOT+0x1ac,'I')
 put(u,source+12,'I',640)
+put(u,source+16,'HB',256,1)
 put(u,source+20,'2H',320,240)
 import eye140 as eye
 import struct

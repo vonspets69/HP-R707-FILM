@@ -116,7 +116,7 @@ def digest(b):
     return hashlib.sha256(b).hexdigest()
 
 
-def compile_arm(zig="zig"):
+def compile_arm(zig="zig",waitdiag=False):
     BUILD.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     for setting, name in [
@@ -136,6 +136,7 @@ def compile_arm(zig="zig"):
                 "arm-freestanding-eabi",
                 "-mcpu=arm9tdmi",
                 "-marm",
+                *(["-DWAITDIAG"] if waitdiag else []),
                 "-Oz",
                 "-ffreestanding",
                 "-fno-stack-protector",

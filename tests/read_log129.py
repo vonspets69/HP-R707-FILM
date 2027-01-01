@@ -7,7 +7,7 @@ def records(raw):
     for off in range(0,len(raw),512):
         b=raw[off:off+512]
         if len(b)!=512 or b[:4]!=b'R129' or zlib.crc32(b[:508])!=struct.unpack_from('<I',b,508)[0]:
-            print('Invalid sector',off//512,file=sys.stderr)
+            if any(b):print('Invalid sector',off//512,file=sys.stderr)
             continue
         w=struct.unpack_from('<31I',b)
         if not w[5]:
@@ -27,7 +27,7 @@ def records(raw):
             size,*ticks=struct.unpack_from('<I6H',b,124+i*16)
             part=dict(bytes=size)
             for name,t in zip(('duration','event_wait','cache','next_request_at','signal_at','receive'),ticks):
-                part[name+'_ms']=None if t==65535 else ms(t)
+                part[name+'_ms']=None if t>=65534 else ms(t)
             row['parts'].append(part)
         start,cmd,ack,timeout,first,events,finish,attempts=struct.unpack_from('<8I',b,476)
         row.update(native_burst=bool(events&65536),depth=events>>24,
@@ -87,6 +87,86 @@ def records(raw):
                     b[key]=round(delta*1000/b['ticks_per_sec'],3)
     return shots
 
+def duration(a,b,hz):
+    if not a or not b or not hz:return None
+    d=(b-a)&0xffffffff
+    return round(d*1000/hz,3) if d<120*hz else None
+
+def compare(shots):
+    """Infer sessions conservatively. Only overlap edges establish continuous runs."""
+    groups=[]
+    prev=None
+    for x in shots:
+        hz=x['ticks_per_sec']
+        s,_,event,_,_,close,done,*_=x['timing_ticks']
+        if not prev or x['sequence']!=prev['sequence']+1 or hz!=prev['ticks_per_sec'] or (
+                s and prev['timing_ticks'][0] and s<prev['timing_ticks'][0]):
+            groups.append([])
+            prev=None
+        last=prev['timing_ticks'][2] if prev else None
+        link=bool(prev and prev['overlap'] and x['timing_ticks'][1] and prev['accepted']==x['timing_ticks'][1])
+        unreliable=x.get('time_origin') or x['replayed'] or not any(
+            t['tick']==s and t['route'] in ('initial','forward')
+            for owner in ([prev,x] if prev else [x]) for t in owner['presses'])
+        row=dict(seq=x['sequence'],s2=None if unreliable else s,event=event or None,
+                 jpeg_close=close or None,callback=done or None,
+                 s2_event_ms=None if unreliable else duration(s,event,hz),
+                 event_close_ms=duration(event,close,hz),event_done_ms=duration(event,done,hz),
+                 interval_ms=duration(last,event,hz),long_gap_estimate_ms=round((event-last)*1000/hz,3) if last and event-last>=120*hz else None,previous_event_s2_ms=None if unreliable else duration(last,s,hz),
+                 overlap_link=link,presses=x['presses'],merged=x['coalesced'],lost=x['press_overflow'],
+                 fast=x['fast_save'],quality=x['quality_index'],recipe=x['recipe'],
+                 uncertain=x.get('timing_warning'),replay=x['replayed'] or None)
+        groups[-1].append(row)
+        prev=x
+    for g in groups:
+        for i,r in enumerate(g):
+            r['four']=i>=3 and all(t['overlap_link'] for t in g[i-2:i+1])
+    return groups
+
+def wait_records(raw):
+    for i in range(0,len(raw),1024):
+        b=raw[i:i+1024]
+        if len(b)!=1024 or b[:4]!=b'WD14' or zlib.crc32(b[:1020])!=struct.unpack_from('<I',b,1020)[0]:
+            raise ValueError('invalid wait sector at '+str(i))
+        _,hz,n,dropped=struct.unpack_from('<4I',b)
+        if n>62 or not hz:raise ValueError('invalid wait header')
+        for k in range(n):
+            key,a,z,tag=struct.unpack_from('<4I',b,16+16*k)
+            reason={1:'jpeg_part',2:'S2_pending',3:'S2_cancelled',4:'S2_expired',5:'S2_replaced',6:'HP_input_to_UI',7:'ambiguous_HP_input'}.get(tag&255,'unknown')
+            yield dict(reason=reason,shot_s2_tick=key,part=(tag>>8)&255 if tag&255==1 else None,
+                       request=k if tag&255!=1 else None,start=a,end=z or None,
+                       duration_ms=duration(a,z,hz),dropped=dropped,batch=i//1024,last_sequence=struct.unpack_from("<I",b,1008)[0])
+
+def summary(groups):
+    def fmt(x):return '?' if x is None else f'{x/1000:.3f}'
+    print('session seq S2->event event->JPEGclose event->done gap prev->S2 link taps (seconds)')
+    for j,g in enumerate(groups,1):
+        for r in g:
+            taps=','.join(str(p['tick'] or '?')+':'+p['route'] for p in r['presses'])
+            print(j,r['seq'],*(fmt(r[k]) for k in ('s2_event_ms','event_close_ms','event_done_ms','interval_ms','previous_event_s2_ms')),
+                'overlap' if r['overlap_link'] else '-',taps or '-', 'four' if r['four'] else '',
+                'uncertain-producer' if r['uncertain'] else '', 'merged='+str(r['merged']), 'missing='+str(r['lost']))
+    for g in groups:
+        for i,r in enumerate(g):
+            if r['long_gap_estimate_ms']: print('long pause or restart?',r['seq'],fmt(r['long_gap_estimate_ms']))
+            if r['four']:
+                print('four',g[i-3]['seq'],r['seq'],[fmt(a['interval_ms']) for a in g[i-2:i+1]])
+
 if __name__=='__main__':
-    for item in records(Path(sys.argv[1]).read_bytes()):
-        print(json.dumps(item))
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('logs',nargs='+',type=Path)
+    parser.add_argument('--series',action='store_true')
+    parser.add_argument('--json-series',action='store_true')
+    parser.add_argument('--wait',type=Path)
+    args=parser.parse_args()
+    for path in args.logs:
+        rows=records(path.read_bytes())
+        if args.json_series:print(json.dumps(dict(source=str(path),sessions=compare(rows))))
+        elif args.series:
+            print(path)
+            summary(compare(rows))
+        else:
+            for item in rows:print(json.dumps(item))
+    if args.wait:
+        for item in wait_records(args.wait.read_bytes()):print(json.dumps(item))

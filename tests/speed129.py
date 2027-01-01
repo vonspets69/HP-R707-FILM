@@ -4,7 +4,7 @@ sys.path.insert(0,'tests')
 from elftools.elf.elffile import ELFFile
 from check_v129 import Camera,OFF,TOKEN,model,get,put,E,PC,LR,R,UC_HOOK_CODE
 from build_v129 import BUILD
-def overlap(fw,sym,early=False,third=None):
+def overlap(fw,sym,early=False,third=None,probe=None,verify=None):
  from films118 import pack
  import inspect,textwrap
  # Exercise the original JPEG writer, interrupting the Python test harness
@@ -48,6 +48,7 @@ def overlap(fw,sym,early=False,third=None):
  exec(code.replace(anchor,"interleave(self)\n    "+anchor),ctx)
  c=make()
  ctx["jpeg"](c)
+ if probe:probe(c)
  c.fire(0x4000c000,TOKEN)
  assert c.state()[2:]==(1,1,2),c.state()
  rec=max((c.card[path][-512:] for path in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
@@ -80,6 +81,7 @@ def overlap(fw,sym,early=False,third=None):
   ctx["jpeg"](c)
   c.fire(0x4000c000,TOKEN+0x200)
   assert c.state()[2:]==(3,1,1),c.state()
+  if verify:verify(c)
   c.reboot();c.fire(OFF)
   assert c.state()[2:]==(3,1,1)
   return

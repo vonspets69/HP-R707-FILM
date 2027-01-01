@@ -49,7 +49,13 @@ B waiting;
 static volatile B releases130;
 /* Protect one extra complete tap during a save. Limit extra queue use
    even when the UI task cannot consume any further events. */
+#ifdef WAITDIAG
+static void wd_input_edge(void);
+#endif
 U shutter130(U app,U key){
+#ifdef WAITDIAG
+    if(key==0x28000002 && roll.active)wd_input_edge();
+#endif
     if(key==0x20000001 && roll.active && roll.status==ROLL_SAVING &&
        releases130<2){
         releases130++;
@@ -116,6 +122,9 @@ static const char file[2][16] = {"B:\\R94FILMA.DAT", "B:\\R94FILMB.DAT"};
 unsigned char roll_error;
 static int remember_io(int rc){return rc;}
 extern U hp_time(void),hp_ticks(U);
+#ifdef WAITDIAG
+    #include "waitdiag.h"
+#endif
 extern U exposure,painted;
 extern Film film;
 /* Only the latest two sectors are retained. The writer timestamps are
@@ -204,19 +213,31 @@ static SPEED int follow(U app,U *e){
             U up[]={0x20000002,0,0,0};
             if(!hp_post((B*)app+0x144,up,0)){
                 e[0]=0x28000002;replay_stamp=stamp=hp_time();
+#ifdef WAITDIAG
+                wd_end(2,stamp);
+#endif
                 if(overlap){
                     CAP.perf.forwarded=stamp;
                     waiting=armed=0;pass=1;return 1;
                 }
             }
         }
+#ifdef WAITDIAG
+        if(!e[0])wd_end(fresh127()?3:4,hp_time());
+#endif
         waiting=0;
+#ifdef WAITDIAG
+        if(!e[0])wd_flush();
+#endif
         if(!count && !e[0] && roll.status==ROLL_READY)analog_feedback();
         return 0;
     }
     if(code==0x20000002 && count)armed=1;
     if(code==0x28000002){
         U now=hp_time();
+#ifdef WAITDIAG
+        if(roll.active)wd_dequeue(now);
+#endif
         if(count && roll.status==ROLL_SAVING){
             /* Coalesce short repeat trains without extending the two-second
                deadline. Keep a separate saturating repeat counter. */
@@ -237,20 +258,33 @@ static SPEED int follow(U app,U *e){
             CAP.perf.requested=now;
             if(available127()){
                 CAP.perf.forwarded=now;
+#ifdef WAITDIAG
+                wd_end(5,now);
+#endif
                 waiting=0;pass=1;
             }else{
                 CAP.perf.queued=now;waiting=1;armed=0;
+#ifdef WAITDIAG
+                wd_begin(now);
+#endif
                 return 0;
             }
         }else if(!count)waiting=0;
         else return 0;
         replay_stamp=0;stamp=now;armed=0;
     }
-    if(code==0x10000050 || code==0x10000060 || (code>>24==0x28 && code>0x28000002))
+    if(code==0x10000050 || code==0x10000060 || (code>>24==0x28 && code>0x28000002)){
+#ifdef WAITDIAG
+        wd_end(3,hp_time());
+#endif
         waiting=armed=pass=0;
+    }
     return pass && count && count<4 && roll.status==ROLL_SAVING;
 }
 static SPEED void dispatch(U app){
+#ifdef WAITDIAG
+    if(waiting==1 && !fresh127())wd_end(4,hp_time());
+#endif
     if(waiting==1 && fresh127() && (roll.status==ROLL_READY || available127())){
         U msg[]={REPLAY,0,0,0};
         if(!hp_post((B*)app+0x144,msg,0)){waiting=2;return;}
@@ -307,7 +341,13 @@ SPEED U wait121(U e,U timeout){
         tr->timeout=timeout;
         tr->attempts++;
     }
+#ifdef WAITDIAG
+    volatile Interval *wd=p?wd_part(p,t):0;
+#endif
     U rc=FN(0x348468,U,U,U)(e,timeout);
+#ifdef WAITDIAG
+    if(wd)wd->end=CLOCK121;
+#endif
     if(p)p->wait=elapsed121(CLOCK121-t);
     return rc;
 }
@@ -340,6 +380,9 @@ static SPEED void log121(void){
     volatile U *stats=(volatile U*)&s->perf;
     for(U i=1;i<=16;i++)if(i!=8)w[15+i-(i>8)]=stats[i];
     w[127]=crc(0,(const void*)w,508);
+#ifdef WAITDIAG
+    wd_save(w);
+#else
     const char *path="B:\\R129LOG.BIN";
     int fd=hp_open(path,1,0);
     if(fd<0)fd=hp_open(path,0x101,0);
@@ -351,6 +394,7 @@ static SPEED void log121(void){
         if(hp_seek(fd,pos,0)>=0)hp_write(fd,(const void*)w,512);
     }
     hp_close(fd);
+#endif
 }
 static SPEED volatile Shot *producer128(void){
     U i=oldest;
@@ -704,6 +748,9 @@ static SPEED void complete120(U app,U code){
     finish_toggle();
     /* Keep an already posted S2 ahead of any counter window. */
     if(waiting!=2)dispatch(app);
+#ifdef WAITDIAG
+    wd_flush();
+#endif
     if(roll.active && !waiting)analog_feedback();
 }
 /* Runs after dequeue and before HP takes the UI lock. No card calls from a

@@ -1,0 +1,68 @@
+# R129 timing and diagnostic build
+
+Run from the repository root. The reader needs only Python 3.
+
+    python tests/read_log129.py --series D:/R129LOG.BIN
+    python tests/read_log129.py --json-series D:/R129LOG.BIN
+    python tests/read_log129.py --series D:/R129LOG.BIN --wait D:/R141WAIT.BIN
+
+Without flags the output remains one JSON object per image. The sidecar is optional
+and exists only on the separate diagnostic build. With multiple input logs each is
+a separate source. A sequence gap, changed tick rate or reversed S2 clock opens
+a new inferred session. There is no boot ID. Long gaps (>=120 s) are reported
+separately as possible pauses or restarts. A four-image run requires three
+consecutive overlap flags and matching acceptance timestamps. The first interval
+in a run can belong to a preceding shot outside the run.
+
+S2 is the UI observation of a full press, not physical switch contact. The HP
+exposure event is a software milestone. JPEG close and HP completion are separate
+endpoints. Producer, writer and adjacent images can overlap. Do not sum durations.
+? indicates unavailable or ambiguous. A missing tap is not evidence that the user
+did not press. Taps are stored with the reservation alive at the time, so a forward
+on row N can be the S2 of row N+1. Initial and forward are immediate, pending is
+queued and blocked rejected. Merged repeats have no individual timing.
+
+## Camera R129, sequences 359 to 392
+
+32 CRC-valid records. Inferred groups 359, 360-370, 373-376, 377-385, 386-392.
+No records for 371-372. All Fast Save on, quality index 2. Flash and card identity
+are not in this log. No controlled comparison is possible.
+
+|Seq|S2 to HP event (s)|HP event to JPEG close (s)|HP event to done (s)|HP event gap (s)|Previous event to S2 (s)|
+|---|---:|---:|---:|---:|---:|
+|382|1.683|7.571|7.700|outside run|outside run|
+|383|3.133|7.392|7.662|7.571|4.438|
+|384|1.704|6.333|6.338|7.146|5.442|
+|385|1.642|7.454|7.667|4.579|2.938|
+
+Shot 383 was forwarded at tick 47612, accepted at 47625 and reported at
+48364, the exact close tick of 382. This coincidence does not prove a JPEG
+barrier. Events 384 and 385 preceded the previous file close by 59 and 421
+ticks at 240 Hz. Records 383 and 384 each show 8 waits for 9 parts.
+There was one blocked tap on 367 at tick 62178 and no pending taps in
+the sample. The longest raw interval 375 to 376 (223.492 s) is outside the
+run and includes unobserved time. Do not interpret it as a save latency.
+
+## WAITDIAG
+
+Inspired by https://github.com/overscanindustries/koma/blob/main/tools/koma/features/waitdiag.py
+with independent R707 event keys and a bounded buffer. Run with the same Zig,
+Unicorn and PYTHONPATH as the firmware tests.
+
+    python tests/test_waitdiag.py
+
+The test compiles a separate ARM overlay in build/test-waitdiag and assembles
+it in memory. No updater is generated. The default release build is unaffected.
+The firmware holds four R129 sectors, up to 48 JPEG waits and 14 input/queue
+observations. The per-shot R94 recovery journal remains enabled. R129 and the
+diagnostic page are flushed only after the pipeline drains and no S2 is pending.
+Test four overlapping shots, then wait for the storage LED to go out. Longer
+continuous bursts can overflow. A power loss can discard RAM data.
+
+R141WAIT.BIN stores 32 pages of 1024 bytes with CRC32. Each 16-byte event
+contains the owner S2 tick, start, end and reason/part. Part numbers start at
+zero. A pending request is identified by its batch, slot and queue tick. Match
+the release tick with the replayed field on the target shot. The input event
+uses its UI arrival as key. Multiple input edges before one UI event remain
+ambiguous. Match a batch with the same card and last_sequence before comparing
+ticks. Absence of an input event does not rule out an earlier hardware delay.
