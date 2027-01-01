@@ -4,6 +4,8 @@ def check(fw,sym):
  c=Camera(fw,sym,{})
  c.fire(OFF)
  assert c.invoke('roll_load',6,1)
+ put(c.u,sym["opt"]+2,"B",2)
+ put(c.u,sym["focus_locked"],"I",1)
  c.start_capture()
  u=c.u
  base,pipe,stream,ch,event,size,ptr=range(0x26000,0x26700,256)
@@ -39,19 +41,30 @@ def check(fw,sym):
  def phase(cpu,pc,*_):
   assert [cpu.reg_read(R+j) for j in range(4)]==[1,2,3,4]
   cpu.reg_write(PC,cpu.reg_read(LR))
- for site,target in [(0x1978ec,0x1980b4),(0x197930,0x2cade0),(0x197adc,0x197fb0)]:
+ for site,target in [(0x1978ec,0x1980b4),(0x197930,0x2cade0),(0x197954,0x2fb8f0),(0x197adc,0x197fb0)]:
   u.hook_add(UC_HOOK_CODE,phase,None,E+target,E+target)
   c.invoke(site,1,2,3,4)
  for k in range(4):
   assert c.invoke(0x218840,base,256,ptr,size)==0
   assert get(u,size,'I')==1024
- c.jpeg();c.fire(0x4000c000,TOKEN)
+ # The HP header can cross write boundaries. Test the live writer too.
+ old=model.BODY
+ body=bytearray(old)
+ struct.pack_into('<III',body,468,0x5829a,1,1062)
+ struct.pack_into('<II',body,1072,16315,100000)
+ model.BODY=bytes(body)
+ try:c.jpeg()
+ finally:model.BODY=old
+ c.fire(0x4000c000,TOKEN)
  raw=c.card[rb"B:\R129LOG.BIN"]
  for k in range(2):
   data=struct.unpack_from('<I6H',raw,124+k*16)
   assert data==(1024,120,117,1,118+k*120,115+k*120,117),data
  if 'diag' in sym:
-  from read_log129 import wait_records
+  from read_log129 import wait_records,records
+  shot=records(raw)[0]
+  assert shot["af_mode"]=="Fast" and shot["focus_locked"]
+  assert shot["exif_exposure_ms"]==163.15 and shot["accepted_to_197954_ms"]==0,shot
   events=list(wait_records(c.card[rb"B:\R141WAIT.BIN"]))
   assert [x['capture_stage'] for x in events]==['still_setup','hp_2cade0','generator_setup',None],events
   assert abs(events[3]['signal_to_resume_ms']-2000/struct.unpack_from('<I',raw,20)[0])<0.001

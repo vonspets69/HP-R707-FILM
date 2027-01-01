@@ -56,8 +56,8 @@ def records(raw):
             if a<=end<120*w[5] and c<=d<120*w[5]:
                 row["producer_writer_window_overlap_ms"]=ms(max(0,min(end,d)-max(a,c)))
         ph=struct.unpack_from('<24I',b,380)
-        row.update(half_to_af_ms=elapsed(ph[1],ph[0]),film_word=ph[2],fast_save=bool(ph[3]),
-            prior_commit_log_ms=ms(ph[4]),chrome=ph[5],halation=ph[6],flags=ph[7]&255,acros_filter=("Standard","Yellow","Red","Green")[(ph[7]>>16)&3] if ph[7]>>24==65 else None,
+        row.update(half_to_af_ms=elapsed(ph[1],ph[0]),film_word=ph[2],fast_save=bool(ph[3]&1),
+            prior_commit_log_ms=ms(ph[4]),chrome=ph[5]&255,halation=ph[6]&255,flags=ph[7]&255,acros_filter=("Standard","Yellow","Red","Green")[(ph[7]>>16)&3] if ph[7]>>24==65 else None,
             press_to_pipeline_ms=elapsed(ph[8],w[6]),retinex_ms=elapsed(ph[10],ph[9]),
             preview_path_ms=elapsed(ph[12],ph[11]),film_tables_ms=elapsed(ph[14],ph[13]),
             pre_spatial_ms=elapsed(ph[16],ph[15]),spatial_ms=elapsed(ph[17],ph[16]),
@@ -66,6 +66,13 @@ def records(raw):
             optional_980_ms=ms((ph[23]>>16)-1) if ph[23]>>16 else None,
             journal_ms=elapsed(ph[20],w[12]),dimensions=ph[21:23],
             exposure_event_ms=elapsed(w[8],w[6]),press_to_accepted_ms=elapsed(w[7],w[6]))
+        if ph[3]&0xff00==0x4400:
+            af=(ph[3]>>1)&7
+            row.update(af_mode=('HP','Gate','Fast','Fine','Night')[af] if af<5 else None,
+                focus_locked=bool(ph[3]&16),reclaimed_grants=(ph[6]>>8)&255,
+                exif_exposure_ms=(ph[5]>>8)/100 if ph[5]>>8 else None,
+                accepted_to_197954_ms=ms((ph[3]>>16)-1) if ph[3]>>16 else None,
+                accepted_to_197ab0_ms=ms((ph[6]>>16)-1) if ph[6]>>16 else None)
         row["signal_gaps_ms"]=[round(b["signal_at_ms"]-a["signal_at_ms"],3)
             if a["signal_at_ms"] and b["signal_at_ms"] and b["signal_at_ms"]>=a["signal_at_ms"] else None
             for a,b in zip(row["parts"],row["parts"][1:])]

@@ -44,9 +44,10 @@ static RAM volatile Shot flights[4];
 static volatile U oldest,writing,capturing;
 
 static U count,pass,stamp,replay_stamp;
-static RAM volatile unsigned short split143[4][3];
+#define EXT144 __attribute__((section(".review144"),noinline))
+static RAM volatile unsigned short split143[4][5];
 SPEED void mark143(U k){
-    if(count && k<3){
+    if(count && k<5){
         U dt=*(volatile U*)0x08348db8u-flights[capturing].tick[2];
         if(dt<65534)split143[capturing][k]=dt+1;
     }
@@ -80,14 +81,22 @@ static __attribute__((section(".bank131"))) Film bank[9];
 static U staged,bank_ok;
 static RAM U ring121;
 extern U finder131(void);
+#define UYVY 0x59565955u
+#define YUYV 0x56595559u
+#define LANE_CODE EXT144
+#include "lane144.h"
+static RAM LaneCheck lanes144;
 /* Measured v14.0-14.2 layout only. Compare adjacent same-colour
  * samples two pixels apart. Record totals, never pixels or addresses. */
 __attribute__((section(".fav"),noinline))
-U measure143(const U *s,const U *d){
+U measure143(U *s,const U *d){
     U a=d[1];
     if(s[1]>2 || s[2]!=7 || s[3] || s[4] || s[5]!=153692 ||
        s[6]!=640 || s[7]!=256 || s[8]!=1 || s[9]!=0x00f00140 ||
-       s[10] || a<0x10000 || a>0xfffda000 || a!=d[-2] || (a&31))return 0;
+       s[10] || a<0x10000 || a>0xfffda000 || a!=d[-2] || (a&31)){
+        if(s[2]==7)lane143(&lanes144,0,3,0);
+        return 0;
+    }
     const volatile B *p=(const volatile B*)a;
     U even=0,odd=0;
     for(U y=15;y<240;y+=30)for(U x=16;x<320;x+=32){
@@ -95,7 +104,10 @@ U measure143(const U *s,const U *d){
         int e=q[0]-q[4],o=q[1]-q[5];
         even+=e<0?-e:e;odd+=o<0?-o:o;
     }
-    return 0x80008000u|(odd<<16)|even;
+    U packed=0x80008000u|(odd<<16)|even;
+    U fmt=lane143(&lanes144,s[0],s[1],packed);
+    s[1]|=(fmt==YUYV?1u:fmt==UYVY?2u:0u)<<8;
+    return packed;
 }
 #define FRONT flights[oldest]
 #define WR flights[writing]
@@ -169,7 +181,8 @@ static __attribute__((noinline)) void sync_stats(Record *p,int save){
 static SPEED void setup125(volatile Shot *s){
     volatile U *p=s->trace.phase;
     p[0]=half125;p[1]=af_tick125;half125=af_tick125=0;
-    p[2]=roll.recipe;p[3]=!opt[4];p[4]=previous_commit;
+    extern U focus_locked;
+    p[2]=roll.recipe;p[3]=0x4400u|(opt[2]<<1)|((focus_locked!=0)<<4)|(!opt[4]);p[4]=previous_commit;
     p[5]=film.fx[5]&255;p[6]=film.fx[6]&255;p[7]=film.fx[7]&255;
     if((roll.recipe&255)==5)p[7]|=0x41000000u|((nav[11]&3u)<<16);
 }
@@ -179,7 +192,7 @@ __attribute__((noinline,section(".fav"))) static void start_shot(void){
     volatile Shot *s=&flights[ix];
     volatile U *a=(volatile U*)s;
     for(U i=0;i<sizeof(Shot)/4;i++)a[i]=0;
-    for(U j=0;j<3;j++)split143[ix][j]=0;
+    for(U j=0;j<5;j++)split143[ix][j]=0;
     setup125(s);
     /* Low byte counts observed physical S2 events. High bits record
        native BurstS2 and tracking depth when the reservation was made. */
@@ -217,7 +230,7 @@ static SPEED int available127(void){
     /* Admit at most one more ordinary still. Never manufacture an HP
        buffer. Require a live first writer and distinct second owner. */
     if(count>=2 && (!FRONT.token || FRONT.closed || FRONT.error ||
-       FRONT.owner==CAP.owner || hp_time()-CAP.tick[2]<96))return 0;
+       FRONT.owner==CAP.owner || hp_time()-CAP.tick[2]<120))return 0;
     if(count==3){
         volatile Shot *middle=&flights[(oldest+1)&3];
         if(!middle->owner || middle->owner==CAP.owner || middle->error)return 0;
@@ -228,7 +241,7 @@ static SPEED int available127(void){
 static SPEED int fresh127(void){
     return roll.active && !staged && hp_time()-CAP.perf.queued<=480;
 }
-static SPEED int follow(U app,U *e){
+static EXT144 int follow(U app,U *e){
     U code=e[0];
     /* Retire at the first UI turn after expiry, even without a free slot.
        A delayed replay is rechecked separately, never extend the deadline. */
@@ -271,6 +284,13 @@ static SPEED int follow(U app,U *e){
     if(code==0x20000002 && count)armed=1;
     if(code==0x28000002){
         U now=hp_time();
+        /* HP did not issue STILL for a previous forward. Only a NEW
+           released/repressed S2 may reclaim the grant. Never synthesize a
+           shot on timeout or mistake the matching STILL for a new press. */
+        if(count && pass && armed && now-stamp>=60){
+            pass=0;replay_stamp=0;
+            if((CAP.trace.phase[6]&0xff00)!=0xff00)CAP.trace.phase[6]+=256;
+        }
 #ifdef WAITDIAG
         if(roll.active)wd_dequeue(now);
 #endif
@@ -426,6 +446,9 @@ static SPEED void log121(void){
     w[13]=s->first_write;w[14]=s->last_write;w[15]=s->closing;
     volatile U *stats=(volatile U*)&s->perf;
     for(U i=1;i<=16;i++)if(i!=8)w[15+i-(i>8)]=stats[i];
+    /* Phase words 3 and 6 retain their low settings bytes. */
+    w[98]|=(U)split143[oldest][3]<<16;
+    w[101]|=(U)split143[oldest][4]<<16;
     w[127]=crc(0,(const void*)w,508);
 #ifdef WAITDIAG
     wd_save(w);
@@ -721,6 +744,23 @@ SPEED U roll_begin(U writer, U manager, U *out, U p, U q, U r) {
     }
     return result;
 }
+/* HP little-endian APP1 layout verified on HPIM4212..4215.
+   Gather only the tag and rational, including across chunk boundaries.
+   No JPEG changes or additional card I/O. */
+static RAM U exif144[4][5];
+static EXT144 void exposure144(const B *src,U off,U n,U ix){
+    if(off>=1082 || n>0x2000000)return;
+    U *v=exif144[ix];
+    for(U k=0;k<2;k++){
+        U lo=k?1074:470,hi=k?1082:482;
+        if(off>=hi || off+n<=lo)continue;
+        B *dst=(B*)v+(k?12:0);
+        for(U j=off>lo?off:lo;j<hi && j<off+n;j++)dst[j-lo]=src[j-off];
+    }
+    if(off<1082 && off+n>=1082 && v[0]==0x0005829a && v[1]==1 &&
+       v[2]==1062 && v[4]==100000 && v[3] && v[3]<=0xffffff)
+        flights[ix].trace.phase[5]|=v[3]<<8;
+}
 U roll_write(U m, U t, const B *p, U n) {
     U before=hp_time();
     U result = FN(0x1d53a4, U, U, U, const B *, U)(m, t, p, n);
@@ -728,6 +768,7 @@ U roll_write(U m, U t, const B *p, U n) {
         if (result || n > 0x2000000 - WR.jpg.size || WR.closed ||
             (!WR.jpg.size && (n < 2 || p[0] != 255 || p[1] != 216))) WR.error = 1;
         else {
+            if(WR.jpg.size<1082)exposure144(p,WR.jpg.size,n,writing);
             mark_write(before);
             if(!WR.jpg.size)WR.first_write=before;
             WR.last_write=hp_time();

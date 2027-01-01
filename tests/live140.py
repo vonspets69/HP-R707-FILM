@@ -3,11 +3,14 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='d2e4da3740067e6db72cc34d2cd0401801d34c1fa6a7e869dbe5077a3564731b'
-IMAGES[digest(fw)]='14.3'
+assert digest(fw)=='eeb29947fb807e5b4010fe4c5dc3acf4e59364f9997fcd336d8d56f954336fbc'
+IMAGES[digest(fw)]='14.4'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
+import json
+sym=json.loads((BUILD/'symbols.json').read_text())
+u.mem_protect(sym['lanes144']&~4095,4096,7)
 objs=[0x24000,0x25000,0x26000]
 buffers=[0x40000,0x70000,0xa0000]
 put(u,0x0834d288,'I',MODE)
@@ -31,6 +34,7 @@ import eye140 as eye
 import struct
 for p in buffers[1:]:
     eye.u.mem_map(p,0x26000)
+scores=[8000,8000<<16,0]
 seen=[]
 def show(d,on,*args):
     k=expected
@@ -40,7 +44,7 @@ def show(d,on,*args):
     assert get(u,MODE+0x258+4*k,'I')==2
     width,height=struct.unpack('<HH',u.mem_read(d+20,4))
     if len(seen)>=2 and height==240 and get(u,d+18,"B")==1:
-        assert get(u,E+0x56d58-8,'I')==0x80008000|[8000,8000<<16,0][k]
+        assert get(u,E+0x56d58-8,'I')==0x80008000|scores[k]
     else:assert get(u,E+0x56d58-8,'I')==0
     # Separate ARM machine with synthetic UYVY. Never retain a live pointer.
     rect=eye.frame(100+len(seen),payload=ptr,width=width,height=height,
@@ -78,3 +82,13 @@ handoff(11)
 handoff(12)
 assert seen[-3:]==[None,None,(128,78,24,24)]
 print('Changed HP descriptor kind resets tracking OK')
+
+# Handoff 12 already contributed one valid even vote in slot zero.
+assert struct.unpack('<3I',u.mem_read(sym['lanes144']+8,12))==(1,0,0)
+for first,lane in [(13,0),(19,1)]:
+    scores=[8000<<(16*lane)]*3
+    for p in buffers:u.mem_write(p,pattern[lane]*19200)
+    for n in range(first,first+6):
+        handoff(n)
+        assert get(u,sym['lvstat140']+4,'I')>>8==(lane+1 if n>=first+4+lane else 0)
+print('LV44 two consistent trips through all slots before lane decision OK')

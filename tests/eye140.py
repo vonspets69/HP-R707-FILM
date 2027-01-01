@@ -5,9 +5,9 @@ from elftools.elf.elffile import ELFFile
 import os,subprocess
 import numpy as np
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-sha='d2e4da3740067e6db72cc34d2cd0401801d34c1fa6a7e869dbe5077a3564731b'
+sha='eeb29947fb807e5b4010fe4c5dc3acf4e59364f9997fcd336d8d56f954336fbc'
 assert digest(fw)==sha
-IMAGES[sha]='14.3'
+IMAGES[sha]='14.4'
 base=0x2000000
 end=base+8192
 env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))
@@ -17,6 +17,7 @@ subprocess.run(['zig','cc','-target','arm-freestanding-eabi','-mcpu=arm9tdmi','-
 subprocess.run(['zig','ld.lld','-Ttext='+hex(base),'-e','eye140',str(obj),'-o',str(elf)],env=env,check=True)
 with elf.open('rb') as h:
  e=ELFFile(h)
+ lane=e.get_section_by_name('.symtab').get_symbol_by_name('lane143')[0]['st_value']
  entry=e.header['e_entry']
  code=e.get_section_by_name('.text').data()
  assert all(not sec['sh_flags']&2 or sec.name in ('.text','.ARM.exidx') for sec in e.iter_sections())
@@ -102,3 +103,19 @@ assert frame(33,144,fmt=0x56595559)==(132,78,24,24)
 assert not frame(34)
 assert frame(35)==(128,78,24,24)
 print('UYVY/YUYV change, reacquisition and motion OK')
+
+def vote(seq,slot,even,odd):
+ return start(u,lane-E,0x1a000,seq,slot,0x80008000|even|(odd<<16))
+# v14.4 camera journals 410 and 411. No reliable format from these two.
+assert not vote(1519,2,1025,567)
+assert not vote(1544,0,915,859)
+for n in range(1545,1551):assert not vote(n,1,1025,567)
+assert not vote(1550,0,1025,567)
+for n in range(1600,1605):assert not vote(n,n%3,8000,100)
+assert vote(1605,0,8000,100)==0x56595559
+assert not vote(1606,1,859,915)
+for n in range(1607,1612):assert not vote(n,n%3,100,8000)
+assert vote(1612,1,100,8000)==0x59565955
+assert not vote(1613,3,100,8000)
+assert not vote(1614,0,0,0)
+print('LV43 inconclusive real samples, repeated slots, reversal and both synthetic orders OK')

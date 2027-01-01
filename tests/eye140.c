@@ -11,6 +11,8 @@ typedef struct {
 } Input;
 typedef struct {Joint tracker; U last,sequence,valid,format;} Session;
 typedef struct {U x,y,w,h;} Area;
+#define LANE_CODE
+#include "../demo/v129/lane144.h"
 int eye140(Session *s,const Input *f,Area *out){
  Joint *t=&s->tracker;
  if(!f || !f->idle || !f->pixels || f->width!=320 || f->height!=240 ||

@@ -7,11 +7,40 @@ from read_log129 import records
 
 def check(fw,sym):
  retry143(fw,sym)
+ lost144(fw,sym)
  for depth in (3,4):
   series(fw,sym,depth)
 
  series(fw,sym,4,True)
  series(fw,sym,4,False,True)
+
+def lost144(fw,sym):
+ # HP accepts a forwarded key at UI level but never issues STILL.
+ # Recover only on a distinct physical down after release.
+ for replay in (False,True):
+  c=Camera(fw,sym,{})
+  c.fire(OFF)
+  assert c.invoke('roll_load',6,1)
+  c.start_capture()
+  if replay:
+   assert c.fire(model.PRESS)==0
+   c.fire(model.RELEASE)
+  c.invoke(0x198090,model.GEN,E+0x1C3674)
+  c.fire(0x40002040)
+  if replay:
+   assert c.queued.pop(0)[0]==0x46393139
+   assert c.fire(0x46393139)==model.PRESS
+   assert c.queued.pop(0)[0]==model.RELEASE
+  else:assert c.fire(model.PRESS)==model.PRESS
+  c.fire(model.RELEASE)
+  c.clock+=68
+  assert c.fire(model.PRESS)==model.PRESS
+  assert c.fire(model.STILL)==model.STILL
+  assert c.fire(model.STILL)==0
+  assert get(c.u,sym['count'],'I')==2
+  assert get(c.u,sym['flights']+148+256+24,'I')>>8==1
+  assert not c.queued
+ print('Unacknowledged direct and replayed S2 recover on new physical tap OK')
 
 def retry143(fw,sym):
  class Congested(Camera):

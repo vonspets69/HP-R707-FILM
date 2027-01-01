@@ -43,6 +43,20 @@ There was one blocked tap on 367 at tick 62178 and no pending taps in
 the sample. The longest raw interval 375 to 376 (223.492 s) is outside the
 run and includes unobserved time. Do not interpret it as a save latency.
 
+## v14.4 timing fields
+
+Run the plain reader for af_mode, focus_locked, reclaimed_grants and
+exif_exposure_ms. The last field is the JPEG ExposureTime rational
+in milliseconds, available for the measured HP APP1 layout only.
+Unknown layouts return null. These fields are in the R129 phase words
+3, 5 and 6. The high byte of the low half of word 3 is 0x44.
+The new times accepted_to_197954_ms and accepted_to_197ab0_ms use
+the same origin as the three WAITDIAG capture stages. The first is after
+the HP synchronization call at 0x197930, the other is on the path into
+the event queue. A path that was never reached reports null. Preserve
+HP synchronization and its timeout. Compare the same film and light
+before attributing timing differences to a firmware revision.
+
 ## v14.3 timing fields
 
 Each shot retains its own S2 key. In the high halfword of JPEG wait tags

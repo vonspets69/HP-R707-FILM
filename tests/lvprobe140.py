@@ -5,12 +5,14 @@ from pathlib import Path
 def decode(b):
     if len(b)!=512 or b[:4]!=b'R9A2' or zlib.crc32(b[:508])!=struct.unpack_from('<I',b,508)[0]:
         raise ValueError('bad R94 journal')
-    if b[276:280] not in (b'LV40',b'LV43'):return None
+    if b[276:280] not in (b'LV40',b'LV43',b'LV44'):return None
     slot,mask,offset,align,span,pitch,flags,kind,wh,region,extra,n=struct.unpack_from('<12I',b,280)
     row=dict(frames=n,slot=slot,mask=mask,offset=offset,alignment=align,
         span=span,pitch=pitch,flags=flags,kind=kind,wh=(wh&65535,wh>>16),
         region=(region&65535,region>>16),extra=hex(extra))
-    if extra&0x80008000==0x80008000 and b[276:280]==b'LV43' and span==153692:
+    if extra&0x80008000==0x80008000 and b[276:280] in (b'LV43',b'LV44') and span==153692:
+        if b[276:280]==b'LV44':
+            row.update(slot=slot&255,lane_candidate={1:'YUYV',2:'UYVY'}.get(slot>>8))
         row.update(even_detail=extra&32767,odd_detail=(extra>>16)&32767)
     return row
 
@@ -20,9 +22,10 @@ def check(fw,sym):
     from probe_af_ae import R,E
     u=machine(fw)
     prepare(u)
+    u.mem_protect(sym["lanes144"]&~4095,4096,7)
     stats=sym['lvstat140']
     assert sym['lv140']==E+0x56c58 and stats+52==E+0x56d58
-    assert not any(fw[stats-E:0x56d58]) and not any(fw[0x59a00:0x5ade0])
+    assert not any(fw[stats-E:0x56d58]) and not any(fw[0x5ac00:0x5ade0])
     u.mem_protect(stats&~4095,4096,7)
     objs=[0x24000,0x25000,0x26000]
     # Intentionally unmapped. Even a single pixel read fails the test.
@@ -70,7 +73,7 @@ def check(fw,sym):
     assert seen==[0,1,2]*2 and get(u,stats,'I')==6
     put(u,stats,'I',7)
     assert save() is None
-    print('LV43: two HP rotations, unmapped buffers, no display, torn sample, journal CRC OK')
+    print('LV44: two HP rotations, unmapped buffers, no display, torn sample, journal CRC OK')
 
 if __name__=='__main__':
     for name in sys.argv[1:]:

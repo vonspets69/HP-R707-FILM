@@ -869,6 +869,8 @@ fn phase_\suffix
 phase143 a143,0,hp_a143
 phase143 b143,1,hp_b143
 phase143 c143,2,hp_c143
+phase143 d144,3,hp_d144
+phase143 e144,4,hp_e144
 
 /* Sample the two possible luma lanes while HP holds this slot.
    No pointer survives the synchronous handoff. */
@@ -938,7 +940,7 @@ fn lv_copy140
  cmp r2,ip
  bxne lr
  str ip,[r0,#48]
- ldr r3,=0x3334564c
+ ldr r3,=0x3434564c
  str r3,[r0]
  bx lr
  .ltorg

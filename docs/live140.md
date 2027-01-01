@@ -1,3 +1,14 @@
+# v14.4 Live View
+
+LV44 uses the same sampling points as LV43. The slot word also stores a
+candidate lane in bits 8 and 9. Two votes per slot are required across
+all three slots. Weak samples clear that slot, opposing votes restart
+the count. A diagnostic vote needs at least 320 units of detail and
+a 1.5 ratio. These are experimental thresholds for a monochrome target.
+The result only indicates a possible luminance lane. No frames are saved
+and no focusing command uses the result. Inspect lane_candidate with
+`python tests/lvprobe140.py D:/R94FILMA.DAT D:/R94FILMB.DAT`.
+
 # v14.3 Live View byte order
 
 LV43 replaces the extra word with two activity sums. After all slots have

@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v14.3 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.3/R707-FILM-v14.3-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.3) · [Suomeksi](docs/fi.md)
+**[Download FILM v14.4 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v14.4/R707-FILM-v14.4-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v14.4) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.3 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v14.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,16 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-d2e4da3740067e6db72cc34d2cd0401801d34c1fa6a7e869dbe5077a3564731b
+eeb29947fb807e5b4010fe4c5dc3acf4e59364f9997fcd336d8d56f954336fbc
 ```
+
+## v14.4 SPEED
+
+When HP misses a forwarded request, releasing and pressing again can recover shooting after 250 ms. The firmware does not automatically repeat a missed request. The four-slot overlap check uses the v14.2 timing again. A fifth image still needs a free slot.
+
+**Camera test** — Use Live View in bright light with flash off, Fast Save on and Auto Play off. Aim at a detailed black and white target. Press five times about a second apart with AF Fast. Wait for the card light to go out, lock focus with Mode and repeat without moving or changing film. Compare sharpness and [read the logs](docs/waitdiag.md). Timing targets are unverified on hardware.
+
+The [Eye AF experiment](docs/live140.md) now compares all three Live View buffers. HP controls the lens.
 
 ## v14.3 SPEED
 
