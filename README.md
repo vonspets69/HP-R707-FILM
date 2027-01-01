@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v12.9 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.9/R707-FILM-v12.9-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9) · [Suomeksi](docs/fi.md)
+**[Download FILM v12.9.1 SPEED TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v12.9.1/R707-FILM-v12.9.1-SPEED-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.1) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.9 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v12.9.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Install
 
@@ -15,8 +15,12 @@ Experimental firmware for the **HP Photosmart R707**. The first menu tab brings 
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-ac407f7d15216347b82ed26cbc57996a2c09d8c017867f67afc909e702629612
+5c84db33eb55b2ea0534d97f367ce720f012440f86bb2257b2df961c5d3053e8
 ```
+
+## v12.9.1 persistent finder counter
+
+In Analog Mode, switching Live View off opens the film counter. The idle counter has no two-second timeout. Turning Live View on or turning Analog Mode off hides the counter. Menus, playback, warnings and HP power management retain priority. The 500 ms refresh is used only while saving.
 
 ## v12.9 centered hourglass
 

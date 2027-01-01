@@ -135,6 +135,31 @@ def check(fw, sym):
         assert len(c.queued)==1 and c.queued.pop()[0]==0x100000bf
     c.fire(live)
     print("Counter auto and Share in both OFF/dark orders OK")
+    # No dark callback. Re-enter OFF from each normal UI location.
+    for source in (live,0x10000050,0x10000060):
+        c.fire(source)
+        c.queued.clear()
+        c.fire(OFF)
+        c.fire(OFF)
+        assert len(c.queued)==1
+        c.event=c.queued.pop()
+        c.invoke(0x1BCF64, model.ROOT, model.EVENT)
+        assert get(c.u,sym["show"],"I")
+        c.fire(source)
+        assert not get(c.u,sym["show"],"I")
+    c.fire(OFF)
+    stale=c.queued.pop()
+    assert c.invoke("roll_mode",0)
+    c.event=stale
+    c.invoke(0x1BCF64, model.ROOT, model.EVENT)
+    assert not get(c.u,model.EVENT,"I")
+    c.fire(OFF)
+    c.invoke("analog_dark")
+    c.invoke("analog_feedback")
+    assert not c.queued and not get(c.u,sym["show"],"I")
+    assert c.invoke("roll_mode",1)
+    c.fire(live)
+    print("Counter gating, duplicate OFF and queued Mode Off cancellation OK")
     for n in range(1, 258):
         if n == 2:
             assert c.fire(live) == live

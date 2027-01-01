@@ -1,8 +1,10 @@
 # R707 FILM
 
-## [FILM v12.9 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9)
+## [FILM v12.9.1 SPEED TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v12.9.1)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
+
+Kun Fujifilm Analog Mode on päällä ja Live View pois, laskuri pysyy kuvausnäytössä. Live View, valikot, kuvien katselu, varoitukset ja kameran virransäästö ovat etusijalla. Kun Analog Mode on pois, laskuria ei näytetä.
 
 Iso valkoinen tiimalasi näkyy Live View -näkymän ja laskurin keskellä, kun uusi laukaisu joutuu odottamaan tallennuksen aikana. Se poistuu seuraavalla näytön päivityksellä, kun jono sallii kuvauksen. Kortille kirjoittaminen voi vielä jatkua.
 

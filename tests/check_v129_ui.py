@@ -473,15 +473,16 @@ def check(fw, sym):
             "After verified JPEG and restart, 01 / 100 rendered on HP LCD plane and label memory released"
         )
         put(u, ROOT + 0x218, "I", 0x28000)
+        before=bytes(u.mem_read(0x28000,160))
         c.invoke("analog_timed")
-        assert words(u, 0x28000, "4I") == (
-            0x40002001,
-            get(u, sym["show"], "I"),
-            0,
-            0x4639524C,
-        )
-        assert get(u, 0x28080, "I") == 1201
-        print("HP feedback timer verified, 2000 ms")
+        assert bytes(u.mem_read(0x28000,160))==before
+        assert get(u,sym["show"],"I")
+        put(u,sym["roll"]+7,"B",2)
+        c.invoke("analog_timed")
+        assert words(u,0x28000,"4I")==(0x40002001,get(u,sym["show"],"I"),1,0x4639524C)
+        assert get(u,0x28080,"I")==c.clock+50,get(u,0x28080,"I")
+        put(u,sym["roll"]+7,"B",READY)
+        print("Persistent finder counter, refresh only while saving OK")
         assert get(u,E+0x15ed10,"I")==sym["live_paint"]
         for i in [0,1,2,3,4]:
             put(u,sym["opt"],"BB",i,1)

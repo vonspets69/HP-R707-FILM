@@ -40,17 +40,18 @@ int review_timer(U *table,const U *e,U duration){
     }
     return hp_timer(table,e,duration);
 }
-static void publish(void){
+__attribute__((section(".speed"),noinline)) static void publish(void){
     if (live || !pending || display_off!=1 || !roll.active || !ROOT) return;
 
     U event[]={STATUS,OFF,0,MAGIC};
-    pending=0;
-    display_off=2;
-    hp_post(ROOT+0x144,event,25);
+    if(!hp_post(ROOT+0x144,event,0)){
+        pending=0;
+        display_off=2;
+    }
 }
 void analog_feedback(void){if(!live){pending=1;publish();}}
 void analog_dark(void){if(!display_off)display_off=1;publish();}
-void analog_ui_event(U *e){
+__attribute__((section(".speed"))) void analog_ui_event(U *e){
     U code=e[0];
     extern void af_key122(U);af_key122(code);
     /* HP owns the viewfinder selection even before Analog is enabled. */
@@ -66,13 +67,16 @@ void analog_ui_event(U *e){
     /* OFF and HP dark_entry may arrive in either order. Never clear
        the observed dark screen on the second half of this transition. */
     if(code==OFF){
-        if(live && roll.active)pending=1;
         live=show=0;
+        /* OFF is authoritative even when HP skips dark_entry on return
+           from playback, Setup or a capture. Queue only one status window. */
+        if(!roll.active){pending=display_off=share=0;return;}
+        if(display_off!=2){display_off=1;pending=1;}
         publish();
         return;
     }
     if(code==STATUS && e[3]==MAGIC){
-        if(live || !roll.active || !display_off) {e[0]=0;return;}
+        if(live || !roll.active || display_off!=2) {e[0]=0;return;}
         pending=0;
         show=++epoch;
         display_off=0;
@@ -137,10 +141,12 @@ void analog_ui_event(U *e){
 }
 void analog_timed(void){
     if(!show || !roll.active || !ROOT) return;
-    U saving=roll.status==ROLL_SAVING;
-    U event[]={TIMEOUT,show,saving,MAGIC};
+    /* Keep the idle finder visible. A timed refresh is only needed during
+       saving. HP still owns its power management and all key events. */
+    if(live || roll.status!=ROLL_SAVING)return;
+    U event[]={TIMEOUT,show,1,MAGIC};
     U *timers=*(U**)(ROOT+0x218);
-    if(timers && hp_timer(timers,event,saving?500:2000)) return;
+    if(timers && hp_timer(timers,event,500)) return;
     event[2]=0;
     hp_post(ROOT+0x144,event,25);
 }
