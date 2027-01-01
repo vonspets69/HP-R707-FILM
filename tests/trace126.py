@@ -1,0 +1,51 @@
+from check_v126 import Camera,OFF,model,TOKEN,R,LR,PC,E,put,get,UC_HOOK_CODE
+import struct
+def check(fw,sym):
+ c=Camera(fw,sym,{})
+ c.fire(OFF)
+ assert c.invoke('roll_load',6,1)
+ c.start_capture()
+ u=c.u
+ base,pipe,stream,ch,event,size,ptr=range(0x26000,0x26700,256)
+ put(u,base+8,'I',pipe)
+ put(u,pipe+12,'I',stream)
+ put(u,stream+8,'I',ch)
+ put(u,ch+24,'I',event)
+ timer=0x8348db8
+ u.mem_protect(timer&~4095,4096,3)
+ def step(n):
+  c.clock+=n
+  put(u,timer,'I',c.clock)
+ step(0)
+ initial=c.clock
+ def stub(cpu,pc,*_):
+  addr=pc-E
+  if addr==0x2b00c0:
+   put(u,u.reg_read(R+1),'III',0x200000,0x4000000,0)
+   u.reg_write(R,event)
+   u.reg_write(R+1,10000)
+   u.reg_write(PC,sym['wait121'])
+   return
+  if addr==0x348468:
+   step(115)
+   u.reg_write(PC,sym['signal121'])
+   return
+  if addr==0x348400:step(2)
+  if addr==0x2857c:step(1)
+  if addr==0x2b0084:step(2)
+  u.reg_write(R,0);u.reg_write(PC,u.reg_read(LR))
+ for addr in [0x2b00c0,0x348468,0x348400,0x2857c,0x2b0084]:
+  u.hook_add(UC_HOOK_CODE,stub,None,E+addr,E+addr)
+ for k in range(2):
+  assert c.invoke(0x218840,base,256,ptr,size)==0
+  assert get(u,size,'I')==1024
+ c.jpeg();c.fire(0x4000c000,TOKEN)
+ raw=c.card[rb"B:\R126LOG.BIN"]
+ for k in range(2):
+  data=struct.unpack_from('<I6H',raw,124+k*16)
+  assert data==(1024,120,117,1,118+k*120,115+k*120,117),data
+ assert c.state()[2]==1
+ c.fail='telemetry'
+ c.start_capture();c.jpeg();c.fire(0x4000c000,TOKEN)
+ assert c.state()[2]==2 and c.state()[-1]==1 and raw==c.card[rb"B:\R126LOG.BIN"]
+ print('Linked JPEG part timing, event, reissue, bytes and missing log OK')
