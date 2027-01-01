@@ -81,3 +81,14 @@ for n,rect in enumerate([(4,6,128,100),(0,0,0,0),(0,0,321,240),(0xffffffff,0,320
 assert frame(26,old=(128,78,24,24))==(128,78,24,24)
 assert frame(27,old=(104,64,80,80))==(128,78,24,24)
 print("HP crop containment and unchanged fallback OK")
+
+# v13.9 camera journals 373/374. Only setup site A was observed.
+# Header fields are not proof of the pixel format or byte count.
+put(u,OBJ+0x24,'I',1)
+start(u,0x2edf98,OBJ,0,688,0,0,0,688,22,4)
+head=struct.unpack('<6H',u.mem_read(0x108010,12))
+assert head==(16,688,0,0,688,22)
+# Locked tracker, intentionally unreadable address. Reject before pixel access.
+assert not frame(28,old=head[2:],ptr=0xdead0000,width=688,height=22,pitch=688)
+assert not frame(29) and frame(30)
+print('Measured 688 x 22 setup preserved; independent full frame reacquisition OK')

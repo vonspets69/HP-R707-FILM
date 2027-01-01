@@ -39,11 +39,21 @@ def check(fw,sym):
     assert all(list(r.values())[2:]==[640,2,4,320,240,4,True,0] for r in rows)
     print("Three HP focus calls preserved, alignment, geometry and journal CRC OK")
 if __name__=="__main__":
+    logs=[]
     for p in sys.argv[1:]:
         b=Path(p).read_bytes()[-512:]
         try:
             rows=list(decode(b))
+            logs.append((struct.unpack_from("<3I",b)[1:],rows))
             result=rows or "AF snapshot present, no complete observations"
         except ValueError as exc:
             result=str(exc)
         print(p,struct.unpack_from('<I',b,4)[0] if len(b)==512 else None,result)
+
+    logs.sort()
+    for ((seq,card),before),((nextseq,other),after) in zip(logs,logs[1:]):
+        if nextseq!=seq+1 or card!=other:continue
+        for a in before:
+            for b in after:
+                if a['site']==b['site'] and b['calls']>=a['calls']:
+                    print('If same boot, setup count change',seq,nextseq,a['site'],b['calls']-a['calls'])
