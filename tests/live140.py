@@ -3,8 +3,8 @@ from build_v129 import BUILD,digest
 from probe_storage_budget import IMAGES
 from probe_analog_ui import *
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='a11b032513a5d724c5587c97823aaeaaaa5137b98e717372f92be6e96931f95b'
-IMAGES[digest(fw)]='15.4'
+assert digest(fw)=='c0acfe50c20693d5be50bccf92d7874dee5f3fceaa2b08ced4ac9848f1d98867'
+IMAGES[digest(fw)]='15.5'
 u=machine(fw)
 prepare(u)
 u.mem_protect((E+0x56c58)&~4095,4096,7)
@@ -163,6 +163,14 @@ if 'outline149' in sym:
     put(u,sym['goal147'],'I',0)
     put(u,sym['af122'],'I',100)
     print('Latched eye on S1 and success, suppressed on lock and failure OK')
+    if 'trusted155' in sym:
+        for pause in range(1,10):
+            p=buffers[n%3]
+            original=bytes([128,120])*76800
+            u.mem_write(p,original)
+            handoff(n)
+            assert (bytes(u.mem_read(p,153600))!=original)==(pause<=8),pause
+            n+=1
     for n,g in enumerate(('locked','inactive','unknown'),n):
         put(u,sym['focus_locked'],'I',int(g=='locked'))
         put(u,sym['roll']+6,'B',int(g!='inactive'))

@@ -59,6 +59,7 @@ def bench(fw,s):
             pt=pair([(x,y),(x+60,y+tilt)])
             n+=int(bool(pt and abs(pt[0]-x)<=3 and abs(pt[1]-y)<=3))
         hits.append(n)
+    assert pair([(24,70),(144,74)])
     assert pair([(72,190),(140,190)]) is None
     assert pair([(96,110),(160,110)])
     # Keep the moving pair despite a second, level high-contrast pair.
@@ -68,6 +69,9 @@ def bench(fw,s):
         pt=pair([(120,90),(120+span,94)])
         assert pt and abs(pt[0]-120)<=3, (span,pt)
     moving=0
+    # A new scene starts beyond the visual coast interval.
+    u.mem_protect(0x08348000,4096,7)
+    put(u,0x08348db8,'I',121)
     run(frame([]))
     for k in range(13):
         x,y=92+4*k,90+2*k
@@ -76,6 +80,24 @@ def bench(fw,s):
     bad=[pair([], 'eyes'),pair([(140,90)]),pair([(140,90),(200,110)]),
          pair([(140,90),(200,90)],'dots'),pair([(140,90),(200,90)],'discs'),
          pair([(140,90),(164,90)]),pair([(140,90),(268,90)])]
+    # Identical eye geometry with changed cheek/nose texture must
+    # not refresh the shutter deadline. A matched 16 px move may.
+    def portrait(x,shade):
+        a=np.frombuffer(frame([(x,90),(x+64,90)]),np.uint8).reshape(240,320,2).copy()
+        a[104:128,x-4:x+69,1]=shade
+        a[104:128,x+27:x+38,1]=shade+40
+        return a.tobytes()
+    run(frame([]),0x56595559)
+    assert run(portrait(96,120)) is None
+    assert run(portrait(96,120))==(96,90)
+    put(u,0x08348db8,'I',140)
+    assert run(portrait(112,120))==(112,90)
+    put(u,0x08348db8,'I',160)
+    assert run(portrait(116,190))==(112,90)
+    assert get(u,s['seen147'],'I')==140
+    assert run(portrait(116,120))==(116,90)
+    assert get(u,s['seen147'],'I')==160
+    print('Face template motion, different texture rejection and reacquisition OK')
     return hits,moving,sum(bool(p) for p in bad)
 
 def focus_path(fw,s):
@@ -137,6 +159,10 @@ def focus_path(fw,s):
     window(base,base)
     c.fire(0x28000001)
     assert get(u,s['goal147'],'I')==box
+    window(base,(800,688,630,228))
+    put(u,s['goal147'],'I',12|(78<<16))
+    window(base,(0,688,630,228))
+    put(u,s['goal147'],'I',box)
     window(base,(800,688,630,228))
     assert get(u,capture+0x4c,'I')==688 and get(u,capture+0x50,'I')==38
     # Feed the actual completion hook with HP success/failure codes.
@@ -209,7 +235,7 @@ def focus_path(fw,s):
         assert not get(u,s['goal147'],'I')
         window(base,base)
     c.fire(0x20000001)
-    assert get(u,s['applied147'],'I')==5
+    assert get(u,s['applied147'],'I')==7
     put(u,0x28600,'I',0)
     u.mem_protect(s['lvstat140']&~4095,4096,7)
     put(u,s['lvstat140'],'I',16)
@@ -220,11 +246,11 @@ def focus_path(fw,s):
     row=max((c.card[p][-512:] for p in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
     from read_log129 import records
     shot=records(c.card[rb'B:\R129LOG.BIN'])[-1]
-    assert shot['eye_windows_at_start_mod128']==5
+    assert shot['eye_windows_at_start_mod128']==7
     log=decode(row)
     if 'trace148' in s:
         assert (log['last_goal'],log['hp_input'],log['af_state'],log['age_ticks'])==((140,90),base,101,481),log
-    assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,14,5),log
+    assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,16,7),log
     print('Blink, S1, HP AF and CCD readback 960,870 to 800,630, 688x38, fallbacks and journal OK')
 
 if __name__=='__main__':

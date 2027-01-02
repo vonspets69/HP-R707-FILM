@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v15.4 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.4/R707-FILM-v15.4-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.4) · [Suomeksi](docs/fi.md)
+**[Download FILM v15.5 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.5/R707-FILM-v15.5-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.5) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.5 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,12 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-a11b032513a5d724c5587c97823aaeaaaa5137b98e717372f92be6e96931f95b
+c0acfe50c20693d5be50bccf92d7874dee5f3fceaa2b08ced4ac9848f1d98867
 ```
+
+## v15.5 Eye AF
+
+In Analog Mode with Live View on, hold both eyes in the frame and half-press once the small white box appears. The tracker compares nine brightness samples around the cheeks and nose between eye pairs. It allows a larger step when the pattern matches. The box can persist for 500 ms after a lost match. Only a pair seen within 250 ms can start eye AF. A face alone cannot start it. False matches remain possible, especially in close-ups. Check the saved eye at full magnification.
 
 ## v15.4 Eye AF
 

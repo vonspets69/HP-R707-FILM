@@ -90,8 +90,8 @@ def check(fw,sym):
     for page in range(buf,buf+0x26000,4096):
         if not any(a<=page<=b for a,b,_ in u.mem_regions()):u.mem_map(page,4096)
     u.mem_protect(0x08348000,4096,7)
-    for n,(right,visible) in enumerate([(200,False),(200,True),(220,False),(220,True),(0,True),(0,False)],1):
-        put(u,0x08348db8,"I",(0,0,0,0,60,61)[n-1])
+    for n,(right,visible) in enumerate([(200,False),(200,True),(220,True),(220,False),(220,True),(0,True),(0,False)],1):
+        put(u,0x08348db8,"I",(0,0,60,121,122,242,243)[n-1])
         u.mem_write(buf,bytes([90,120,165,120])*38400)
         for x in (140,right):
             if not x:continue
@@ -103,7 +103,7 @@ def check(fw,sym):
         u.emu_start(sym['detect146'],STOP,count=300000)
         assert u.reg_read(PC)==STOP
         assert get(u,sym['eye146'],'I')==((128|(78<<16)) if visible else 0)
-    assert bytes(u.mem_read(sym['eye_stats147'],3))==bytes([6,2,0])
+    assert bytes(u.mem_read(sym['eye_stats147'],3))==bytes([7,2,0])
     print('Both eyes stable, changed right eye, reacquisition and missing eye OK')
     print('LV46: two HP rotations, unmapped buffers, no display, torn sample, journal CRC OK')
 

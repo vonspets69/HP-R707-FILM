@@ -1,6 +1,6 @@
 # R707 FILM
 
-## [FILM v15.4 Eye AF TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.4)
+## [FILM v15.5 Eye AF TEST](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.5)
 
 Vain HP Photosmart R707 -kameralle. Kokeellinen päivitys voi estää kameran käynnistymisen. Emulaatiotestit läpäisty, kameratesti on kesken. [Asennus ja tarkistussumma](../README.md#install).
 
@@ -17,6 +17,10 @@ Valitse kirjekuoresta filmi ja aseta Analog Mode päälle.
 | **Display takana ylhäällä** | Kytke kuvan automaattinen näyttö eli Auto Play päälle tai pois. |
 | **Print takana alhaalla** | Live View → laskuri → pimeä näyttö → Live View. Analog Mode Off ohittaa laskurin. |
 | **Play** | Avaa kuvien katselu. |
+
+## v15.5 Eye AF
+
+Pidä molemmat silmät etsinkuvassa Analog Modessa. Paina laukaisin puoliväliin, kun pieni valkoinen kehys näkyy silmällä. Seuranta vertaa yhdeksää kirkkausnäytettä poskien ja nenän seudulta. Kun sävyt täsmäävät, seuranta sallii suuremman liikkeen. Kehys voi näkyä 500 ms havainnon kadottua. Silmätarkennus edellyttää enintään 250 ms vanhaa silmäparia. Pelkät kasvot eivät riitä. Virheosumat ovat mahdollisia etenkin lähikuvissa. Tarkista silmän terävyys suurennoksesta.
 
 ## v15.4 Eye AF
 

@@ -83,11 +83,12 @@ static RAM U ring121;
 extern U finder131(void);
 #define UYVY 0x59565955u
 #define YUYV 0x56595559u
-#define LANE_CODE EXT144
+#define LANE_CODE EXT144 __attribute__((target("thumb")))
 #include "lane144.h"
-static inline int eye_mag(int v){return v<0?-v:v;}
+static inline __attribute__((always_inline)) int eye_mag(int v){return v<0?-v:v;}
 #include "alt145.h"
 static RAM LaneCheck lanes144,colour145;
+static RAM U trusted155;
 static RAM U later145[7],tails145,freed146;
 static RAM volatile unsigned short worker145[4][4];
 static RAM U absent145;
@@ -110,7 +111,9 @@ void aim147(unsigned short *p){
     U pair=p[0]|(w<<16);
     if((pair!=(966u|(678u<<16)) && pair!=(960u|(688u<<16))) ||
        !h || h>960 || 2*p[2]+h-1966>4)return;
-    U x=8*(g&65535)-224;
+    /* Keep a left-edge eye inside the full-width HP window. */
+    U x=8*(g&65535);
+    x=x<224?0:x-224;
     U y=984+8*((g>>16)+12-120)-h/2;
     if(x>1920 || y>1968-h)return;
     p[0]=x;p[2]=y;
@@ -119,17 +122,17 @@ void aim147(unsigned short *p){
 }
 RAM volatile U last146,right147;
 RAM volatile B eye_stats147[3]; /* scans, stable pairs, paint calls, saturate at 255 */
-/* Rows 34..170 leave headroom for the forehead sample 32 rows above. */
+/* Sample local contrast around each potential eye. */
 __attribute__((section(".fav"),noinline))
 static U band148(const volatile B *v,int c){
-    /* Use the dark lid above bright cheeks. A shadow at the temple
-       need not be lighter than the iris on both sides of the head. */
-    int l=v[8944],r=v[8976],up=v[-5120],below=v[1920];
-    int cheek=l<r?l:r;
-    int brow=v[-14080];
-    if(v[-20480]<135 || brow>cheek-35 || cheek<145 || cheek-c<85 || up-c<28 || below>=cheek-25)return 0;
-    int score=4*cheek-brow+up-v[-8]-v[8]-below-2*c;
-    return score>=335?score:0;
+    /* Local eyelid contrast. Accept one shaded temple, but require
+       a dark band wider than a specular dot and light skin above/below. */
+    int l=v[-8],r=v[8],up=v[-8960],down=v[7680];
+    int flank=v[-20]>v[20]?v[-20]:v[20];
+    int vertical=up<down?up:down;
+    if(vertical<c+36 || flank<c+32 || (l>c+32 && r>c+32))return 0;
+    int score=up+down+flank-3*c;
+    return score>160?score:0;
 }
 /* Odd-byte luma only. Require a dark neighbourhood and brighter
    flanks inside the eye than outside. Reject isolated dark pixels. */
@@ -162,8 +165,40 @@ __attribute__((section(".pre153near"),noinline)) static int near147(U a,U b){
     return eye_mag((int)(a&65535)-(int)(b&65535))<=8 &&
            eye_mag((int)(a>>16)-(int)(b>>16))<=8;
 }
-/* Sparse paired dark centres. Screen hint only, no pixel or pointer retained. */
-static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
+/* Sparse face template anchored by both eyes. Three columns over
+   the cheeks and nose, at three heights below the eye line. With
+   span <=124 and y<=170 the last sample is at most row 230.
+   Do not keep a frame pointer or use the template alone for AF. */
+static RAM B face155[9];
+static LANE_CODE int follow155(const volatile B *p,U box,U right,U old,U prev){
+    U x=(box&65535)+12,span=(right&65535)-x;
+    U step=span>>3;
+    U y=((box>>16)+12+(right>>16))>>1;
+    B sample[9];
+    int lo=255,hi=0,delta=0;
+    for(U i=0;i<9;i++){
+        int v=p[(y+step*(2+i/3))*640+2*x+(i%3)*(span&~1u)+1];
+        sample[i]=v;
+        if(v<lo)lo=v;
+        if(v>hi)hi=v;
+        delta+=eye_mag(v-face155[i]);
+    }
+    int match=0;
+    if(old && delta<=9*35){
+        match=near147(box,old) && near147(right,prev);
+        /* Permit a larger translation only on a distinctive face
+           with a close appearance match and similar eye spacing. */
+        if(!match && hi-lo>=24 && delta<=9*16 &&
+           eye_mag((int)(x-12-(old&65535)))<=20 &&
+           eye_mag((int)((box>>16)-(old>>16)))<=16 &&
+           eye_mag((int)(span-(prev&65535)+(old&65535)+12))<=8)
+            match=1;
+    }
+    if(match || !eye146 || NOW147-seen147>120)
+        for(U i=0;i<9;i++)face155[i]=sample[i];
+    return match;
+}
+static LANE_CODE void detect146(const volatile B *p,U id,U fmt,U alt){
     if(!roll.active || roll.status!=ROLL_READY || count || af122!=100 ||
        focus_locked || fmt==YUYV || alt==YUYV){
         eye146=last146=right147=0;return;
@@ -174,8 +209,8 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
        A lag of 7..31 samples gives a horizontal span of 28..124 pixels. */
     U old=last146,r=right147;
     U peaks[32],best=0,box=0,right=0;
-    for(U i=0;i<63;i++){
-        U x=36+i*4,peak=column147(p+2*x+1);
+    for(U i=0;i<71;i++){
+        U x=20+i*4,peak=column147(p+2*x+1);
         peaks[i&31]=peak;
         if(!peak)continue;
         U y=peak&255,score=peak>>8;
@@ -184,6 +219,7 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
             U row=other&255,s=other>>8;
             U tilt=eye_mag((int)y-(int)row);
             if(!s || tilt>12 || tilt*5>4*d || s>=score*3 || score>=s*3)continue;
+            if(p[(row+y)*320+2*x-4*d+1]<90)continue;
             U weight=(score<s?score:s);
             if(weight<=tilt*6)continue;
             weight-=tilt*6;
@@ -195,10 +231,11 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
             }
         }
     }
-    /* Bridge a short missing pair without refreshing the S1 deadline.
-       An inconsistent pair or invalid display mode still cancels it. */
-    if(!box && eye146 && NOW147-seen147<=60)return;
-    eye146=box && old && near147(right,r) && near147(box,old)?box:0;
+    /* LUMENA-style visual coast. A skipped measurement or an isolated
+       jump must not renew the 250 ms focus eligibility deadline. */
+    U match=box && follow155(p,box,right,old,r);
+    if(!match && eye146 && NOW147-seen147<=120)return;
+    eye146=match?box:0;
     last146=box;right147=right;
     if(eye146){
         seen147=NOW147;
@@ -225,7 +262,7 @@ SPEED void worker_mark145(U owner,U k){
 }
 /* Display handoff only. The caller has validated the descriptor and
    sampled the unmodified slot. Never keep its address across calls. */
-static EXT144 void outline149(volatile U *dst,U fmt,U alt){
+static LANE_CODE void outline149(volatile U *dst,U fmt,U alt){
     U state=af122;
     if((alt|fmt)!=UYVY || !roll.active || focus_locked || state==102 ||
        roll.status!=ROLL_READY || count || waiting)return;
@@ -250,13 +287,14 @@ static EXT144 void outline149(volatile U *dst,U fmt,U alt){
 }
 /* Measured v14.0-14.2 layout only. Compare adjacent same-colour
  * samples two pixels apart. Record totals, never pixels or addresses. */
-__attribute__((section(".fav"),noinline))
-U measure143(U *s,const U *d){
+#define FACE155 __attribute__((section(".fav"),noinline,target("thumb")))
+FACE155 U measure143(U *s,const U *d){
     U a=d[1];
     if(s[1]>2 || s[2]!=7 || s[3] || s[4] || s[5]!=153692 ||
        s[6]!=640 || s[7]!=256 || s[8]!=1 || s[9]!=0x00f00140 ||
        s[10] || a<0x10000 || a>0xfffda000 || a!=d[-2] || (a&31)){
         eye146=last146=right147=0;
+        trusted155=0;
         if(s[2]==7){lane143(&lanes144,0,3,0);lane143(&colour145,0,3,0);}
         return 0;
     }
@@ -271,7 +309,13 @@ U measure143(U *s,const U *d){
     U fmt=lane143(&lanes144,s[0],s[1],packed);
     U alt=alternation145(&colour145,s[0],s[1],p);
     detect146(p,s[0],fmt,alt);
-    outline149((volatile U*)a,fmt,alt);
+    /* Brief display-only grace on low texture. A contradictory order
+       cancels it immediately. Never change the logged votes or AF input. */
+    U order=fmt|alt;
+    if(!roll.active || focus_locked)trusted155=0;
+    else if(order)trusted155=order==UYVY?s[0]:0;
+    else if(trusted155 && s[0]-trusted155<=8)order=UYVY;
+    outline149((volatile U*)a,order,alt);
     s[1]|=(fmt==YUYV?1u:fmt==UYVY?2u:0u)<<8;
     s[1]|=(alt==YUYV?1u:alt==UYVY?2u:0u)<<10;
     return packed;
