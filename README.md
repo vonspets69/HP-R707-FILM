@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v15.3 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.3/R707-FILM-v15.3-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.3) · [Suomeksi](docs/fi.md)
+**[Download FILM v15.4 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.4/R707-FILM-v15.4-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.4) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.3 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.4 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,12 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-87243fc14af56538899cdc564118978ea88bff685e68e6d86bbb03cdc249af80
+a11b032513a5d724c5587c97823aaeaaaa5137b98e717372f92be6e96931f95b
 ```
+
+## v15.4 Eye AF
+
+In Analog Mode, centre and eye frames now share the Live View image. A white eye box marks a candidate. Green means the camera requested that eye region during this half-press, HP reported AF success and the capture queue was clear. Red means focus failed. Verify actual eye sharpness at full size. The frame can disappear when the display format is uncertain or the camera is busy.
 
 ## v15.3 Eye AF
 

@@ -285,7 +285,7 @@ __attribute__((section(".speed"))) void af_key122(U code){
        code==0x4000c000 || code==0x4000b000 || code==0x4000d000))af122=100;
     if(code==0x28000001 || code==0x28000002 || code==0x10000020)
         eye146=last146=right147=0;
-    if(code==0x28000001)af122=101;
+    if(code==0x28000001){extern volatile U aimed154;aimed154=0;af122=101;}
     if(code==0x28000002)af122=102;
 }
 
@@ -302,7 +302,7 @@ void lock_icon(void *dev){
     hp_horizontal(dev,177,181,116,16,4);
     hp_vertical(dev,119,122,179,16,2);
 }
-__attribute__((section(".reviewmenu"),noinline))
+__attribute__((section(".speed"),noinline))
 static void corners149(void *dev,int cx,int cy,int size,int len,int col){
     for(int pass=0;pass<2;pass++){
         int n=pass?1:3, off=pass?0:1, c=pass?col:16;
@@ -330,23 +330,11 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     short *r=*(short**)(w+0x38);
     if(((U*)w)[3]||((U*)w)[4]!=(357u|(239u<<16)))return;
     if(!dev||!r)return;
-    extern volatile U goal147;
-    U state=af122;
-    /* Both HP search and success retain the half-press target. */
-    U box=(state==101 || !state)?goal147:state==100?eye146:0;
-    if(!roll.active || focus_locked || (box&65535)>296 || (box>>16)>216)box=0;
-    int cx=(((box&65535)+12)*358+160)/320,cy=(box>>16)+12;
     int full=r[0]<=0 && r[1]<=0 && r[2]>=357 && r[3]>=239;
     int busy=busy129();
     if(!full){
-        int x=179,y=120,dx=24,dy=24;
         if(busy){if(r[0]>127 || r[1]>54 || r[2]<230 || r[3]<185)return;}
-        else if(box){
-            x=cx;
-            y=cy;
-            dx=dy=11;
-        }
-        if(!busy && (r[0]>x-dx || r[1]>y-dy || r[2]<x+dx || r[3]<y+dy))return;
+        else if(r[0]>155 || r[1]>96 || r[2]<203 || r[3]<144)return;
     }
     hp_begin(dev,w);
     if(full && roll.active){
@@ -360,11 +348,9 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     plot_hist(dev);
     }
     if(busy)glass129(dev);
-    else if(box){
-        corners149(dev,cx,cy,10,5,140);
-        if(eye_stats147[2]<255)eye_stats147[2]++;
-    }
-    else frame122(dev);
+    /* One frame owner in Analog Live View. A partial HP repaint
+       must never leave centre marks behind a moving preview box. */
+    else if(!roll.active || focus_locked)frame122(dev);
     hp_finish(dev);
 }
 void plot_hist(void *dev){

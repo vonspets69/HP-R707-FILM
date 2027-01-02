@@ -95,7 +95,7 @@ extern volatile U af122;
 extern U focus_locked;
 RAM volatile U eye146,seen147,goal147;
 static RAM volatile U applied147,windows147;
-RAM volatile U latched147;
+RAM volatile U latched147,aimed154;
 #define NOW147 (*(volatile U *)0x08348db8u)
 /* HP Focus.cpp passes x,w,y,h in full sensor units. Move only the
    centred normal AF rectangle. Preserve size, sampling mode and readback. */
@@ -114,6 +114,7 @@ void aim147(unsigned short *p){
     U y=984+8*((g>>16)+12-120)-h/2;
     if(x>1920 || y>1968-h)return;
     p[0]=x;p[2]=y;
+    aimed154=g;
     applied147++;
 }
 RAM volatile U last146,right147;
@@ -226,18 +227,25 @@ SPEED void worker_mark145(U owner,U k){
    sampled the unmodified slot. Never keep its address across calls. */
 static EXT144 void outline149(volatile U *dst,U fmt,U alt){
     U state=af122;
-    U box=(state==101 || !state) && roll.active && !focus_locked?goal147:eye146;
-    /* ACROS can have constant chroma. Either six-vote lane check
-       suffices for display. A conflicting YUYV vote vetoes drawing. */
-    if((alt|fmt)!=UYVY)return;
-    U x=box&65535,y=box>>16;
-    if(!box || (x&1) || x>296 || y>216)return;
-    if(eye_stats147[2]<255)eye_stats147[2]++;
+    if((alt|fmt)!=UYVY || !roll.active || focus_locked || state==102 ||
+       roll.status!=ROLL_READY || count || waiting)return;
+    U box=state==100?eye146:goal147;
+    U n=box?24:44;
+    U x=box?(box&65535):138,y=box?(box>>16):98;
+    if((x&1) || x>296 || y>216)return;
+    /* HP result 0 alone cannot establish that the current S1 moved
+       the focus window. Require the exact target from this press. */
+    U color=0xeb80eb80;
+    if(!state && (!box || aimed154==box))color=0x91229136;
+    if(state && state!=101 && state!=100)color=0x515a51f0;
+    if(box && eye_stats147[2]<255)eye_stats147[2]++;
     dst+=y*160+(x>>1);
+    U edge=n/2-1;
+    volatile U *bottom=dst+160*(n-1);
     for(U k=0;k<8;k++){
         U j=k&3,t=(k>>2)*160;
-        dst[t+j]=dst[t+11-j]=dst[23*160-t+j]=dst[23*160-t+11-j]=0xeb80eb80;
-        dst[k*160]=dst[k*160+11]=dst[(23-k)*160]=dst[(23-k)*160+11]=0xeb80eb80;
+        dst[t+j]=dst[t+edge-j]=bottom[(int)j-(int)t]=bottom[(int)(edge-j)-(int)t]=color;
+        dst[k*160]=dst[k*160+edge]=bottom[-(int)k*160]=bottom[(int)edge-(int)k*160]=color;
     }
 }
 /* Measured v14.0-14.2 layout only. Compare adjacent same-colour
@@ -1096,7 +1104,7 @@ SPEED void roll_dequeue(U app, U *event) {
 
 /* Only HP's 5 MP planar frame with alternating Cb/Cr rows. */
 /* Only the left strip is modified. Gain is zero beyond x=448. */
-__attribute__((noinline,section(".fav"))) static void leak_only(B *l,B *v){
+__attribute__((noinline,section(".review154"))) static void leak_only(B *l,B *v){
     for(int y=0;y<1952;y++,l+=2592,v+=5184){
         for(int x=0;x<=448;x++){
             int f=(512-x)*(512-x)>>12;

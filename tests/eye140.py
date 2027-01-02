@@ -5,9 +5,9 @@ from elftools.elf.elffile import ELFFile
 import os,subprocess
 import numpy as np
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-sha='87243fc14af56538899cdc564118978ea88bff685e68e6d86bbb03cdc249af80'
+sha='a11b032513a5d724c5587c97823aaeaaaa5137b98e717372f92be6e96931f95b'
 assert digest(fw)==sha
-IMAGES[sha]='15.3'
+IMAGES[sha]='15.4'
 base=0x2000000
 end=base+8192
 env=dict(os.environ,ZIG_GLOBAL_CACHE_DIR=str((BUILD/'zg').resolve()),ZIG_LOCAL_CACHE_DIR=str((BUILD/'zl').resolve()))

@@ -557,51 +557,30 @@ def check(fw, sym):
                 u.mem_write(UI,bytes([16])*(384*240))
                 simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
                 im=save(u,f"af{state}-{active}.png")
-                assert im.getpixel((179-edge,120-edge))==col,(state,col)
-                assert im.getpixel((179,120))==(36 if not state else 16)
+                assert im.getpixel((179-edge,120-edge))==(16 if active else col),(state,col)
+                assert im.getpixel((179,120))==(36 if not active and not state else 16)
                 assert im.getpixel((119,35))==16 and im.getpixel((12,212))==16
         u.mem_write(UI,bytes([16])*(384*240))
         put(u,sym["af122"],"I",100)
         put(u,sym["eye146"],"I",128|(78<<16))
         u.mem_write(UI,bytes([16])*(384*240))
         simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
-        eye=save(u,"eye146.png")
+        # No persistent Analog AF marks on the status layer, including
+        # partial repaints. Live preview owns both kinds of corners.
         clip=get(u,WIN+0x38,"I")
         saved_clip=bytes(u.mem_read(clip,8))
-        stats=sym["eye_stats147"]+2
-        initial=get(u,stats,"B")
-        assert initial>0
-        for right,expected in [(167,16),(168,140)]:
-            put(u,clip,"4h",146,79,right,101)
-            u.mem_write(UI,bytes([16])*(384*240))
-            simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
-            assert get(u,UI+80*358+147,"B")==expected
-        assert get(u,stats,"B")==initial+1
+        for bounds in [(0,0,357,239),(146,79,168,101),(155,96,203,144)]:
+            put(u,clip,"4h",*bounds)
+            for state in (100,101,0,6,102):
+                put(u,sym["af122"],"I",state)
+                put(u,sym["goal147"],"I",128|(78<<16))
+                u.mem_write(UI,bytes([16])*(384*240))
+                simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+                assert bytes(u.mem_read(UI,358*240))==bytes([16])*(358*240)
         u.mem_write(clip,saved_clip)
-        call(u,sym["af_key122"]-E,0x28000001)
-        assert not get(u,sym["eye146"],"I")
-        put(u,sym["goal147"],"I",128|(78<<16))
-        u.mem_write(UI,bytes([16])*(384*240))
-        simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
-        assert get(u,UI+80*358+147,"B")==140
-        # No default centre marks on AF success with a selected eye.
-        for state,goal,center in [(101,1,16),(0,1,16),(0,0,36),(6,1,20)]:
-            put(u,sym["af122"],"I",state)
-            put(u,sym["goal147"],"I",(128|(78<<16)) if goal else 0)
-            u.mem_write(UI,bytes([16])*(384*240))
-            simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
-            assert get(u,UI+97*358+156,"B")==center
-            assert get(u,UI+120*358+179,"B")== (36 if center==36 else 16)
-            assert get(u,UI+80*358+147,"B")== (140 if center==16 else 16)
         put(u,sym["goal147"],"I",0)
-        print("Eye partial repaint bounds and latched white S1 box OK")
-        assert eye.getpixel((147,80))==140 and eye.getpixel((157,90))==16
-        put(u,sym["af122"],"I",100)
-        put(u,sym["eye146"],"I",297|(216<<16))
-        prev=get(u,stats,"B")
-        simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
-        assert get(u,stats,"B")==prev
         put(u,sym["eye146"],"I",0)
+        print("No stale status-plane marks over the live AF frame")
         put(u,sym["focus_locked"],"I",1)
         put(u,sym["af122"],"I",100)
         u.mem_write(UI,bytes([16])*(384*240))
@@ -623,7 +602,7 @@ def check(fw, sym):
         put(u,sym["roll"]+7,"B",1)
         u.mem_write(UI,bytes([16])*(384*240))
         simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
-        assert get(u,UI+97*358+156,"B")==140
+        assert get(u,UI+97*358+156,"B")==16
         assert get(u,UI+64*358+178,"B")==16
         put(u,sym["af122"],"I",0)
         call(u,sym["af_key122"]-E,0x4000c000)

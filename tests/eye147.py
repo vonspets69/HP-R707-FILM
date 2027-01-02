@@ -139,6 +139,52 @@ def focus_path(fw,s):
     assert get(u,s['goal147'],'I')==box
     window(base,(800,688,630,228))
     assert get(u,capture+0x4c,'I')==688 and get(u,capture+0x50,'I')==38
+    # Feed the actual completion hook with HP success/failure codes.
+    # Check every pixel, including the absence of a second frame.
+    from unicorn import UC_HOOK_CODE
+    def callback(cpu,pc,*_):
+        cpu.reg_write(PC,cpu.reg_read(LR))
+    hook=u.hook_add(UC_HOOK_CODE,callback,None,E+0x2caf70,E+0x2caf70)
+    def draw154(expected,centre=False):
+        before=bytearray(eyes+b'END!')
+        u.mem_write(buf,bytes(before))
+        c.invoke('outline149',buf,uy,0)
+        if expected:
+            left,top,n=(138,98,44) if centre else (128,78,24)
+            for y in range(n):
+                for x in range(n):
+                    a=min(x,n-1-x)
+                    b=min(y,n-1-y)
+                    if min(a,b)<2 and max(a,b)<8:
+                        off=640*(top+y)+2*(left+x)
+                        before[off:off+2]=expected[(x%2)*2:(x%2)*2+2]
+        assert bytes(u.mem_read(buf,len(before)))==bytes(before)
+    white=bytes([128,235])*2
+    green=bytes([54,145,34,145])
+    assert get(u,s['aimed154'],'I')==box
+    draw154(white)
+    c.invoke(0x2cb85c,1,2,3,0,999)
+    draw154(green)
+    for name in ('waiting','count'):
+        put(u,s[name],'I' if name=='count' else 'B',1)
+        draw154(None)
+        put(u,s[name],'I' if name=='count' else 'B',0)
+    put(u,s['roll']+7,'B',2)
+    draw154(None)
+    put(u,s['roll']+7,'B',1)
+    c.invoke(0x2cb85c,1,2,3,6,999)
+    draw154(bytes([240,81,90,81]))
+    u.hook_del(hook)
+    put(u,s['goal147'],'I',0)
+    put(u,s['af122'],'I',100)
+    draw154(white,True)
+    c.invoke('af_key122',0x28000001)
+    assert not get(u,s['aimed154'],'I')
+    put(u,s['goal147'],'I',box)
+    put(u,s['af122'],'I',0)
+    draw154(white)
+    put(u,s['af122'],'I',101)
+    print("S1 eye, HP success green, busy suppressed, failure red, centre return, stale success rejected")
     # Measured HP request before 16-pixel alignment. Read back through HP.
     put(u,s['goal147'],'I',140|(106<<16))
     put(u,timer,'I',535)
