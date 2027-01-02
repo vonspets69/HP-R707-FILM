@@ -4,9 +4,9 @@
 
 Experimental firmware for the **HP Photosmart R707**. The first menu tab brings together 13 film looks, optional recipes and an unlimited shot counter.
 
-**[Download FILM v15.1 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.1/R707-FILM-v15.1-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.1) · [Suomeksi](docs/fi.md)
+**[Download FILM v15.2 Eye AF TEST · 4,504,812 bytes](https://github.com/vonspets69/HP-R707-FILM/releases/download/film-v15.2/R707-FILM-v15.2-EYE-AF-TEST.fwi)** · [Release notes](https://github.com/vonspets69/HP-R707-FILM/releases/tag/film-v15.2) · [Suomeksi](docs/fi.md)
 
-> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.1 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
+> **R707 only.** This unofficial test build passed ARM emulation. Physical testing of v15.2 is pending. A failed flash can leave the camera unable to boot. Recovery after an interrupted update is unverified.
 
 ## Camera buttons
 
@@ -31,8 +31,12 @@ Choose **Share (envelope) → Film**, pick a film and switch **Analog Mode On**.
 3. After the camera confirms success, remove `tahiPP1t.fwi` from the card.
 
 ```text
-33a8068727725433548859e8fc2f3a702534dd1a14e7308cf4b84f2b1585007f
+dd54a648d8b505494dce081e89f3c977fea1875a426b56c79022945ae4148267
 ```
+
+## v15.2 Eye AF
+
+Use Analog Mode On, Live View and Normal Focus with the distance lock off. Half-press once the white eye corners appear. Hold still until AF finishes. An eye search can take longer. The camera keeps sampling past a local drop in contrast, with HP travel limits and cancellation intact. The eye window stays eligible for up to two seconds from the last detection. Check sharpness at full size. The centre frame stays hidden during a successful eye lock. Both initial flash choices now start at Off. Manual flash selection remains available.
 
 ## v15.1 Eye AF
 

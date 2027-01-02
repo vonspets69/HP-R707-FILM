@@ -143,7 +143,11 @@ def focus_path(fw,s):
     put(u,s['goal147'],'I',box)
     for custom in [(800,688,870,228),(960,688,860,228),(976,656,870,228)]:
         window(custom,custom)
-    put(u,timer,'I',621)
+    # A measured 675 ms search must not fall back to the central area.
+    for age in (121,162,480):
+        put(u,timer,'I',500+age)
+        window(base,(800,688,630,228))
+    put(u,timer,'I',981)
     window(base,base)
     for mode,age in [(0,61),(4,1),(3,1),(1,1)]:
         c.fire(0x20000001)
@@ -154,7 +158,7 @@ def focus_path(fw,s):
         assert not get(u,s['goal147'],'I')
         window(base,base)
     c.fire(0x20000001)
-    assert get(u,s['applied147'],'I')==2
+    assert get(u,s['applied147'],'I')==5
     put(u,0x28600,'I',0)
     u.mem_protect(s['lvstat140']&~4095,4096,7)
     put(u,s['lvstat140'],'I',16)
@@ -165,11 +169,11 @@ def focus_path(fw,s):
     row=max((c.card[p][-512:] for p in model.SLOTS),key=lambda p:struct.unpack_from('<I',p,4)[0])
     from read_log129 import records
     shot=records(c.card[rb'B:\R129LOG.BIN'])[-1]
-    assert shot['eye_windows_at_start_mod128']==2
+    assert shot['eye_windows_at_start_mod128']==5
     log=decode(row)
     if 'trace148' in s:
-        assert (log['last_goal'],log['hp_input'],log['af_state'],log['age_ticks'])==((140,90),base,101,121),log
-    assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,11,2),log
+        assert (log['last_goal'],log['hp_input'],log['af_state'],log['age_ticks'])==((140,90),base,101,481),log
+    assert (log['eye_latched'],log['focus_calls'],log['eye_windows'])==(1,14,5),log
     print('Blink, S1, HP AF and CCD readback 960,870 to 800,630, 688x38, fallbacks and journal OK')
 
 if __name__=='__main__':

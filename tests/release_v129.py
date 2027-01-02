@@ -18,6 +18,8 @@ IMAGES[digest(fw)] = "12.9"
 IMAGES[digest(base)] = "8.2"
 from build_v129 import play139
 assert decoder(fw, True)==play139()!=decoder(base, True)
+import flash152
+flash152.check(fw)
 import usb151
 usb151.check(fw,sym)
 import lvprobe140
@@ -211,7 +213,7 @@ with Image.open("demo/v129/fuji.png") as im:
     expected=bytes(x&(224) for i,x in enumerate(to_uyvy(np.asarray(im))))
 assert check_v101_legacy.check(fw,expected)["sha256"] == digest(fw)
 print(pages(fw), pages(fw, corrupt=True))
-for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v15.1-EYE-AF-TEST.fwi", fw)]:
+for name, data in [("FILMS.BIN", films118.pack()), ("R707-FILM-v15.2-EYE-AF-TEST.fwi", fw)]:
     path = BUILD / name
     path.parent.mkdir(exist_ok=True)
     if not path.exists():

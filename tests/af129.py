@@ -4,7 +4,7 @@ def check(fw,sym):
     u=machine(fw)
     check_af(u)
     check_ae(u)
-    for k in ("roll","bins","opt"):
+    for k in ("roll","bins","opt","goal147"):
         u.mem_protect(sym[k]&~4095,4096,7)
     put(u,sym["roll"]+6,"B",1)
     for enabled in (0,1):
@@ -52,6 +52,27 @@ def check(fw,sym):
             assert get(u,STACK+0x20,"H")==9+int(val>=threshold)
         if mode==3:
             assert start(u,sym["recover_fit"]-E,OBJ,RESULT,RESULT+4)==0
+    # Execute HP's actual decline logic and both peak updates. An eye
+    # search must cross the weaker valley to reach the sharper peak.
+    for target,expected in [(0,9),(128|(78<<16),12),(0,9)]:
+        put(u,sym["goal147"],"I",target)
+        put(u,sym["opt"]+2,"B",2)
+        u.reg_write(SP,STACK)
+        put(u,STACK+0x20,"H",9)
+        put(u,STACK+0x70,"I",10000)
+        put(u,STACK+0x7c,"I",9800)
+        put(u,STACK+0x84,"I",3)
+        put(u,STACK+0x88,"I",10000)
+        put(u,STACK+0x94,"I",0)
+        for pos,val in [(11,9400),(12,12500)]:
+            u.reg_write(R,get(u,STACK+0x70,"I"))
+            u.reg_write(R+6,pos)
+            u.reg_write(R+8,val)
+            put(u,STACK+0x90,"I",val)
+            run(u,E+0x2eabcc,E+0x2eac30)
+            if get(u,STACK+0x94,"I"):break
+        assert get(u,STACK+0x20,"H")==expected
+    print("Eye scan passes local peak, chooses sharper sample, Fast restored on release")
     put(u,sym["opt"]+1,"B",1)
     ptr=0x1100000
     u.mem_map(ptr,0x26000)

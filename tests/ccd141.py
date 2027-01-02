@@ -5,8 +5,8 @@ from probe_analog_ui import *
 from probe_af_ae import R,SP,STOP,STACK,run
 import struct
 fw=next(BUILD.glob('*.fwi')).read_bytes()
-assert digest(fw)=='33a8068727725433548859e8fc2f3a702534dd1a14e7308cf4b84f2b1585007f'
-IMAGES[digest(fw)]='15.1'
+assert digest(fw)=='dd54a648d8b505494dce081e89f3c977fea1875a426b56c79022945ae4148267'
+IMAGES[digest(fw)]='15.2'
 u=machine(fw)
 prepare(u)
 probe=E+0x56d58

@@ -234,7 +234,6 @@ fn pixels10
  pop {r0-r3,ip,lr}
  ldr r2,[r5,#4]
  b still_back
-.ltorg
 
 fn volume_default
  mov r1,#1
@@ -274,7 +273,6 @@ fn radial10
  cmp r2,r1
  blt 1b
  bx lr
-.ltorg
 
 fn histogram
  push {r0-r3,ip,lr}
@@ -307,7 +305,6 @@ fn af_gate
 1:
  cmp r8,r0
  b af_back
-.ltorg
 
 fn fast_af
  ldr ip,=roll
@@ -317,7 +314,13 @@ fn fast_af
  ldrbne ip,[ip,#2]
  cmp ip,#2
  subeq r0,r3,r3,lsr #5
- cmp r1,r0
+ /* Keep sampling after a local contrast dip for the latched eye.
+    Nonzero CMP sets carry, so HP's MOVLO stop flag is not raised.
+    HP still owns lens limits, sample count, aborts and peak fitting. */
+ ldr ip,=goal147
+ ldr ip,[ip]
+ cmp ip,#0
+ cmpeq r1,r0
  b fast_back
 .ltorg
 

@@ -332,7 +332,8 @@ __attribute__((section(".speed"))) void live_paint(B *w){
     if(!dev||!r)return;
     extern volatile U goal147;
     U state=af122;
-    U box=state==101?goal147:state==100?eye146:0;
+    /* Both HP search and success retain the half-press target. */
+    U box=(state==101 || !state)?goal147:state==100?eye146:0;
     if(!roll.active || focus_locked || (box&65535)>296 || (box>>16)>216)box=0;
     int cx=(((box&65535)+12)*358+160)/320,cy=(box>>16)+12;
     int full=r[0]<=0 && r[1]<=0 && r[2]>=357 && r[3]>=239;

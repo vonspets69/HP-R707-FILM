@@ -12,7 +12,7 @@ from elftools.elf.elffile import ELFFile
 
 E = 0x8000000 - 0x2984
 V82 = "6675540db396034174c0110cb91a5e3a0d0eee69d8e25196b730b43b2411af59"
-BUILD = Path("build/film-v15-1-eye")
+BUILD = Path("build/film-v15-2-eye")
 BOUNDS = {
     ".lv":(0x56c58,0x5ade0),
     ".speed":(0x495c0,0x4cdf0),
@@ -274,7 +274,12 @@ def assemble(path):
     patch(0x1ac9c-0x14c,0xe3a01001,0xe3a01003)
     patch(0x1aca0-0x14c,0xe1a02001,0xe3a02001)
     assert struct.unpack_from('<I',fw,0x1abe0-0x14c)[0]==0xe3a01000
-    # Boot only. HP mode 1 disables the strobe. Keep button 17 native.
+    # HP creates the flash ring before applying startup preferences.
+    # Rotate its head to Off for both normal and alternate mode nodes.
+    # Preserve the circular order and HP key 17 selection.
+    for address,old,new in [(0x1a24c0,0,1),(0x1a24d8,2,6),
+                            (0x1a24f4,3,0),(0x1a2510,1,2),(0x1a252c,6,3)]:
+        patch(address,0x13a00000|old,0x13a00000|new)
     # USB configuration at settings+0x32c. Nonzero selects HP drive
     # enumeration (1be804) and USB class 1. Leave Setup edits intact.
     patch(0x1844c-0x14c,0xe59d001c,0xe3a00001)

@@ -103,7 +103,7 @@ __attribute__((section(".fav"),noinline))
 void aim147(unsigned short *p){
     windows147++;
     U g=goal147;
-    if(!g || af122!=101 || !roll.active || focus_locked || NOW147-seen147>120)return;
+    if(!g || af122!=101 || !roll.active || focus_locked || NOW147-seen147>480)return;
     U w=p[1],h=p[3];
     /* HP requests 678 at 966 before its CCD setter rounds up to 688.
        Centre the final hardware span, keeping the requested size intact. */

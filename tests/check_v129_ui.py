@@ -584,6 +584,15 @@ def check(fw, sym):
         u.mem_write(UI,bytes([16])*(384*240))
         simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
         assert get(u,UI+80*358+147,"B")==140
+        # No default centre marks on AF success with a selected eye.
+        for state,goal,center in [(101,1,16),(0,1,16),(0,0,36),(6,1,20)]:
+            put(u,sym["af122"],"I",state)
+            put(u,sym["goal147"],"I",(128|(78<<16)) if goal else 0)
+            u.mem_write(UI,bytes([16])*(384*240))
+            simulate(u,{0x2370f4:ok},lambda:call(u,sym["live_paint"]-E,WIN))
+            assert get(u,UI+97*358+156,"B")==center
+            assert get(u,UI+120*358+179,"B")== (36 if center==36 else 16)
+            assert get(u,UI+80*358+147,"B")== (140 if center==16 else 16)
         put(u,sym["goal147"],"I",0)
         print("Eye partial repaint bounds and latched white S1 box OK")
         assert eye.getpixel((147,80))==140 and eye.getpixel((157,90))==16
