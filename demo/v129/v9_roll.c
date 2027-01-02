@@ -118,7 +118,7 @@ void aim147(unsigned short *p){
 }
 RAM volatile U last146,right147;
 RAM volatile B eye_stats147[3]; /* scans, stable pairs, paint calls, saturate at 255 */
-/* Rows 34..206 leave headroom for the forehead sample 32 rows above. */
+/* Rows 34..170 leave headroom for the forehead sample 32 rows above. */
 __attribute__((section(".fav"),noinline))
 static U band148(const volatile B *v,int c){
     /* Use the dark lid above bright cheeks. A shadow at the temple
@@ -132,15 +132,21 @@ static U band148(const volatile B *v,int c){
 }
 /* Odd-byte luma only. Require a dark neighbourhood and brighter
    flanks inside the eye than outside. Reject isolated dark pixels. */
+__attribute__((section(".pre153small"),noinline))
+static U small153(const volatile B *v,int c){
+    int l=v[-8],r=v[8],m=l<r?l:r;
+    if(m<150 || v[3840]<c+30 || l+r<v[-18]+v[18])return band148(v,c);
+    return m-c;
+}
 static SPEED U column147(const volatile B *q){
     U peak=0;
-    for(U y=34;y<=206;y+=4){
+    for(U y=34;y<=170;y+=4){
         const volatile B *v=q+y*640;
         int c=*v,l=v[-12],r=v[12];
         if(c>=115 && (l-c<20 || r-c<20))continue;
         int core=v[-2]+v[2]+v[-640]+v[640];
         if(core>4*c+330)continue;
-        U score=c<115?band148(v,c):0;
+        U score=c<115?small153(v,c):0;
         if(!score){
             int a=v[-3840],b=v[3840];
             if(l-c<20 || r-c<20 || a-c<16 || b-c<16 ||
@@ -151,7 +157,7 @@ static SPEED U column147(const volatile B *q){
     }
     return peak;
 }
-static inline int near147(U a,U b){
+__attribute__((section(".pre153near"),noinline)) static int near147(U a,U b){
     return eye_mag((int)(a&65535)-(int)(b&65535))<=8 &&
            eye_mag((int)(a>>16)-(int)(b>>16))<=8;
 }
@@ -161,17 +167,18 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
        focus_locked || fmt==YUYV || alt==YUYV){
         eye146=last146=right147=0;return;
     }
-    if(id&3)return;
+    if(id&1)return;
     if(eye_stats147[0]<255)eye_stats147[0]++;
     /* Last 31 columns, each holding only a peak score and its row.
-       A lag of 8..31 samples gives a horizontal span of 32..124 pixels. */
+       A lag of 7..31 samples gives a horizontal span of 28..124 pixels. */
+    U old=last146,r=right147;
     U peaks[32],best=0,box=0,right=0;
     for(U i=0;i<63;i++){
         U x=36+i*4,peak=column147(p+2*x+1);
         peaks[i&31]=peak;
         if(!peak)continue;
         U y=peak&255,score=peak>>8;
-        for(U d=8;d<=31 && d<=i;d++){
+        for(U d=7;d<=31 && d<=i;d++){
             U other=peaks[(i-d)&31];
             U row=other&255,s=other>>8;
             U tilt=eye_mag((int)y-(int)row);
@@ -179,12 +186,14 @@ static EXT144 void detect146(const volatile B *p,U id,U fmt,U alt){
             U weight=(score<s?score:s);
             if(weight<=tilt*6)continue;
             weight-=tilt*6;
+            U candidate=x-4*d-12+((row-12)<<16),second=x+(y<<16);
+            /* Prefer a consistent moving pair over an isolated stronger edge. */
+            if(old && near147(candidate,old) && near147(second,r))weight*=2;
             if(weight>best){
-                best=weight;right=x+(y<<16);box=x-4*d-12+((row-12)<<16);
+                best=weight;right=second;box=candidate;
             }
         }
     }
-    U old=last146,r=right147;
     /* Bridge a short missing pair without refreshing the S1 deadline.
        An inconsistent pair or invalid display mode still cancels it. */
     if(!box && eye146 && NOW147-seen147<=60)return;

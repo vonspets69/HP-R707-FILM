@@ -1149,3 +1149,23 @@ usb151set:
 .global rev151
 rev151:
  .ascii "A001A001G151"
+
+/* Do not accept automatic strobe requests before the user's first
+   flash-key action. Keep the physical Off and manual modes intact. */
+.section .pre153flash,"awx"
+.balign 4
+.global flash_user153
+flash_user153:
+ .word 0
+fn flash_key153
+ mov ip,#1
+ str ip,flash_user153
+ b flash_next153
+fn flash_guard153
+ mov r5,r1
+ bic ip,r1,#2
+ cmp ip,#0
+ ldreq ip,flash_user153
+ cmpeq ip,#0
+ moveq r5,#1
+ b flash_resume153

@@ -59,7 +59,12 @@ def bench(fw,s):
             pt=pair([(x,y),(x+60,y+tilt)])
             n+=int(bool(pt and abs(pt[0]-x)<=3 and abs(pt[1]-y)<=3))
         hits.append(n)
-    for span in (92,100,112,124):
+    assert pair([(72,190),(140,190)]) is None
+    assert pair([(96,110),(160,110)])
+    # Keep the moving pair despite a second, level high-contrast pair.
+    moved=run(frame([(100,110),(164,110),(204,70),(264,70)]))
+    assert moved and abs(moved[0]-100)<=3,moved
+    for span in (28,92,100,112,124):
         pt=pair([(120,90),(120+span,94)])
         assert pt and abs(pt[0]-120)<=3, (span,pt)
     moving=0

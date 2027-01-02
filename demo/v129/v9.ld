@@ -63,9 +63,12 @@ hp_c143 = E + 0x197fb0;
 hp_present140 = E + 0x696c;
 hp_key151 = E + 0x110ac;
 hp_list151 = E + 0x1d24e8;
+flash_next153 = E + 0x1c4ce4;
+flash_resume153 = E + 0x2cc6d0;
 SECTIONS {
  .speed (E + 0x14c + 0x495c0) : { *(.speed) *(.flight) *(.sq125) }
- .lv (E + 0x56c58) : { *(.lv) *(.review151) *(.review*) }
+ .pre153 (E + 0x56b70) : { *(.pre153*) *(.review151) }
+ .lv (E + 0x56c58) : { *(.lv) *(.review*) }
  .nav (E + 0x5ade0) : { *(.nav) *(.navdata) }
  .extra (E + 0x142918) : { *(.extra) *v9_roll.o(.rodata.str1.1) *(.usb151a) }
  .menu (E + 0x142C18) : { *(.banner) *(.eye147) *v9_menu.o(.text* .rodata* .data* .bss*) *v9_roll.o(.rodata .fav) *v9_hooks.o(.text* .rodata* .data* .bss*) *(.usb151b) }
